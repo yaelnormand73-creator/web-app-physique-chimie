@@ -1,0 +1,1041 @@
+# MISSION — CRÉATION DU MODULE ÉLECTRICITÉ
+
+Tu dois ajouter un module complet consacré à l'électricité dans mon application de révision de physique-chimie, avec une qualité et une organisation comparables aux modules de cinétique et d'optique déjà réalisés.
+
+Les quatre sources nécessaires sont intégralement présentes à la suite de ce prompt :
+1. Transcription de mon cours d'électricité.
+2. Transcription de mes TD.
+3. Transcription de mes annales.
+4. Document « Skill_Implémentation — AJOUTS À L'APPLICATION PHYSIQUE / CHIMIE ».
+
+Toutes les sources sont intégrées au corps du message, pas en pièces jointes. Analyse-les entièrement avant de commencer la réalisation.
+
+## 1. CONTENU DU MODULE
+
+Reproduis l'organisation pédagogique des modules existants avec les rubriques suivantes :
+
+**Cours :** reprendre toutes les notions importantes du programme, organisées en chapitres clairs. Expliquer les définitions, lois, conventions, formules, unités, méthodes et erreurs classiques. Ajouter des schémas lorsque cela facilite la compréhension.
+
+**Fiches de révision :** synthétiser l'essentiel à connaître, les formules, les conditions d'application et les méthodes indispensables pour les DS.
+
+**Flashcards :** créer des cartes variées sur les définitions, formules, raisonnements, applications et pièges classiques.
+
+**QCM :** proposer plusieurs niveaux de difficulté, avec une seule bonne réponse par question et une explication détaillée des réponses.
+
+**Exercices :** créer des exercices originaux inspirés des TD, de difficulté progressive, avec indices et corrections détaillées. Respecter le niveau de première année de prépa intégrée.
+
+**Sujets blancs :** créer plusieurs sujets originaux inspirés du format et de la difficulté des annales, avec durée, barème, exercices variés et corrections intégrales. Utiliser uniquement les possibilités réellement compatibles avec l'application existante.
+
+## 2. OUTILS INTERACTIFS
+
+Créer **4 ou 5 outils interactifs réellement utiles** à la compréhension et aux révisions.
+
+Je souhaite des outils du même esprit que le traceur de rayons du module optique : on modifie des paramètres et on visualise concrètement les conséquences.
+
+Analyse les documents pour choisir les outils les plus adaptés au programme. Exemples possibles : simulateur de circuits, charge/décharge d'un condensateur, visualisation des conventions électriques, lois des nœuds et des mailles, étude de l'influence des paramètres d'un circuit.
+
+Ces exemples ne sont pas obligatoires. Privilégie les outils les plus pertinents.
+
+Chaque outil doit être réellement fonctionnel, interactif, scientifiquement exact, avec paramètres modifiables, résultats actualisés, unités et explications physiques. Évite les gadgets et les simples calculatrices.
+
+Intègre-les de manière cohérente dans le module existant, sans reconstruire l'application. Si une fonctionnalité ne peut pas être intégrée fiablement sans connaître le moteur, signale précisément la limite au lieu d'inventer une solution.
+
+## 3. FIDÉLITÉ AUX SOURCES
+
+Le cours définit le contenu théorique, les TD les méthodes de résolution et les annales le niveau attendu aux évaluations.
+
+Le module doit correspondre précisément à mon programme. Ne rajoute pas silencieusement de notions absentes des documents, ne modifie pas les conventions ou notations et signale les éventuelles erreurs ou contradictions entre les sources.
+
+## 4. CONTRAINTES TECHNIQUES
+
+Le document Skill est obligatoire et doit être respecté intégralement.
+
+En particulier :
+- Utiliser `window.PHY` et ses tableaux existants : `P.chapters`, `P.fiches`, `P.cards`, `P.qcm`, `P.exos` et `P.themes`.
+- Respecter exactement les structures de données définies dans le Skill.
+- Utiliser des identifiants uniques commençant par `elec_`.
+- Ajouter les données sans remplacer les données existantes.
+- Ne pas recréer les onglets, l'interface, le moteur de rendu ou les systèmes de progression.
+- Ne pas modifier la clé `localStorage` existante.
+- Ne pas ajouter de bibliothèque externe, de variable globale ou de gestionnaire `onclick` inline.
+- Encapsuler le nouveau code dans une IIFE et prévoir une protection contre une double insertion.
+- Respecter les règles HTML, CSS et LaTeX du Skill.
+
+Pour les fonctionnalités interactives, isoler leur code et ne pas supposer connaître des fonctions internes qui ne sont pas documentées.
+
+## 5. LIVRAISON DU CODE
+
+Je veux un résultat directement intégrable dans mon fichier HTML principal : **un seul bloc JavaScript complet, autonome et fonctionnel**.
+
+Si le code est trop long, tu peux le fournir en **3 parties maximum**, mais avec une méthode d'assemblage extrêmement simple :
+
+- **Partie 1 :** contient le début du module et des emplacements clairement délimités pour les parties suivantes.
+- **Parties 2 et 3 :** contiennent uniquement les blocs qui remplacent exactement ces emplacements.
+- Indique précisément où copier chaque partie.
+- Après remplacement, le résultat doit former un seul bloc JavaScript cohérent, sans autre manipulation.
+
+Exemple de délimitation :
+`// >>> DÉBUT DE L'EMPLACEMENT POUR LA PARTIE 2 <<<`
+`// >>> FIN DE L'EMPLACEMENT POUR LA PARTIE 2 <<<`
+
+Ne laisse aucun placeholder, morceau manquant, fonction fictive ou code à compléter après assemblage.
+
+Si possible, livre directement le code en une seule partie.
+
+Le bloc final doit être inséré après l'initialisation de `window.PHY` et avant le démarrage du rendu de la partie physique, conformément au Skill.
+
+Après le code, indique brièvement :
+1. Le contenu créé et ses quantités.
+2. Les outils interactifs et leur fonctionnement.
+3. L'emplacement d'intégration.
+4. Les éventuelles limites et les instructions d'assemblage.
+
+Ne prétends pas avoir testé l'intégration dans l'application complète si tu n'as pas réellement pu le faire.
+
+## 6. PRIORITÉS
+
+En cas de compromis, privilégie dans cet ordre :
+1. Exactitude scientifique et fidélité aux sources.
+2. Qualité du cours et des fiches.
+3. Qualité des flashcards, QCM et exercices.
+4. Qualité des sujets blancs.
+5. Fonctionnement réel des outils interactifs.
+6. Présentation visuelle.
+
+Je préfère un module un peu moins ambitieux mais entièrement fonctionnel plutôt qu'un ensemble de fonctionnalités incomplètes.
+
+---
+
+# SOURCES À ANALYSER
+
+## SOURCE 1 — TRANSCRIPTION COMPLÈTE DU COURS D'ÉLECTRICITÉ
+
+==================================================
+PARTIE A — COURS D’ÉLECTRICITÉ
+==================================================
+
+CHAP 1 — INTRODUCTION : L’ÉLECTRICITÉ HIER ET AUJOURD’HUI
+
+- « Électricité » vient du grec ηλεκτρον / électron. Premières observations vers -600 par Thalès de Milet : l’ambre jaune frotté attire des objets légers.
+- 1600 : William Gilbert emploie le mot électricité.
+- Charles Du Fay met en évidence deux types d’électricité : positive et négative (vitreuse/résineuse).
+- 1785 : Charles de Coulomb énonce la loi des forces électrostatiques entre charges ponctuelles : F12 = K q1 q2 / r² u12.
+- 1799 : Alessandro Volta réalise la première pile électrique, ouvrant l’étude des courants continus.
+- H. C. Oersted relie électricité et magnétisme : un courant continu fait dévier une boussole. Suite : invention du moteur électrique.
+- Premiers véhicules électriques entre 1834 et 1881 ; en 1899 une voiture électrique dépasse 100 km/h.
+- André-Marie Ampère jette les bases de l’électromagnétisme, complétées par James Clerk Maxwell.
+- Michael Faraday : lois de l’induction, générateurs de courant alternatif.
+- Thomas Edison : ampoule à incandescence.
+- 1870 : Zénobe Gramme invente la dynamo.
+- XXe : supraconductivité à basse température, électro-aimants puissants (LHC/CERN, IRM/RMN), électronique, miniaturisation, télécommunications.
+- Les applications de l’électricité sont innombrables ; la maîtrise des notions de base est indispensable.
+
+CHAP 2 — NOTIONS DE BASE DE L’ÉLECTRICITÉ
+
+1. Charge électrique
+- Particules élémentaires : masse m et charge q.
+- Électron : charge -e ; proton : +e ; neutron : 0.
+- Charge élémentaire : e = 1,602 × 10^-19 C.
+- La masse est toujours positive ; le signe de la charge est conventionnel.
+- Charges macroscopiques : q, Q, Δq. Ordres de grandeur : pC (10^-12 C) dans circuits intégrés, µC (10^-6 C) sur table de TP, C dans lignes de transport.
+- Dans un circuit, on considère conventionnellement un déplacement de charges positives ; dans un métal, les électrons se déplacent en sens inverse.
+
+2. Circuit électrique
+- Circuit fermé : pour maintenir un courant constant, il faut un générateur qui compense les pertes par effet Joule (échauffement du métal).
+- Circuit complexe : composants reliés par fils, maillage, au moins un générateur.
+- Dipôle : composant à deux bornes (pile, lampe, résistance…). Bornes souvent notées A, B. Autres composants : transistor (3 bornes), quadripôles (4 bornes) ; le cours se limite aux dipôles.
+- Nœud : borne commune à au moins 3 dipôles. Loi des nœuds : I1 = I2 + I3.
+- Branche : ensemble de dipôles entre deux nœuds ; un courant unique par branche. Dipôles d’une même branche en série.
+- Montage série : dipôles entre A et B avec une seule borne en commun ; même courant.
+- Montage parallèle/dérivation : bornes reliées deux à deux ; même tension.
+- Maille : ensemble de branches formant une boucle fermée. Tout circuit complexe = réseau de mailles, branches, nœuds.
+
+3. Intensité du courant
+- I = ΔQ / Δt ; en infinitésimal : I = dQ / dt.
+- Unité : ampère A ; 1 A = 1 C/s.
+- Ampèremètre : branché en série, symbole cercle A ; idéal : résistance interne nulle ; réel : faible résistance interne.
+- Description microscopique : charges libres (électrons dans métal, ions dans solution) mises en mouvement par force électrique F = q E ; champ E supposé uniforme dans le conducteur.
+
+4. Tension électrique
+- Force électrique conservative ; analogie avec le poids.
+- Énergie potentielle électrique : Ep = qV (avec référence choisie).
+- Potentiel V en volts (V) ; 1 V = 1 J/C.
+- Différence de potentiel/tension : U = ΔV = ΔEp / q.
+- Voltmètre : branché en parallèle, symbole cercle V ; idéal : résistance interne infinie ; réel : résistance très grande devant celles du circuit.
+- Les charges positives vont des potentiels élevés vers les potentiels faibles dans un récepteur.
+
+5. Lois d’additivité/unicité
+- Série : unicité du courant ; additivité des tensions : U = U1 + U2 + …
+- Parallèle : unicité de la tension ; additivité des courants : I = I1 + I2 + …
+
+6. Puissance électrique (première approche)
+- Énergie électrique = énergie de transfert non stockable durablement.
+- Générateur : transforme énergie mécanique/chimique en énergie potentielle électrique ; récepteur : transforme énergie électrique en mécanique/chimique/chaleur.
+- Bilan : P_fournie = P_consommée.
+- Pour un composant entre A et B parcouru par I de A vers B, U = VA − VB : ΔEp = ΔQ U ; P = ΔEp/Δt = I U.
+- Formule : P = U I ; unité watt W ; 1 W = 1 J/s = 1 V × 1 A.
+
+CHAP 3 — DIPÔLES
+
+1. Dipôles utilisés en courant continu
+- Résistance ; générateur de tension continue ; générateur de courant continu ; court-circuit (fil parfait) ; interrupteur ouvert/fermé ; moteur ; électrolyseur ; autres récepteurs.
+- Caractéristique d’un dipôle : courbe I en fonction de U (ou U en fonction de I).
+- Dipôle linéaire : caractéristique = droite.
+- Dipôle passif : caractéristique passe par l’origine.
+- Dipôle actif : ne passe pas par l’origine ; si P = UI < 0 sur une partie, il peut fonctionner en générateur.
+
+2. Conventions
+- Convention récepteur : courant I de A vers B ; tension U fléchée vers A (potentiel le plus élevé), donc flèches opposées. P = UI positive si récepteur, négative si générateur.
+- Convention générateur : courant I de A vers B ; tension U fléchée vers B (potentiel le plus élevé), donc flèches dans le même sens. P = UI positive si générateur, négative si récepteur.
+- Dans un même circuit, on peut mélanger les conventions.
+
+3. Résistance / conducteur ohmique
+- Transforme l’énergie électrique en chaleur par effet Joule.
+- Loi d’Ohm : U = R I.
+- Représentation habituelle en convention récepteur.
+- Série : Req = R1 + R2 + … = Σ Ri.
+- Parallèle : 1/Req = 1/R1 + 1/R2 + … = Σ 1/Ri ; pour deux : Req = R1 R2 / (R1 + R2).
+
+4. Interrupteur
+- Ouvert : I = 0 quelle que soit U.
+- Fermé/court-circuit : U = 0 quel que soit I.
+- Une résistance en parallèle avec un interrupteur fermé est court-circuitée : I_R = 0 ; tout le courant passe dans le court-circuit.
+
+5. Générateur de tension
+- Idéal : délivre une tension constante E (force électromotrice/f.é.m.) quel que soit le courant ; caractéristique verticale ; convention générateur. Le courant dépend du reste du circuit.
+- Association série : E = E1 + E2 + … = Σ Ei.
+- Interdit : associer en parallèle des générateurs de tension idéaux de tensions différentes.
+- Réel : f.é.m. E en série avec résistance interne r ; U = E − r I ; caractéristique I = E/r − U/r ; pente −1/r ; bon générateur : r → 0.
+
+6. Générateur de courant
+- Idéal : délivre un courant constant I0 quelle que soit U ; caractéristique horizontale.
+- Interdit : associer en série des générateurs de courant idéaux de courants différents.
+- Association parallèle : I = I1 + I2 + … = Σ Ii.
+- Réel : I = I0 − U/r ; résistance interne r en parallèle ; caractéristique pente −1/r ; bon générateur : r → ∞.
+- Équivalence Thévenin/Norton : I0 = E/r.
+
+7. Récepteurs
+- Récepteur linéaire : U = E′ + r′ I ; E′ = force contre-électromotrice (f.c.e.m.), r′ = résistance interne.
+- Caractéristique : I = −E′/r′ + U/r′ ; pente 1/r′ ; pour U < E′, I = 0.
+- Générateur en opposition (ex. accumulateur en charge) : U = E + r I ; convention récepteur ; fonctionne en récepteur si U > E, en générateur si U < E.
+- Le cours se limite aux récepteurs linéaires ; les lampes (caractéristique quadratique), diodes, etc. ne sont pas linéaires.
+
+CHAP 4 — LOIS DE KIRCHHOFF ET THÉORÈMES
+
+1. Conditions d’application
+- Dipôles linéaires ; courants/tensions constants (régime stationnaire) ; valables en ARQS (approximation des régimes quasi-stationnaires) pour variations lentes.
+
+2. Lois de Kirchhoff
+- Courants et tensions algébriques : un signe négatif signifie sens réel opposé au sens choisi.
+- Loi des nœuds : somme des courants entrant = somme des courants sortant ; Σ εi Ii = 0 avec εi = +1 entrant, −1 sortant.
+- Loi des mailles : somme des tensions entre nœuds voisins d’une maille = 0 ; Σ Ui = 0.
+- Méthode : choisir un sens de parcours ; signe + si flèche de tension dans le même sens, − sinon. Exemple : U0 + U1 − U2 − U3 = 0.
+- Avec dipôles connus : E − R1 I1 − R2 I2 − R3 I3 = 0.
+
+3. Diviseur de tension
+- Générateur idéal E, résistances R1 et R2 en série.
+- I = E/(R1+R2).
+- U1 = R1/(R1+R2) E ; U2 = R2/(R1+R2) E.
+
+4. Diviseur de courant
+- Générateur de courant I0, résistances R1 et R2 en parallèle.
+- R1 I1 = R2 I2 ; I0 = I1 + I2.
+- I1 = R2/(R1+R2) I0 ; I2 = R1/(R1+R2) I0.
+
+5. Théorème de Thévenin
+- Tout circuit linéaire à deux bornes A, B est équivalent à un générateur de tension Eth en série avec Rth.
+- Eth = tension à vide UAB entre A et B.
+- Rth = résistance équivalente vue de A/B quand on remplace tous les générateurs par leur résistance interne (« éteint » les f.é.m. : générateurs de tension idéaux → courts-circuits ; générateurs de courant idéaux → branches ouvertes).
+
+6. Théorème de Norton
+- Tout circuit linéaire à deux bornes A, B est équivalent à un générateur de courant IN en parallèle avec RN.
+- IN = courant de court-circuit entre A et B.
+- RN = résistance équivalente vue de A/B générateurs éteints.
+- RN = Rth.
+- Équivalence : UAB = Eth = RN IN.
+
+CHAP 5 — PUISSANCE ET ÉNERGIE EN RÉGIME CONTINU
+
+- P = U I pour tout dipôle.
+- Résistance : P = U I = R I² = U²/R (effet Joule).
+- Générateur réel : P = E I − r I² ; puissance totale E I ; puissance dissipée r I².
+- Rendement générateur : η = (E I − r I²)/(E I) = 1 − r I/E < 1.
+- Moteur : P = U I = E′ I + r′ I² ; puissance utile Pu = E′ I − Pc (Pc frottements) ; rendement η = Pu/P ; si Pc négligeable : η = E′/(E′ + r′ I) = 1/(1 + r′ I/E′) < 1.
+- Bilan : PG = PJ + Pu.
+- Énergie : Ereçue = P × t ; unités J, Wh, kWh ; 1 Wh = 3600 J ; 1 kWh = 3,6 × 10^6 J.
+- Tableau : P = UI (puissance reçue par dipôle) ; PJ = RI² = U²/R ; PG = EI ; Pu = E′ I.
+
+CHAP 6 — DIPÔLES EN RÉGIMES VARIABLES
+
+1. ARQS
+- Durée de propagation << durée caractéristique du régime variable ; à chaque instant t, les lois du continu restent valables (Kirchhoff, Thévenin, Norton, Millman…).
+- En régime sinusoïdal, ne pas appliquer directement les lois aux amplitudes ou valeurs efficaces sans tenir compte des déphasages.
+
+2. Condensateur
+- q = C u ; C en farad F ; 1 F = 1 C/V.
+- Parallèle : Ceq = C1 + C2 + … = Σ Ci.
+- Série : 1/Ceq = 1/C1 + 1/C2 + … = Σ 1/Ci.
+- Charge à travers R : i = dq/dt = C duC/dt ; loi des mailles : R i + uC = E ; équation : RC duC/dt + uC = E.
+- Constante de temps τ = RC ; solution charge : uC(t) = E[1 − exp(−t/RC)].
+- Décharge : i = −dq/dt = −C duC/dt ; loi des mailles : R i − uC = 0 ; RC duC/dt + uC = 0 ; solution : uC(t) = E exp(−t/RC).
+- En régime permanent, condensateur = interrupteur ouvert (i = 0).
+- Condensateur réel : résistance de fuite Rc en parallèle ; idéal si Rc → ∞.
+
+3. Bobine
+- Solénoïde : fil conducteur enroulé ; formes variées.
+- Champ magnétique B proportionnel à I : B = α I.
+- Auto-induction : la bobine crée un courant induit qui s’oppose à la variation de i.
+- Tension en convention récepteur : uL = L di/dt ; L en henry H ; dépend de la géométrie.
+- Établissement du courant dans circuit RL série : loi des mailles uR + uL − E = 0 ; R i + L di/dt = E ; di/dt + (R/L)i = E/L.
+- τ = L/R ; solution : i(t) = (E/R)[1 − exp(−t/τ)].
+- En régime permanent, bobine = court-circuit (fil de résistance nulle).
+- Bobine réelle : résistance interne rL en série ; idéale si rL → 0.
+- LC et RLC : équations du second ordre ; oscillateur harmonique/amorti ; sinusoïdes ; analogue mécanique masse-ressort.
+
+CHAP 7 — RÉGIME SINUSOÏDAL PERMANENT
+
+1. Introduction
+- Régime sinusoïdal/alternatif/harmonique : fondamental (EDF 230 V efficace, 50 Hz ; électronique, filtrage, radiofréquences…).
+- Fourier : toute fonction périodique se décompose en somme de sinusoïdes ; avec composants linéaires, étudier le sinusoïdal suffit pour le périodique.
+- ARQS : lois du continu valables à chaque instant t ; mais attention aux amplitudes et déphasages.
+- Nombres complexes et Fresnel simplifient les calculs ; valables uniquement en régime permanent sinusoïdal.
+
+2. Générateur sinusoïdal
+- Symbole : cercle avec sinusoïde ; réel : (e,r) ou e en série avec r.
+- f.é.m. sinusoïdale : e(t) = Ê cos(ωt + φ).
+- Un seul générateur impose sa fréquence à tout le circuit.
+
+3. Grandeurs sinusoïdales
+- u(t) = Û cos(ωt + φ) ; i(t) = Î cos(ωt + φ′).
+- Û, Î : amplitudes ; ω = 2πf : pulsation ; f fréquence ; T = 1/f période ; φ, φ′ phases à l’origine.
+- Choisir une grandeur comme origine des phases : φ = 0 pour cette grandeur.
+- Déphasage : Δt = t1 − t2, compris entre −T/2 et +T/2 ; φ21 = φ2 − φ1 = 2π Δt/T ; positif = avance, négatif = retard ; φ12 = −φ21.
+- Fresnel : vecteur de norme Û et angle φ ; somme vectorielle pour additionner des sinusoïdes ; ne jamais additionner directement les amplitudes sans déphasage.
+- Valeur moyenne d’un sinusoïdal : <u> = 0 (sauf composante continue U0).
+- Valeur efficace : Ueff = sqrt((1/T)∫0^T u² dt) = Û/√2 ; mesurée par voltmètre/ampèremètre ; EDF 230 V efficace ⇒ Û = 230√2 V.
+
+4. Dipôles en sinusoïdal
+- Résistance : u = R i ; ÛR = R Î ; φR = 0 ; pas de déphasage ; loi d’Ohm sur amplitudes.
+- Condensateur : i = C duC/dt ; uC(t) = (Î/(Cω)) cos(ωt − π/2) ; ÛC = Î/(Cω) ; φC = −π/2 (tension en retard de π/2 sur courant).
+- Bobine : uL = L di/dt ; uL(t) = Lω Î cos(ωt + π/2) ; ÛL = Lω Î ; φL = +π/2 (tension en avance de π/2 sur courant).
+- RLC série : u = uR + uL + uC ; difficile en trigonométrie ; utiliser Fresnel ou complexes.
+
+5. Représentation complexe
+- z = a + jb = |z| e^{jθ} ; |z| = sqrt(a²+b²) ; θ = arg(z) = arctan(b/a) ; j² = −1.
+- Grandeurs complexes soulignées : i(t) = Î e^{j(ωt+φ)} ; u(t) = Û e^{j(ωt+φ)} ; amplitudes complexes : Î e^{jφ}, Û e^{jφ} ; terme e^{jωt} commun, simplifiable.
+- Dériver par rapport au temps ↔ multiplier par jω ; intégrer ↔ diviser par jω.
+- Impédances complexes : ZR = R ; ZL = jLω ; ZC = 1/(jCω).
+- Loi d’Ohm généralisée : Û = Z Î.
+- Admittance : Y = 1/Z.
+- Série : Zeq = Σ Zk ; parallèle : 1/Zeq = Σ 1/Zk ou Yeq = Σ Yk.
+- Module : Û = |Z| Î ; déphasage : φ = arg(Z) si i est référence.
+- Résistance : arg Z = 0 ; bobine : arg Z = +π/2 ; condensateur : arg Z = −π/2.
+
+6. Puissance en sinusoïdal
+- p(t) = u i = Û Î cos(ωt+φ) cos(ωt) = (Û Î/2)[cos(2ωt+φ) + cos φ].
+- Puissance moyenne/active : P = <p> = (Û Î/2) cos φ = U I cos φ (valeurs efficaces).
+- Puissance apparente : S = U I en V·A ; facteur de puissance : cos φ.
+- Z = R + jX ; cos φ = Re(Z)/|Z| = R/|Z| ; P = R I² = (1/2) R Î².
+- Puissance réactive : Q = (1/2) X Î² = U I sin φ ; S = sqrt(P² + Q²).
+- Puissance complexe : P_c = (1/2) u i* = P + jQ ; |P_c| = S.
+- Puissance active = chaleur/effet Joule ; puissance réactive = partie oscillante, moyenne nulle.
+- Appareils inductifs : cos φ faible ; condensateur en parallèle pour « redresser » cos φ.
+
+7. Circuit RLC série en complexe
+- Z = R + j(Lω − 1/(Cω)).
+- Î = Û/Z ; Î = Û / sqrt(R² + (Lω − 1/(Cω))²) ; φ = −arctan((Lω − 1/(Cω))/R).
+- Résonance : Lω0 − 1/(Cω0) = 0 ⇒ ω0 = 1/sqrt(LC) ; f0 = 1/(2π sqrt(LC)).
+- À la résonance : φ = 0 ; le dipôle se comporte comme R seule ; courant maximal.
+- Tableau final : R : Z=R, module R, déphasage 0, P=RI² ; L : Z=jLω, module Lω, déphasage +π/2, P=0 ; C : Z=1/(jCω), module 1/(Cω), déphasage −π/2, P=0.
+
+
+## SOURCE 2 — TRANSCRIPTION COMPLÈTE DES TD
+
+==================================================
+PARTIE B — FASCICULE D’EXERCICES
+==================================================
+
+UE Chimie et Physique 1 pour prépa Polytech — Fascicule d’électricité, Semestre Automne 2026.
+Liste des Cours-TD :
+1 Notions de base
+2 Conventions, puissance et résistances équivalentes
+3 Lois de Kirchhoff
+4 Diviseurs de tension et de courant
+5 Théorèmes de Thévenin et de Norton (1/2)
+6 Théorèmes de Thévenin et de Norton (2/2)
+7 Régimes transitoires du 1er ordre
+8 Régimes transitoires du 2e ordre
+9 Signaux sinusoïdaux
+10 Impédances complexes
+11 Tension et courant en représentation complexe
+12 Puissance active en régime sinusoïdal
+13 Étude complète du circuit RLC série
+14 Filtrage en fréquence
+
+--------------------------------------------------
+COURS-TD N°1 — NOTIONS DE BASE
+--------------------------------------------------
+Ex.1 Intensité du courant
+1. q = 50 C pendant 10 s ; calculer I.
+2. 7200 C pendant 1 h ; calculer I.
+3. 1 Ah pendant 5 min ; calculer I.
+
+Ex.2 Quantité de charges
+1. Batterie d’accumulateurs fonctionnant 7 jours au régime de 0,5 A, à raison de 8 h/jour : quelle quantité de charge fournie ?
+2. Quelle intensité faire circuler pour transporter 16800 C en 35 min ?
+
+Ex.3 Pile rechargeable
+Pile AAA : 2000 mAh et 1,2 V.
+1. Expliquer les unités ; à quelle grandeur mA·h est homogène ? Unité SI correspondante ?
+2. À combien d’électrons correspond la charge stockée ?
+3. Trois piles rechargeables en série alimentent une lampe.
+a. Origine de l’énergie électrique fournie par les piles ?
+b. Transformations de cette énergie électrique ?
+c. Puissance consommée par la lampe = 5 W ; combien de temps peut-elle rester allumée ?
+
+Ex.4 Mesure de tensions et d’intensités
+Données : E = 5 V ; r1 = 10 Ω ; R1 = 30 Ω ; R = 20 Ω ; ampèremètres et voltmètres idéaux.
+Figure 1 : deux circuits.
+- Circuit 1 : source E avec r1 en série, R1 en dérivation, voltmètre V et ampèremètre A (schéma de mesure).
+- Circuit 2 : source E, ampèremètre A1, R1, R0, R, V1, A2 (schéma de mesure).
+Questions :
+1. Valeurs affichées par V et A pour le circuit de la figure 1 ? Justifier par calcul littéral et numérique.
+2. Valeurs affichées par V1, A1 et A2 pour le circuit de la figure 2 ? Justifier par raisonnement.
+
+--------------------------------------------------
+COURS-TD N°2 — CONVENTIONS, PUISSANCE ET RÉSISTANCES ÉQUIVALENTES
+--------------------------------------------------
+Ex.1 Conventions et puissance
+Circuit : générateur réel de tension (E,r) alimentant une résistance réglable R.
+1. Convention récepteur :
+a. Flécher courants et tensions pour chaque dipôle.
+b. Exprimer la puissance reçue par chaque dipôle.
+c. Par bilan de puissance, déterminer l’expression du courant I.
+2. Mêmes questions en convention générateur pour chaque dipôle.
+3. Mêmes questions en convention correspondant à la nature de chaque dipôle.
+4. On note P(R) la puissance reçue par R. Montrer que P(R) passe par un maximum pour une valeur Rm de R.
+
+Ex.2 Schématisation
+Proposer un schéma électrique correspondant aux associations :
+1. [(R + r) // (r // r2)] + r1
+2. [(R + r) + r1] // (r // r2) + (r1 // R)
+Notation // = association en parallèle.
+
+Ex.3 Résistances équivalentes
+Déterminer RAB dans les schémas ci-dessous. Dans chaque cas, toutes les résistances valent R.
+- Schéma 1 : réseau en pont avec plusieurs résistances R entre A et B.
+- Schéma 2 : A—R—nœud, puis plusieurs branches parallèles (R+R ; R ; R) vers B.
+
+Ex.4 (circuit avec générateur, Rp = 33 Ω, 150 Ω + 50 Ω, 100 Ω)
+Circuit : générateur, Rp = 33 Ω, branche 150 Ω et 50 Ω en série, en parallèle avec 100 Ω.
+1. Calculer la résistance équivalente entre A et B et le courant débité par le générateur.
+2. Si la résistance de 100 Ω est court-circuitée, quel est le courant débité ? Quel est le rôle de Rp ?
+3. La soudure entre 50 Ω et 150 Ω casse (circuit ouvert), calculer la nouvelle intensité du courant débité.
+
+Ex.5 Résistance équivalente
+On mesure RAB = 13,75 Ω. R = 20 Ω. Combien vaut Ry ?
+Schéma : réseau avec R à gauche, Ry au milieu, R en haut vers A, R à droite entre A et B, R en bas vers B.
+
+--------------------------------------------------
+COURS-TD N°3 — LOIS DE KIRCHHOFF
+--------------------------------------------------
+Ex.1 Lois des nœuds (quizz à la maison)
+Trois schémas indépendants. Données visibles :
+- Schéma 1 : I1 = 6 mA ; R1 = 100 Ω ; question : tension aux bornes de R2 ? (I1 = 30 mA, R2)
+- Schéma 2 : I1 = 5 mA ; R1 = 1200 Ω ; I1 = 15 mA ; R3 = ? ; question : valeur de R2 ?
+- Schéma 3 : I1 = 6 mA ; R1 = 100 Ω ; I1 = 12 mA ; R3 ; question associée.
+Trouver la réponse à la question correspondante pour chaque schéma.
+
+Ex.2 Loi des mailles, loi des nœuds
+Circuit avec E = 10 V, R1, R2, R3 ; I1 = 0,1 A ; U1 = 6 V ; I2 = 30 mA.
+1. Établir l’équation de la loi des nœuds en C.
+2. Établir l’équation de la loi des mailles pour les mailles (ABCFA) et (CDEFC).
+3. En déduire I3, U2 et U3.
+
+Ex.3 Calculs d’intensités
+Circuit avec E, R1, R2, R3, R4, R5.
+1. Flécher et annoter tensions et intensités.
+2. Écrire toutes les relations des lois de Kirchhoff.
+3. Établir les relations des courants en fonction de E et des résistances.
+4. Valeurs numériques : R1 = 300 Ω ; R2 = 1 kΩ ; R3 = 200 Ω ; R4 = 300 Ω ; R5 = 700 Ω ; E = 10 V.
+
+--------------------------------------------------
+COURS-TD N°4 — DIVISEURS DE TENSION ET DE COURANT
+--------------------------------------------------
+Ex.1 Diviseur de tension
+Deux circuits.
+- Circuit gauche : source 20 V, 50 Ω en haut, nœud A, parallèle 10 Ω/30 Ω, 20 Ω et 40 Ω vers B.
+- Circuit droit : source 10 V, 10 Ω à gauche, 50 Ω vertical, 10 Ω en haut vers A, 30 Ω à droite vers B.
+1. Déterminer la tension entre A et B dans chaque cas.
+
+Ex.2 Voltmètres
+On applique 15 V à deux résistances identiques R = 56 kΩ ; on doit obtenir 7,50 V aux bornes de chacune.
+Deux voltmètres :
+- VA : analogique, 20 000 Ω/V, calibre 10 V.
+- VN : numérique, résistance 10 MΩ, calibre 20 V.
+Figures a et b : voltmètre branché aux bornes d’une des résistances.
+1. Indiquer la tension lue dans chacun des cas.
+
+Ex.3 Pont diviseur de tension et de courant
+Données : R1 = 15 Ω ; R2 = 20 Ω ; R3 = 5 Ω ; E = 12 V ; r = 1 Ω.
+Circuit : source E avec r, R1 en haut, nœud A, R2 et R3 en parallèle vers la masse.
+1. Déterminer le potentiel au point A avec le pont diviseur de tension.
+2. Calculer la résistance équivalente à R1, R2, R3 ; en déduire I1 dans R1.
+3. Avec le pont diviseur de courant, calculer I2 et I3 dans R2 et R3.
+
+--------------------------------------------------
+COURS-TD N°5 — THÉORÈMES DE THÉVENIN ET NORTON (1/2)
+--------------------------------------------------
+Ex.1 Générateurs de Thévenin et Norton
+Données : R0 = 100 Ω ; R1 = R0/2 = 50 Ω ; E = 20 V ; r = 0.
+Figure 1 : source (E,r) avec R0 en série et R0 en dérivation entre A et B.
+Figure 2 : source (E,r) avec R0 en série, R0 en dérivation, R1 en série vers C, R0 en dérivation C-D.
+1. Trouver le générateur de Thévenin équivalent au montage de la figure 1 entre A et B.
+2. En s’aidant du résultat précédent, trouver le générateur de Thévenin équivalent au montage de la figure 2 entre C et D.
+3. Utiliser l’équivalence Thévenin/Norton pour trouver les paramètres du générateur de Norton entre C et D.
+4. À la maison : trouver directement par Norton les paramètres (IN, RN) des générateurs équivalents aux figures 1 et 2 ; vérifier la cohérence avec la question 3.
+
+Ex.2 Théorème de Norton (CC2 Automne 2014)
+Circuit : 3 résistances identiques R = 100 Ω ; générateurs de tension idéaux E1 = 3 V, E2 = 2 V.
+Objectif : générateur de Norton équivalent (IN, RN) entre A et B. On place un court-circuit entre A et B ; IN circule de A vers B.
+1. Placer le court-circuit et indiquer toutes les tensions par des flèches aux bornes de chaque dipôle, avec conventions précisées.
+2. Écrire la loi des nœuds en C.
+3. Écrire la loi des mailles pour (GFABG) et (DCABD) ; exprimer I1 en fonction de E1, E2, R et IN ; I2 en fonction de E2, R et IN.
+4. Déduire IN en fonction de E1, E2, R ; calculer numériquement IN.
+5. Déterminer RN puis sa valeur numérique.
+6. Donner le schéma du générateur de Norton.
+7. Ajouter une résistance d’utilisation R∞ = 200 Ω entre A et B ; déterminer I∞ en fonction de IN, RN, R∞ ; calculer numériquement.
+
+--------------------------------------------------
+COURS-TD N°6 — THÉORÈMES DE THÉVENIN ET NORTON (2/2)
+--------------------------------------------------
+Ex.1
+1. Trouver le générateur de tension (ETH, RTH) équivalent vu de A et B.
+2. En appliquant Norton, trouver le générateur de courant (Ith, Rth) équivalent vu de A et B.
+3. Vérifier à chaque fois que Ith = ETH/RTH.
+
+Ex.2 Simplification d’un circuit à l’aide de Norton et Thévenin
+Circuit avec source de tension E à gauche, source de courant I à droite, résistances R1 à R6, et Rch entre A et B.
+Données : I = 3 mA ; E = 10 V ; R1 = R2 = R3 = R4 = R5 = R6 = 20 kΩ.
+1. Proposer une ou des stratégies de simplification avec Norton/Thévenin pour calculer facilement le courant dans Rch.
+2. Calculer les générateurs équivalents utiles (Eth, IN, Rth, Rn) ; exprimer les résistances utiles sous forme symbolique (+, //) en fonction de R1…R6.
+3. Calculer Ich dans Rch lorsque Rch = 10 kΩ.
+
+--------------------------------------------------
+COURS-TD N°7 — RÉGIMES TRANSITOIRES DU 1ER ORDRE
+--------------------------------------------------
+Ex.1 Association de condensateurs
+C1 = 2 µF ; C2 = 5 µF.
+1. Montage parallèle, U = 10 V : quantité de charge accumulée aux bornes de chaque condensateur.
+2. Même question en série.
+
+Ex.2 Charge d’un condensateur
+C connecté via R = 100 Ω à un générateur E = 20 V. Loi de charge : uC(t) = U0(1 − exp(−t/(RC))).
+1. Que représente U0 ? Valeur ?
+2. Que représente RC ? On mesure qu’à t = 5 ms, uC/E = 0,9. Quelle est la capacité C ?
+3. Loi d’évolution temporelle du courant dans le circuit ?
+4. Tracer uC(t) et i(t) à la main/calculatrice/tableur ; en échelle log pour i(t), que remarque-t-on ?
+
+Ex.3 Circuit inductif
+Série : générateur idéal (E,0), R1, R2, interrupteur K1, bobine L de résistance négligeable. R2 est court-circuitée par K2 fermé.
+1. On ferme K1 à t = 0.
+a. Équation différentielle de i(t).
+b. Calculer i(t) avec condition initiale.
+2. K1 fermé, régime permanent établi, on ouvre K2 à un nouvel instant t = 0.
+a. Loi de variation de i(t).
+b. Expression de la f.é.m. d’auto-induction e en fonction de E, R1, R2, L et t.
+c. Tracer i(t) et e(t).
+
+--------------------------------------------------
+COURS-TD N°8 — RÉGIMES TRANSITOIRES DU 2E ORDRE
+--------------------------------------------------
+Ex.1 Décharge oscillante
+C = 10 µF chargé avec Q = 1 µC ; bobine idéale L = 0,1 mH ; t = 0 : fermeture de K.
+1. Schéma du circuit.
+2. Équation différentielle de la tension u(t).
+3. Montrer qu’une solution uC(t) = U0 cos(ω0 t + φ) est solution ; exprimer f0 = ω0/(2π) en fonction de L et C ; valeur numérique.
+4. À t = 0, courant dans la bobine nul ; déterminer U0 et φ ; expression de u(t).
+
+Ex.2 Étude du circuit RLC série en régime transitoire
+Circuit RLC série alimenté par générateur continu E, interrupteur initialement ouvert, condensateur initialement déchargé ; t = 0 fermeture ; i(t) apparaît ; R variable.
+1. Équation différentielle du 2e ordre vérifiée par i(t).
+2. Chercher i(t) = A e^{rt} ; r solution de l’équation caractéristique r² + 2λ r + ω0² = 0 (le texte imprimé comporte une notation ambiguë : r^2 + 2/r + ω_0^2 = 0). Exprimer r et ω0 en fonction de L, C, R ; comparer aux circuits RL et LC ; interprétation physique.
+3. Facultatif : selon le signe du discriminant, trois régimes : sinusoïdal amorti, critique, sur-critique.
+
+--------------------------------------------------
+COURS-TD N°9 — SIGNAUX SINUSOÏDAUX
+--------------------------------------------------
+Ex.1 Mesure de déphasage à l’oscilloscope
+Deux tensions sinusoïdales v1(t), v2(t), même fréquence, amplitudes et phases différentes. Oscillogramme figure 1. Sensibilité verticale 5 V/div ; horizontale 10 ms/div.
+1. Déterminer période, fréquence, amplitude de v1 et v2.
+2. Déterminer le déphasage de v2 par rapport à v1.
+3. En déduire v1(t) et v2(t).
+4. Déterminer valeur moyenne <v1> et valeur efficace V1eff.
+
+Ex.2 Diagramme de Fresnel
+v1(t) = 4 cos(100π t + π/3) ; v2(t) = 2 cos(100π t − π/4).
+1. Avec Fresnel, déterminer amplitude et phase à l’origine de v+(t) = v1 + v2.
+2. Même question pour v−(t) = v1 − v2.
+
+--------------------------------------------------
+COURS-TD N°10 — IMPÉDANCES COMPLEXES
+--------------------------------------------------
+Ex.1 (circuit LC/Cp/Cs)
+Circuit entre A et B : branche supérieure Cp ; branche inférieure L en série avec Cs (noté C_L dans l’énoncé).
+1. Exprimer l’impédance complexe Z entre A et B en fonction de L, C_L, C_p et ω. Mettre Z sous la forme Z = j (ω_L² − ω²) / [C_p ω (ω² − ω_p²)] en explicitant ω_L et ω_p.
+2. Dans quel domaine de pulsation le circuit a-t-il un comportement inductif ?
+
+Ex.2 Nombres complexes
+z = a + jb (j remplace i).
+1. Donner le conjugué z* et le module |z|.
+2. Donner la forme polaire z = |z| e^{jφ} = |z|(cos φ + j sin φ) ; représenter dans le plan complexe.
+3. Quelle forme est la mieux adaptée pour une somme ? Pour un produit ? Illustrer.
+
+Ex.3 Utilisation de la notation complexe
+f = 5000 Hz ; R = 100 Ω ; L = 1 mH ; C = 0,1 µF.
+Pour chaque dipôle, déterminer Z complexe, module |Z| et argument φ :
+a) R,C série
+b) R,C parallèle
+c) R,L série
+d) R,L parallèle
+e) R en série avec (L,C parallèle)
+
+Ex.4 Adaptation d’impédances
+Ligne de transmission sans perte modélisée par L/2, C, L/2 ; alimentée entre A et B par tension sinusoïdale ω ; impédance Z en sortie.
+1. Relation entre Z, L, C, ω pour que l’impédance équivalente de l’ensemble soit égale à Z.
+2. L = 0,318 H ; C = 32 µF ; à quelle fréquence Z est-elle nulle ?
+
+Ex.5 Impédance équivalente d’un quartz
+Un quartz est piézoélectrique ; on modélise son circuit équivalent par un schéma (énoncé extrait incomplet). Étudier le modèle équivalent du quartz.
+
+--------------------------------------------------
+COURS-TD N°11 — TENSION ET COURANT EN REPRÉSENTATION COMPLEXE
+--------------------------------------------------
+Ex.1 Circuit RC série
+Circuit RC série alimenté par générateur idéal sinusoïdal de pulsation ω et amplitude Em prise comme référence des phases.
+1. Im et φ : amplitude et phase à l’origine du courant.
+a. Expressions réelles de e(t) et i(t).
+b. Représentations complexes e(t), i(t).
+c. Amplitudes complexes Em et Im.
+2. Déterminer Im en fonction de Em, R, C, ω.
+3. En déduire Im et φ puis i(t) en régime sinusoïdal forcé.
+4. Le courant est-il en avance ou en retard de phase par rapport à e(t) ?
+5. Reprendre pour un circuit R,L série.
+
+Ex.2 Résolution d’un circuit en représentation complexe
+R = 100 Ω ; L = 0,12 H (résistance négligeable) ; C = 100/3 µF ; tension sinusoïdale entre P et M : ω = 400 rad/s ; valeur efficace V = 180 V.
+Circuit : C en parallèle avec R entre P et N, puis L en série vers M.
+1. Déterminer ZR, ZC, ZL ; impédance équivalente Ze aux bornes P-N ; impédance totale Z_total. Calculer les modules.
+2. Calculer les intensités complexes I1, I2, I ; en déduire les valeurs efficaces I1, I2, I et les déphasages φ1, φ2, φ par rapport à v(t).
+3. Facultatif : diagramme de Fresnel de tous courants et tensions, v comme référence.
+4. Vérifier que la puissance active totale P = puissance active PR.
+5. Montrer que le générateur de Thévenin vu entre N et M a pour caractéristiques Eth = V et Zth = R/(1 + jRCω).
+
+--------------------------------------------------
+COURS-TD N°12 — PUISSANCE ACTIVE EN RÉGIME SINUSOÏDAL
+--------------------------------------------------
+Ex.1 Alimentation moteur et optimisation de la puissance
+Moteur alternatif : P = 4 kW ; cos φ = 0,7 ; réseau 230 V, 50 Hz.
+1. Calculer le courant absorbé.
+2. Déterminer l’impédance équivalente ZM sachant que le moteur est inductif.
+3. On place un condensateur C en parallèle aux bornes du moteur pour que l’ensemble moteur-condensateur absorbe un courant en phase avec la tension. Calculer C et la nouvelle valeur du courant.
+4. Réseau modélisé par source de tension parfaite en série avec résistance parasite r : calculer la puissance dissipée dans r dans les deux cas (avec et sans condensateur).
+5. Quel cas est le plus intéressant pour un producteur d’électricité (type EDF) ?
+
+Ex.2 Adaptation d’impédance
+Générateur sinusoïdal : f.é.m. efficace E ; impédance interne Zi = Ri + jXi ; charge Ze = Re + jXe. On veut maximiser la puissance active P dissipée dans Ze.
+1. Exprimer P en fonction de Re et Ieff, puis en fonction de E, Re, Xe, Ri, Xi.
+2. Condition sur Re et Xe pour P maximale ; quelle puissance dissipée dans l’impédance interne ?
+3. Représenter l’allure de P(Re).
+
+--------------------------------------------------
+COURS-TD N°13 — ÉTUDE COMPLÈTE DU CIRCUIT RLC SÉRIE
+--------------------------------------------------
+Exercice (RLC série)
+1. Équation différentielle du 2e ordre vérifiée par i(t).
+2. Régime transitoire :
+a. Montrer que la solution générale sans second membre correspond au régime transitoire étudié au TD n°8.
+b. Que devient ce régime si on attend longtemps ? Que reste-t-il ?
+3. Régime sinusoïdal permanent :
+a. Avec notation complexe, montrer que la recherche d’une solution particulière sinusoïdale se résume à une équation algébrique complexe.
+b. En déduire l’amplitude complexe I puis i(t).
+c. En déduire l’impédance complexe équivalente Zeq ; expressions de sa norme et de son argument.
+d. Déterminer amplitudes et déphasages des tensions aux bornes de chaque impédance ; diagramme de Fresnel ; évolution en fréquence.
+e. Fréquence f0 pour laquelle le courant est maximal ; tracer l’allure de l’amplitude du courant en fonction de f ; type de filtre électronique.
+f. Déphasage entre i(t) et e(t) pour f = f0 ; que remarque-t-on pour l’impédance totale à f0 ?
+
+--------------------------------------------------
+COURS-TD N°14 — FILTRAGE EN FRÉQUENCE
+--------------------------------------------------
+Ex.1 Filtre de fréquence : filtre de Wien (passe-bande)
+Circuit « Pont de Wien » alimenté par ve(t), amplitude constante Ve, pulsation ω. R = 1,5 kΩ ; C = 0,5 µF. Sortie vs(t).
+1. Rappeler l’impédance complexe du dipôle RC série Z1 et l’admittance complexe du dipôle RC parallèle Y2 = 1/Z2.
+2. Montrer que l’amplitude complexe Vs est proportionnelle à Ve. Le coefficient complexe H(ω) = Vs/Ve est la fonction de transfert ; gain G(ω) = |H(ω)| ; déphasage φ(ω) = arg(H(ω)). Gain ≤ 1 pour filtre passif.
+3. Exprimer H(ω) et montrer qu’on peut l’écrire H(ω) = 1/(X + jY), avec X et Y réels fonction de ω.
+4. En déduire le gain. Pour quelle pulsation ω0 le gain est-il maximal ? Valeur Gmax ? Déphasage de vs par rapport à ve à ω0 ?
+5. Fréquences de coupure ωc telles que G(ωc) = Gmax/√2. Pour un passe-bande, bande passante [ωc1, ωc2] avec ωc2 > ωc1. Déterminer fréquences de coupure et bande passante du filtre de Wien ; poser x = RCω.
+6. Avec la fréquence réduite x = RCω, déterminer les pentes des asymptotes obliques de GdB(x) quand x → 0 et x → ∞.
+7. Montrer que les fréquences de coupure correspondent à une diminution de GdB max de 3 dB (fréquences de coupure à −3 dB).
+
+==================================================
+FIN DE LA TRANSCRIPTION CONSOLIDÉE
+==================================================
+
+
+
+## SOURCE 3 — TRANSCRIPTION COMPLÈTE DES ANNALES
+
+Annales :
+
+Voici une sélection de 6 sujets de CC2 et 6 sujets de CCF réécrits pour être parfaitement lisibles et exploitables par une intelligence artificielle. Les schémas ont été traduits en descriptions textuelles précises pour que l'IA n'ait pas besoin de l'image, et les questions ont été reformulées pour être claires et sans ambiguïté.
+
+---
+
+# PARTIE 1 : LES 6 SUJETS DE CC2 (Contrôle Continu 2)
+
+## SUJET CC2 N°1 (Inspiré du sujet du 22-11-2023)
+**Thème : Théorème de Thévenin, Norton et Charge d'un condensateur**
+
+**Partie 1 : Théorème de Thévenin**
+On considère un circuit composé d'un générateur de courant réel (valeur \(I\), résistance interne \(r_i\)) et d'un générateur de tension réel (force électromotrice \(E\), résistance interne \(r_e\)). 
+*Description du circuit :* Le générateur de courant (flèche vers le haut) est en parallèle avec sa résistance \(r_i\). La borne supérieure de cet ensemble est reliée au point A. La borne inférieure est reliée au point B. Entre le point A et le point B, on trouve une branche comprenant un générateur de tension \(E\) (flèche vers le haut) en série avec la résistance \(r_e\). Un courant \(I_m\) circule sur le fil supérieur de la gauche vers la droite (vers la branche de droite).
+*Données :* \(I = 1 \text{ mA}\), \(E = 10 \text{ V}\), \(r_i = 5 \ \Omega\), \(r_e = 10 \ \Omega\).
+1. En utilisant l'équivalence entre les représentations de Thévenin et de Norton, déterminer le générateur de tension équivalent \((E_t, r_t)\) correspondant au générateur de courant (donner \(E_t\) et \(r_t\) en fonction de \(I\) et \(r_i\), puis faire l'application numérique).
+2. Refaire le schéma du circuit avec le nouveau générateur \((E_t, r_t)\) et l'ancien \((E, r_e)\) en court-circuitant les points A et B (pour former une maille fermée).
+3. Donner l'expression du courant \(I_m\) dans la maille ainsi obtenue à la question 2.
+4. Déterminer le générateur équivalent de Thévenin \((E_{AB}, r_{AB})\) de l'ensemble du circuit vu des points A et B (bornes ouvertes) : exprimer \(E_{AB}\) et \(r_{AB}\) en fonction de \(I\), \(E\), \(r_i\) et \(r_e\) puis faire l'application numérique.
+
+**Partie 2 : Charge d'un condensateur**
+On connecte le circuit de la Partie 1 (entre A et B) à un condensateur de capacité \(C\) à travers une résistance \(R\). Le condensateur est initialement déchargé. On ferme un interrupteur \(K\) au temps \(t = 0\).
+*Données :* \(C = 10 \ \mu\text{F}\) et \(R = 85 \ \Omega\).
+5. Simplifier le schéma en utilisant les résultats de la partie 1 (remplacer le circuit par son équivalent de Thévenin).
+6. Écrire l'équation différentielle vérifiée par la tension \(u_C(t)\) aux bornes du condensateur en fonction de \(E_{AB}\), \(r_{AB}\), \(R\) et \(C\).
+7. Quelles sont les valeurs numériques de \(u_C(t = 0)\), \(u_C(t \to \infty)\) et du temps caractéristique \(\tau\) de charge du condensateur ?
+
+---
+
+## SUJET CC2 N°2 (Inspiré du sujet du 24-11-2024)
+**Thème : Théorème de Norton et Établissement du courant dans une bobine**
+
+On considère un circuit comprenant un générateur de courant réel (valeur \(I_0\), résistance interne \(r\)), une résistance externe \(R\), et une branche d'utilisation contenant un interrupteur \(K\), une résistance \(R'\) et une bobine d'inductance \(L\).
+*Description du circuit :* À gauche, le générateur de courant \(I_0\) (flèche vers le haut) est en parallèle avec \(r\). Le point supérieur est relié à la résistance \(R\), qui mène au point A. Le point inférieur est relié au point B. Entre A et B (partie droite), on trouve une branche avec l'interrupteur \(K\), la résistance \(R'\) et la bobine \(L\) en série.
+*Données :* \(I_0 = 6 \text{ mA}\), \(r = 5 \text{ k}\Omega\), \(R = 1 \text{ k}\Omega\), \(L = 12 \text{ mH}\), \(R' = 3 \text{ k}\Omega\).
+
+**Partie 1 : Théorème de Norton**
+On s'intéresse à la portion du circuit située à gauche des points A et B.
+1. Énoncer le théorème de Norton et faire un schéma du générateur de Norton équivalent à la portion du circuit considérée.
+2. Faire un schéma du circuit qui permet de déterminer \(R_N\). Trouver l'expression de \(R_N\) en fonction des données du problème, puis calculer sa valeur numérique.
+3. Faire un schéma du circuit qui permet de déterminer \(I_N\). Trouver l'expression de \(I_N\) en fonction des données du problème, puis calculer sa valeur numérique.
+4. Utiliser l'équivalence Norton-Thévenin pour déterminer le générateur de Thévenin \((E_{Th}, R_{Th})\) équivalent à la portion du circuit considérée.
+
+**Partie 2 : Établissement du courant dans une bobine**
+*(Cette partie peut être traitée indépendamment de la première en utilisant \(E_{Th} = 30 \text{ V}\) et \(R_{Th} = 6 \text{ k}\Omega\).)*
+5. Refaire sur votre copie le schéma de la Figure 1 en remplaçant la portion du circuit entre A et B par le générateur de Thévenin \((E_{Th}, R_{Th})\) (le circuit devient une maille simple avec \(E_{Th}, R_{Th}, R', L, K\)).
+6. Établir l'équation différentielle du courant traversant la bobine \(i_L(t)\) en fonction de \(E_{Th}\) et \(R_{Th}\) (et des autres éléments).
+7. Donner l'expression de la constante de temps \(\tau\) du circuit en fonction de \(E_{Th}\) et \(R_{Th}\), puis en fonction des données du problème. Calculer la valeur numérique de \(\tau\).
+8. Montrer que la solution de cette équation différentielle peut prendre la forme suivante : \(i_L(t) = I_{max} (1 - \exp(-t/\tau))\). Où \(I_{max}\) est une constante que vous exprimerez en fonction des données du problème puis que vous calculerez numériquement.
+9. Tracer la fonction \(i_L(t)\) en indiquant comment trouver la constante de temps \(\tau\) sur le graphique.
+
+---
+
+## SUJET CC2 N°3 (Inspiré du sujet du 26-11-2024)
+**Thème : Théorème de Norton (générateurs multiples) et Bobine**
+
+**Partie 1 : Théorème de Norton**
+On considère un circuit comprenant deux générateurs de courant idéaux \(I_1\) et \(I_2\) et 3 résistances \(R_1, R_2\) et \(R_3\).
+*Description du circuit :* Quatre branches sont connectées en parallèle entre deux nœuds principaux (A en haut, B en bas). De gauche à droite :
+- Branche 1 : Résistance \(R_1\).
+- Branche 2 : Résistance \(R_2\).
+- Branche 3 : Générateur de courant \(I_1\) (flèche vers le haut).
+- Branche 4 : Générateur de courant \(I_2\) (flèche vers le haut).
+- Branche 5 : Résistance \(R_3\).
+*Données :* \(I_1 = 3 \text{ A}\), \(I_2 = 1 \text{ A}\), \(R_1 = 100 \ \Omega\), \(R_2 = 50 \ \Omega\), \(R_3 = 50 \ \Omega\).
+1. Expliquer comment déterminer le courant \(I_N\) du générateur de Norton équivalent à ce circuit. Déterminer son expression en fonction des données du problème, puis calculer sa valeur.
+2. Expliquer comment déterminer la résistance interne \(R_N\) du générateur de Norton équivalent à ce circuit. Déterminer son expression en fonction des données du problème, puis calculer sa valeur.
+3. Faire un schéma du générateur de Norton équivalent.
+
+**Partie 2 : Établissement du courant dans une bobine**
+On connecte le circuit précédent entre les points A et B à une bobine d'inductance \(L\) à travers une résistance \(R\) et un interrupteur \(K\) initialement ouvert.
+*Données :* \(L = 1 \text{ mH}\) et \(R = 25 \ \Omega\).
+4. Compléter le schéma de la question 3 en ajoutant la portion de circuit de la Figure 2 (interrupteur \(K\), résistance \(R\) et bobine \(L\) en série).
+On ferme l'interrupteur \(K\) au temps \(t = 0\). On notera \(i_L(t)\) et \(i'(t)\) les courants qui apparaissent pour \(t \ge 0\), respectivement dans la bobine et dans la résistance \(R_N\) (du générateur de Norton).
+5. À l'aide de la loi des nœuds, exprimer \(i'(t)\) en fonction de \(I_N\) et \(i_L(t)\).
+6. Écrire une loi des mailles reliant les courants \(i'(t)\) et \(i_L(t)\).
+7. Montrer que le courant \(i_L(t)\) suit l'équation différentielle suivante : \(\frac{di_L}{dt} + \frac{R_N + R}{L} i_L = \frac{R_N}{L} I_N\).
+8. Montrer que la solution de cette équation différentielle peut prendre la forme suivante : \(i_L(t) = I_0 (1 - \exp(-t/\tau))\), où \(I_0\) et \(\tau\) sont des constantes que vous exprimerez en fonction de \(R_N, R, I_N\) et \(L\) puis que vous calculerez numériquement.
+
+---
+
+## SUJET CC2 N°4 (Inspiré du sujet du 27-10-2015)
+**Thème : Résistance équivalente et Étude de circuit en pont**
+
+**Exercice 1 : Résistance équivalente**
+*Description du circuit :* Entre deux bornes A et B, on a le montage suivant. Le courant arrivant en A se sépare en deux branches. 
+- La branche supérieure contient une résistance \(R_2\).
+- La branche inférieure contient une résistance \(R_1\) en série avec un ensemble parallèle. Cet ensemble parallèle est constitué de deux branches : la branche du haut contient \(R_3\) en série avec \(R_4\) ; la branche du bas contient \(R_4\) en série avec \(R_3\). Les deux branches se rejoignent ensuite pour aller vers B. La branche avec \(R_2\) rejoint également ce point B.
+1. Exprimer sous forme symbolique la résistance équivalente \(R_{AB}\) en fonction des résistances indiquées (exemple de notation : \(R_{eq} = R_x + (R_y // R_z)\)).
+2. En déduire l’expression mathématique de la résistance \(R_{AB}\) en fonction des résistances indiquées.
+
+**Exercice 2 : Étude d'un circuit**
+*Description du circuit :* Un générateur de tension est constitué de deux sources de tension identiques \(E\) en série (flèches vers le haut), reliant un nœud inférieur (B) à un nœud supérieur (C). Entre C et A, on trouve deux résistances \(R\) en série. Entre A et B, on trouve deux branches en parallèle, chacune avec une résistance \(R\). Le courant total quittant C est noté \(I\). Le courant traversant la branche de gauche entre A et B est \(I_1\), celui de droite est \(I_2\).
+1. Simplifier le schéma du circuit en faisant apparaître un seul générateur de tension \(E_1\), une seule résistance \(R_1\) entre C et A et une seule résistance \(R_2\) entre A et B. Exprimer \(E_1\), \(R_1\), et \(R_2\) en fonction de \(E\) et \(R\).
+2. Déterminer l’expression du courant \(I\) en fonction de \(E_1\), \(R_1\) et \(R_2\).
+3. En déduire la tension \(U_{AB}\) en fonction de \(E_1\), \(R_1\) et \(R_2\). Comment appelle-t-on un tel montage ? Exprimer finalement \(U_{AB}\) en fonction de \(E\) et \(R\).
+4. Déterminer les expressions des tensions \(U_{CA}\) et \(U_{CA} + U_{AB}\) en fonction de \(E\).
+5. Sans faire de calcul mais en argumentant, donner les expressions de \(I_1\) et \(I_2\) en fonction de \(I\). Comment appelle-t-on un tel montage ?
+6. Déterminer les caractéristiques (\(E_{th}\) et \(R_{th}\)) du générateur du Thévenin équivalent au montage entre les bornes A et B en fonction de \(E\) et \(R\).
+7. On branche, entre les points A et B, un dipôle constitué de quatre résistances \(R\), montées en losange (pont de Wheatstone). Ce dipôle est alors traversé par le courant \(I_0\). Déterminer l’expression du courant \(I_0\) en fonction de \(E\) et \(R\).
+
+---
+
+## SUJET CC2 N°5 (Inspiré du sujet du 30-10-2017)
+**Thème : Lois de Kirchhoff et Théorèmes de Thévenin/Norton**
+
+*Description du circuit :* Trois branches sont connectées en parallèle entre deux nœuds. Soit un nœud supérieur commun (reliant les points A, B, C) et un nœud inférieur commun (reliant les points G, F, D).
+- Branche 1 (gauche, entre G et A) : Générateur \(E_1\) (flèche vers le haut) en série avec \(r_1\). Courant \(I_1\) orienté vers le haut.
+- Branche 2 (milieu, entre F et B) : Résistance \(R\). Courant \(I_3\) orienté vers le bas.
+- Branche 3 (droite, entre D et C) : Générateur \(E_2\) (flèche vers le haut) en série avec \(r_2\). Courant \(I_2\) orienté vers le haut.
+*(Les points A, B, C sont reliés par un fil idéal. Les points G, F, D sont reliés par un fil idéal).*
+
+**Partie A : Lois de Kirchhoff**
+1. Reproduire le schéma et flécher les tensions aux bornes de chacun des dipôles.
+2. Lois de Kirchhoff :
+   2.1. Établir les lois des mailles pour les mailles (GABFG) et (DCBFD) en fonction des données du problème.
+   2.2. Établir la loi des nœuds au point B.
+   2.3. En déduire l’expression du courant \(I_3\) en fonction des données du problème.
+
+**Partie B : Théorèmes de Thévenin – Norton**
+3. Rappeler l’équivalence entre un générateur de tension \((E, r)\) et un générateur de courant \((I, r)\) en donnant les schémas correspondants et l’expression de \(I\) en fonction de \(E\) et \(r\).
+4. Redessiner le schéma du circuit en enlevant la branche BF. Déterminer le générateur de Norton \((I_N, R_N)\) vu entre B et F en fonction des données du problème.
+5. Dessiner le montage équivalent au circuit de la figure 1 en faisant apparaître le générateur de Norton de la question 4 et la résistance \(R\) dans la branche BF.
+6. En déduire l’expression du courant \(I_3\) et comparer avec votre réponse à la question 2.3.
+
+---
+
+## SUJET CC2 N°6 (Inspiré du sujet du 12-13-11-2019)
+**Thème : Ponts diviseurs, Théorème de Thévenin et Puissance maximale**
+
+**Questions de cours**
+1. Pont diviseur de tension : À l’aide d’un schéma simple, donner l’expression de la tension de sortie.
+2. Pont diviseur de courant : À l’aide d’un schéma simple, donner l’expression du courant de sortie.
+
+**Exercice**
+*Description du circuit :* Un générateur de courant \(I_0\) est en parallèle avec une résistance \(R_0\). L'extrémité supérieure de cet ensemble est reliée à la borne négative d'un générateur de tension \(E_1\), dont la borne positive est reliée à \(R_1\), qui aboutit au point A. L'extrémité inférieure de l'ensemble est reliée à la borne négative d'un générateur de tension \(E_2\), dont la borne positive est reliée à \(R_2\), qui aboutit au point B.
+1. Donner l’équivalent du générateur de courant \((I_0, R_0)\) en générateur de tension qu’on appellera \((E_3, R_3)\) et donner les expressions de \(E_3\) et \(R_3\) en fonction de \(I_0\) et \(R_0\).
+2. Refaire le schéma avec uniquement des générateurs de tension. Quel est le courant entre A et B si on les court-circuite ?
+3. À partir du schéma de la question précédente, déterminer le générateur de Thévenin équivalent \((E_{th}, R_{th})\) vu entre les bornes A et B. Donner les expressions de \(E_{th}\) et \(R_{th}\) en fonction de \(E_1, E_2, I_0, R_0, R_1\) et \(R_2\).
+4. On place une résistance d’utilisation \(R_u\) entre A et B. Donner l’expression du courant circulant dans le circuit en fonction de \(E_{th}, R_{th}\) et \(R_u\).
+5. Donner l’expression de la puissance dissipée dans \(R_u\) en fonction de \(E_{th}, R_{th}\) et \(R_u\).
+6. (Bonus) Quelle condition doit-on avoir sur \(R_u\) pour que cette puissance soit maximale ?
+
+---
+---
+
+# PARTIE 2 : LES 6 SUJETS DE CCF (Contrôle Continu Final)
+
+## SUJET CCF N°1 (Inspiré du sujet du 19-12-2019)
+**Thème : Étude d’un circuit RLC parallèle en régime sinusoïdal**
+
+*Description du circuit :* Un générateur de tension sinusoïdale idéal \(e(t)\) alimente en parallèle trois dipôles : une bobine idéale d'inductance \(L\), un condensateur de capacité \(C\), et une résistance \(R\). Les courants respectifs sont \(i_L\), \(i_C\) et \(i_R\). Le courant total délivré par le générateur est \(i\).
+*Données :* \(e(t) = 10\sqrt{2} \cos(100t) \text{ V}\) ; \(R = 100 \ \Omega\) ; \(L = 0.48 \text{ H}\) ; \(C = \frac{400}{3} \ \mu\text{F}\).
+1. Donner les valeurs numériques de la tension efficace, de l’amplitude et de la pulsation de \(e(t)\). Entre les différents courants et tensions, lequel ou laquelle est pris(e) comme référence de phase ?
+2. Donner les expressions et les valeurs numériques complexes des impédances complexes \(Z_R\), \(Z_L\), \(Z_C\).
+3. Soit \(Z_e\) l’impédance équivalente à ces trois dipôles en parallèle. Donner l’expression et la valeur numérique complexe de \(\frac{1}{Z_e}\).
+4. Rappeler la loi d’Ohm généralisée en complexe. En déduire la valeur efficace complexe \(I\) du courant \(i(t)\) dans la branche du générateur.
+5. Procéder de même pour déterminer les valeurs efficaces des courants \(I_R\), \(I_L\) et \(I_C\), dans les branches respectives des dipôles \(R, L\) et \(C\).
+6. Vérifier numériquement la loi des nœuds.
+7. Pour quelle valeur de pulsation \(\omega_0\), la valeur efficace \(I\) du courant \(i(t)\) sera-t-elle minimum ?
+8. (Bonus) Donner l’expression de la puissance active fournie par le générateur et calculer sa valeur numérique. Calculer les valeurs numériques des puissances actives consommées par chacun des trois dipôles \(R, L\) et \(C\). Conclure.
+
+---
+
+## SUJET CCF N°2 (Inspiré du sujet de l'Automne 2014)
+**Thème : Circuit RLC série et Modélisation de Thévenin**
+
+*Description du circuit :* Un circuit série est alimenté par une tension sinusoïdale \(e(t) = \hat{E} \cos(\omega t)\). Il est constitué d'une résistance \(R\) et d'une bobine idéale d'inductance \(L\). Les bornes A et B sont aux extrémités de la bobine \(L\). La tension \(e(t)\) est prise comme référence des phases.
+**A - Questions de cours**
+1. En régime permanent sinusoïdal, peut-on affirmer que tous les courants et tensions auront la même fréquence ? Justifier votre réponse.
+2. Quelle est la valeur efficace \(E_{eff}\) de la tension \(e(t)\) ayant pour amplitude \(\hat{E}\) ?
+3. Écrire dans le formalisme complexe la tension d’alimentation qu’on notera \(\underline{e}(t)\) et en déduire l’amplitude complexe \(\underline{\hat{E}}\).
+4. Donner l’expression de l’impédance complexe \(\underline{Z}_L\) associée à une bobine d’inductance \(L\).
+5. Quel est le déphasage entre la tension \(u_L(t)\) aux bornes d’une bobine et le courant \(i(t)\) la traversant ? Le courant est-il en avance ou en retard de phase par rapport à la tension ?
+
+**B - Étude du courant et du modèle de Thévenin**
+1. Déterminer l’expression de l’amplitude complexe \(\underline{\hat{I}}\) du courant \(i(t)\). On exprimera son amplitude \(I\) et son déphasage \(\phi\) en fonction de \(\hat{E}, R, L\) et \(\omega\).
+2. Déterminer l’expression de la puissance active \(P\) dissipée dans la résistance \(R\) en fonction de \(\hat{E}, R, L\) et \(\omega\).
+3. Déterminer le générateur de Thévenin équivalent vu entre les points A et B que l’on notera \(\underline{\hat{E}}_{th}\) pour l’amplitude complexe de \(e_{th}(t)\) et \(\underline{Z}_{th}\) pour l’impédance équivalente, en fonction des éléments du montage.
+
+**C - Ajout d'un condensateur**
+1. On branche un condensateur de capacité \(C\) entre les points A et B. Donner le schéma avec les éléments \(\underline{\hat{E}}_{th}(t)\), \(\underline{Z}_{th}\) et \(C\).
+2. Déterminer l’expression de l’amplitude complexe \(\underline{\hat{U}}_C\) de la tension \(u_C(t)\) aux bornes du condensateur en fonction de \(\underline{\hat{E}}_{th}\), \(\underline{Z}_{th}\), \(C\) et \(\omega\).
+3. En déduire l’expression de l’amplitude complexe \(\underline{\hat{U}}_C\) en fonction de \(\hat{E}, R, L, C\) et \(\omega\).
+4. Le circuit sera dit résonant à une pulsation \(\omega_0\) si l’amplitude aux bornes de \(C\) est maximale. Déterminer l’expression de \(\omega_0\) puis l’expression de \(\underline{\hat{U}}_C\) à cette pulsation.
+
+---
+
+## SUJET CCF N°3 (Inspiré du sujet du 21-12-2023)
+**Thème : Régime sinusoïdal forcé (Branches parallèles R-C et R-L)**
+
+*Description du circuit :* Un générateur de tension parfait \(e(t) = E \cos(\omega t)\) alimente un circuit composé de deux branches en parallèle. 
+- Branche B1 (gauche) : condensateur de capacité \(C\) en série avec une résistance \(R_1\). Le point A est situé entre le condensateur et la résistance \(R_1\). Le courant dans cette branche est \(i_1\) (orienté vers le bas).
+- Branche B2 (droite) : bobine d'inductance \(L\) en série avec une résistance \(R_2\). Le point B est situé entre la résistance \(R_2\) et la bobine. Le courant dans cette branche est \(i_2\) (orienté vers le bas).
+Le courant total délivré par le générateur est \(i\) (orienté vers le haut).
+1. Reproduire un tableau en précisant les impédances et le comportement (interrupteur ouvert ou fermé) de la bobine et du condensateur à haute fréquence (\(\omega \to \infty\)) et à basse fréquence (\(\omega \to 0\)).
+2. Donner la relation entre l’amplitude \(E\) et la valeur efficace \(E_{eff}\) de \(e(t)\).
+3. Donner l’expression des impédances équivalentes complexes de la branche B1 notée \(Z_1\) et de la branche B2 notée \(Z_2\). Ces expressions seront données en fonction de \(\omega, C, L, R_1\) et \(R_2\).
+4. Montrer que l’impédance équivalente à \(Z_1\) et \(Z_2\) peut s’exprimer sous la forme : \(Z = \frac{a + jb}{c + jd}\), où \(a, b, c\) et \(d\) sont des coefficients à exprimer en fonction de \(\omega, C, L, R_1, R_2\).
+5. En déduire les expressions :
+   a. du courant efficace complexe \(I\) du courant \(i(t)\) dans la branche du générateur.
+   b. de la valeur efficace \(I\) du courant \(i(t)\).
+   c. du déphasage entre le courant \(i(t)\) et la tension \(e(t)\).
+6. Pour les deux situations limites (haute fréquence \(\omega \to \infty\) et basse fréquence \(\omega \to 0\)) :
+   a. Reproduire le schéma électrique équivalent simplifié du circuit. 
+   b. Quelle est l’amplitude du courant \(i(t)\) ? 
+   c. Quel est le déphasage entre le courant \(i(t)\) et la tension \(e(t)\) ? 
+   d. (Bonus) Montrer que les résultats des questions 6b et 6c sont cohérents avec les expressions obtenues aux questions 5b et 5c.
+
+---
+
+## SUJET CCF N°4 (Inspiré du sujet de 2016)
+**Thème : Bobine et condensateur réels en parallèle**
+
+*Description du circuit :* Un générateur de tension idéal délivre une tension \(e(t) = \hat{E} \cos(\omega t)\). Il alimente deux branches en parallèle.
+- Branche 1 : Une bobine d'inductance \(L\) en série avec une résistance interne \(r\). Le courant est \(i_1\) (vers le bas).
+- Branche 2 : Un condensateur de capacité \(C\) en parallèle avec une résistance \(R\). Le courant est \(i_2\) (vers le bas).
+Le courant total est \(i\).
+*Données :* \(L = 0.1 \text{ H}\), \(C = 20 \ \mu\text{F}\), \(r = 50 \ \Omega\), \(R = 10^9 \ \Omega\), \(\hat{E} = 100 \text{ V}\), \(\omega = 500 \text{ rad/s}\).
+1. Quelles sont les valeurs de \(r\) pour une bobine idéale et de \(R\) pour un condensateur idéal ?
+2. Rappeler les expressions des impédances complexes d’une bobine idéale et d’un condensateur idéal.
+3. Soient \(Z_1\), l’impédance complexe de la bobine réelle et \(Z_2\), l’impédance complexe du condensateur réel. Donner les expressions de \(Z_1\) et de \(Y_2 = 1/Z_2\) en fonction de \(L, r, C, R\) et \(\omega\).
+4. Rappeler la loi d’Ohm généralisée.
+5. À partir de la loi d’Ohm généralisée, déduire les expressions des amplitudes complexes \(\hat{I}_1\) et \(\hat{I}_2\) des courants \(i_1(t)\) et \(i_2(t)\).
+6. Calculer numériquement les amplitudes complexes \(\hat{I}_1\) et \(\hat{I}_2\) et écrire le résultat sous la forme \(a+jb\). Montrer que l’on peut négliger la partie réelle de \(\hat{I}_2\).
+7. Calculer numériquement les amplitudes et les déphasages des courants \(i_1(t)\) et \(i_2(t)\).
+8. Calculer l’amplitude complexe \(\hat{I}\) du courant total \(i(t)\) dans la branche du générateur. Quel est le déphasage entre \(i(t)\) et \(e(t)\) ?
+
+---
+
+## SUJET CCF N°5 (Inspiré du sujet de 2015)
+**Thème : Équilibre d’un pont de Maxwell en régime sinusoïdal**
+
+*Description du circuit :* Un pont est alimenté entre les bornes O et P par une tension \(u_{OP}(t) = e(t) = \hat{E} \cos(\omega t)\). 
+Le pont comporte 4 nœuds : O (gauche), P (droite), M (haut), N (bas).
+- Entre O et M : résistance \(R_1\).
+- Entre M et P : ensemble en parallèle d'une résistance \(R\) et d'un condensateur \(C\) (supposé idéal).
+- Entre O et N : bobine d'inductance \(L\) en série avec une résistance \(r\).
+- Entre N et P : résistance \(R_2\).
+La tension \(u(t)\) est mesurée entre les points M et N (telle que \(\underline{\hat{U}} = \underline{\hat{U}}_{MN} = \underline{\hat{U}}_{MP} - \underline{\hat{U}}_{NP}\)).
+
+**A - Calculs d’impédances**
+1. Donner l’expression de l’impédance complexe \(Z_1\) équivalente à la résistance \(R\) et au condensateur \(C\) situés entre M et P.
+2. Donner l’expression de l’impédance complexe \(Z_2\) équivalente à la résistance \(r\) et à la bobine \(L\) situés entre O et N.
+
+**B - Recherche de l'expression de U**
+3. Exprimer l’amplitude complexe du courant \(\hat{I}_1\) dans la branche OMP en fonction de \(\hat{E}\), \(Z_1\) et \(R_1\).
+4. Exprimer l’amplitude complexe du courant \(\hat{I}_2\) dans la branche ONP en fonction de \(\hat{E}\), \(Z_2\) et \(R_2\).
+5. En remarquant que \(\underline{\hat{U}} = \underline{\hat{U}}_{MP} - \underline{\hat{U}}_{NP}\), montrer que l’expression de l’amplitude complexe \(\underline{\hat{U}}\) de la tension \(u(t)\) peut s’écrire : \(\underline{\hat{U}} = \left( \frac{Z_1}{R_1 + Z_1} - \frac{R_2}{R_2 + Z_2} \right) \hat{E}\).
+
+**C - Équilibre du pont**
+Le pont est dit en équilibre si la tension \(u(t)\) est nulle à chaque instant.
+6. Montrer que la condition d’équilibre du pont conduit à la relation suivante : \(Z_1 Z_2 = R_1 R_2\).
+7. En déduire les expressions de \(L\) et \(r\) en fonction de \(R_1, R_2, R, C\) et calculer numériquement \(L\) et \(r\) pour \(R_1 = R_2 = 100 \ \Omega\), \(R = 500 \ \Omega\), \(C = 24 \ \mu\text{F}\).
+
+**D - Étude du courant dans la branche ONP**
+On suppose maintenant que \(r = 20 \ \Omega\) et \(L = 200 \text{ mH}\) et que l’amplitude et la pulsation de \(e(t)\) sont respectivement \(\hat{E} = 3 \text{ V}\) et \(\omega = 500 \text{ rad/s}\).
+8. À partir des résultats des questions 2 et 4, écrire l’expression de l’amplitude complexe \(\hat{I}_2\) en fonction de \(\hat{E}, R_2, r, L, \omega\).
+9. En déduire les valeurs numériques de l’amplitude réelle \(I_2\) et du déphasage \(\phi_2\) entre le courant \(i_2(t)\) et la tension \(e(t)\).
+10. Écrire la fonction réelle \(i_2(t)\) représentant l’évolution du courant en fonction du temps dans la branche ONP. Le courant \(i_2(t)\) est-il en avance ou en retard par rapport à la tension \(e(t)\) ?
+
+---
+
+## SUJET CCF N°6 (Inspiré du sujet du 10-01-2023)
+**Thème : Bobine réelle (Régime transitoire et Régime sinusoïdal)**
+
+**Exercice 1 (Régime transitoire)**
+*Description du circuit :* On considère un circuit comprenant un générateur de tension continu non-idéal de force électromotrice \(E\) et de résistance interne \(r_E\), une bobine non-idéale de coefficient d'auto-induction \(L\) et de résistance interne \(r_L\), et un interrupteur \(K\) ouvert. Au temps \(t=0\), on ferme l'interrupteur \(K\) et il apparaît un courant transitoire \(i(t)\). Le circuit est une simple maille série.
+1. Rappeler la relation courant-tension pour une bobine idéale.
+2. Écrire la loi des mailles et en déduire que le courant \(i(t)\) dans le circuit est déterminé par l’équation différentielle suivante : \(\frac{di}{dt} + \frac{1}{\tau} i = \epsilon\), où \(\tau\) et \(\epsilon\) sont des constantes à déterminer en fonction de \(E, r_E, L\) et \(r_L\).
+3. Montrer que la solution de cette équation différentielle peut prendre la forme suivante : \(i(t) = I_m \left(1 - \exp\left(-\frac{t}{\tau}\right)\right)\). Où \(I_m\) est à exprimer en fonction de \(E, r_E, L\) et \(r_L\).
+
+**Exercice 2 (Régime sinusoïdal)**
+*Description du circuit :* On considère un circuit comprenant un générateur de tension sinusoïdale idéal (résistance interne nulle) de force électromotrice \(e(t) = \hat{E} \cos(\omega t)\), et une bobine non-idéale de coefficient d'auto-induction \(L\), de résistance interne \(r_L\). Le circuit est une simple maille série.
+1. Écrire l’expression de \(e(t)\), la représentation complexe de \(e(t)\).
+2. Donner l’impédance de la partie inductive de la bobine \(\underline{Z}_L\) et l’impédance totale \(\underline{Z}_B\) de la bobine (incluant sa résistance interne).
+3. En déduire l’expression de l’amplitude complexe du courant \(\underline{\hat{I}}\), puis l’amplitude \(I\) et la phase à l’origine \(\phi_i\) en fonction de \(\hat{E}, L, r_L\) et \(\omega\).
+
+
+
+## SOURCE 4 — SKILL_IMPLÉMENTATION
+
+Skill_Implémentation — AJOUTS À L’APPLICATION PHYSIQUE / CHIMIE
+Version de référence : novembre 2026
+
+OBJECTIF
+Ce document donne uniquement les contraintes techniques à respecter pour produire un ajout facile à intégrer dans le fichier HTML principal. Le cours, les TD, les annales et le prompt de l’utilisateur sont les références pour le contenu pédagogique. Ne pas recopier ni reconstruire l’application.
+
+1. ARCHITECTURE À RESPECTER
+- L’application est un seul fichier HTML autonome (HTML, CSS et JavaScript intégrés).
+- La partie physique utilise l’objet global `window.PHY` et son moteur d’affichage déjà existant.
+- Les données sont stockées dans ces tableaux :
+  - `P.chapters` : chapitres de cours
+  - `P.fiches` : fiches de révision
+  - `P.cards` : flashcards
+  - `P.qcm` : QCM
+  - `P.exos` : exercices
+  - `P.themes` : dictionnaire des thèmes (clé → nom affiché)
+- La progression physique est enregistrée dans `localStorage` sous la clé `phy_optique_v1` : ne jamais la renommer, la réinitialiser ou l’écraser.
+- L’interface et le moteur existent déjà. Ne pas recréer l’application, ses onglets, `#phy-app`, `#phy-toggle`, ses styles globaux ou ses systèmes de progression.
+
+2. RÈGLES DE CODE
+- Produire uniquement le code nouveau nécessaire à la demande.
+- Pour un ajout de contenu, utiliser une IIFE (fonction immédiatement appelée), récupérer `const P = window.PHY`, vérifier que `P` existe, puis ajouter les éléments avec `.push(...)`.
+- Ne jamais remplacer les tableaux existants ni redéfinir `window.PHY`.
+- Ne pas créer de variables globales ; encapsuler le code dans l’IIFE. Prévoir une garde empêchant l’insertion deux fois du même module.
+- Utiliser des identifiants uniques, stables et explicites (ex. `atom_ch01`, `elec_fiche_001`, `atom_qcm_001`).
+- Réutiliser les thèmes existants quand ils conviennent. Sinon, ajouter uniquement les nouvelles clés nécessaires à `P.themes`, sans écraser les anciennes entrées.
+- Ne pas ajouter de bibliothèque externe, de `<script>` dans le contenu HTML, ni de gestionnaire `onclick` inline.
+- Ne pas inventer de contenu absent des documents fournis. Signaler clairement toute information manquante ou incertaine.
+
+3. STRUCTURE DES DONNÉES ATTENDUE
+Respecter exactement les noms de propriétés suivants :
+
+Chapitre — `P.chapters` :
+`{ id, th, exam?, title, html }`
+
+Fiche — `P.fiches` :
+`{ id, title, th, exam: [], html }`
+
+Flashcard — `P.cards` :
+`{ id, th, q, a }`
+
+QCM — `P.qcm` :
+`{ id, th, niv, q, opts: [], ok, ex }`
+`niv` vaut exactement `facile`, `intermediaire` ou `difficile`. `ok` est l’indice (à partir de 0) de l’unique bonne réponse dans `opts`.
+
+Exercice — `P.exos` :
+`{ id, exam: [], th, level, title, source?, duration, points, tags: [], statement, hints: [], correction }`
+`level` vaut 1, 2 ou 3. Utiliser `statement` pour l’énoncé et `correction` pour la correction ; ne pas employer plusieurs noms concurrents pour les mêmes champs.
+
+Chaque objet doit avoir un `id` unique et une clé `th` déclarée dans `P.themes`. Ne pas ajouter de champs de progression : elle est gérée par l’application.
+
+4. HTML ET FORMULES
+- Le contenu des champs `html`, `statement` et `correction` peut être rédigé en HTML simple, avec des balises correctement fermées (`h2`, `h3`, `p`, `ul`, `ol`, `li`, `strong`, `em`, `sub`, `sup`, `table`, `tr`, `th`, `td`, `div`, etc.).
+- Réutiliser les classes déjà prévues : `box def`, `box key`, `box warn`, `box ex`, `box met`, `table-wrap`, `ph-svg`, `ph-cap`.
+- Les formules sont en LaTeX : `$...$` en ligne et `$$...$$` en affichage. KaTeX est déjà chargé ; ne pas le charger à nouveau.
+- Dans le JavaScript contenant des formules, utiliser `String.raw` pour préserver les antislashs LaTeX.
+
+5. FORMAT DE LIVRAISON À PRODUIRE
+Pour un ajout de contenu :
+- Fournir un seul bloc JavaScript autonome, destiné à être inséré dans le HTML existant ; ne fournir ni page HTML complète, ni nouvelle application.
+- Le bloc doit commencer par une IIFE, vérifier `window.PHY`, ajouter les éventuels thèmes puis insérer les objets dans les tableaux concernés.
+- Ajouter un court récapitulatif des éléments créés et des thèmes utilisés.
+- Préciser que le bloc doit être intégré après l’initialisation de `window.PHY` et avant le démarrage du rendu de la partie physique. Ne pas prétendre avoir testé l’intégration si elle n’a pas réellement été exécutée.
+
+Pour une nouvelle fonctionnalité ou une modification de l’interface :
+- Ne pas supposer connaître les fonctions internes du moteur si le code source correspondant n’a pas été fourni.
+- Isoler le changement dans un module ou un patch clairement délimité ; indiquer précisément les éléments existants à modifier et l’emplacement d’intégration.
+- Si une intégration fiable nécessite d’inspecter le HTML principal, le signaler au lieu d’inventer des noms de fonctions, sélecteurs ou points d’insertion.
+- Ne jamais livrer une seconde application ou du code qui remplace les fonctionnalités déjà présentes.
+
+PRINCIPE ESSENTIEL
+Le résultat doit être un ajout ciblé, autonome et fusionnable dans l’application existante. Le contenu pédagogique vient des documents fournis ; ce guide sert uniquement à préserver la compatibilité technique.

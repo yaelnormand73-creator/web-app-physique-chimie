@@ -1,0 +1,465 @@
+{
+  "format": "PhysChem3D_Scenes_v2",
+  "version": "2.0.0",
+
+  "_spec": {
+    "units": "1 unité ≈ 1 Å pour les molécules, arbitraire ailleurs. Chaque modèle tient dans une sphère de rayon 5 centrée sur l'origine.",
+    "rotations": "'r' (nœuds et scrollKeys) en degrés, ordre Euler XYZ. Vitesses d'animation en rad/s.",
+    "colors": "Hex sRGB ; renderer.outputColorSpace = SRGBColorSpace.",
+    "scroll": {
+      "progress": "Chaque modèle reçoit une progression locale t ∈ [0,1] (scroll de sa section, borné).",
+      "camera": "Interpoler pos / look / fov entre les deux clés encadrantes avec un easing smoothstep ; hors bornes = clé la plus proche. up = [0,1,0].",
+      "scrollKeys": "Liste {t, p?, r?, s?, o?} triée par t, même interpolation. p, r, s = valeurs absolues ; o = multiplicateur d'opacité.",
+      "vis": "[t0,t1] → facteur = fadeIn × fadeOut ; fadeIn = (t0 <= 0) ? 1 : smoothstep(t0-0.04, t0+0.04, t) ; fadeOut = (t1 >= 1) ? 1 : 1 - smoothstep(t1-0.04, t1+0.04, t) ; node.visible = facteur > 0.01."
+    },
+    "opacity": "Opacité finale = mat.o × scrollKeys.o × vis × pulse(o) × produit des (scrollKeys.o × vis) de tous les ancêtres. Tout nœud dont l'opacité varie possède un matériau cloné avec transparent = true.",
+    "node": {
+      "id": "chaîne unique dans le modèle",
+      "parent": "id du parent ; absent = racine du modèle",
+      "type": "group | sphere | cylinder | cone | box | torus | plane | lathe | extrude | polyline | sineTube | arrow | cluster | lattice | pointCloud | randomInCylinder | bond",
+      "geo": "paramètres de géométrie", "mat": "paramètres de matériau",
+      "p": "[x,y,z]", "r": "[rx,ry,rz] en degrés", "s": "[sx,sy,sz]",
+      "anim": "animations temporelles", "scrollKeys": "clés de scroll", "vis": "fenêtre de visibilité",
+      "label": "texte affiché via CSS2DRenderer à la position monde du nœud + labelOffset",
+      "labelOffset": "[x,y,z] dans le repère local du nœud (rotation appliquée, échelle ignorée) ; défaut [0,0,0]. L'opacité du label suit celle du nœud.",
+      "renderOrder": "ordre de rendu des objets transparents (plus grand = dessiné après)",
+      "meta": "données libres ignorées par le builder"
+    },
+    "geometry": {
+      "sphere": "{r, seg, phiStart?, phiLength?, thetaStart?, thetaLength?} → SphereGeometry(r, seg, seg/2, ...) ; angles en degrés",
+      "cylinder": "{rt, rb, h, seg} → CylinderGeometry, axe = Y local",
+      "cone": "{r, h, seg} → ConeGeometry, pointe vers +Y",
+      "box": "{w, h, d}",
+      "torus": "{R, t, rs, ts, arc?} → TorusGeometry(R, t, rs, ts, arc en degrés, défaut 360), dans le plan XY local",
+      "plane": "{w, h} → PlaneGeometry dans le plan XY local",
+      "lathe": "{pts:[[rayon,y],...], seg} → LatheGeometry autour de Y local",
+      "extrude": "{shape:[[x,y],...], depth} → ExtrudeGeometry de z=0 à z=depth, bevelEnabled false",
+      "polyline": "{pts, r, smooth?, dashed?} → si r > 0 : TubeGeometry (radialSeg 8, tubularSeg = 16 × (nbPoints − 1)) ; smooth false (défaut) = CurvePath de LineCurve3 (angles nets, rayons rectilignes exacts) ; smooth true = CatmullRomCurve3 'centripetal'. Si r = 0 : THREE.Line ; dashed → LineDashedMaterial {dashSize 0.15, gapSize 0.1} + computeLineDistances().",
+      "sineTube": "{axis, length, amp, wavelength, r, seg} → tube centré le long de axis ; décalage en Y local = amp·sin(2π·x/λ + phase)",
+      "arrow": "{from, to, r, headR, headLen} (coordonnées dans le repère du parent) → tige de from à (to − headLen·dir) + cône dont la pointe est exactement en to",
+      "cluster": "{count, R, nodeR, colors} → count sphères AU TOTAL : 1 au centre + (count−1) sur une sphère de Fibonacci de rayon R ; couleurs cycliques par index",
+      "lattice": "{counts:[nx,ny,nz], spacing:[dx,dy,dz], nodeR} → InstancedMesh centré : pos = (i − (n−1)/2)·spacing",
+      "pointCloud": "{count, dist:'gaussianShell', R, sigma, size, seed} → THREE.Points ; rayon ~ N(R, sigma) borné à ≥ 0, direction uniforme, PRNG mulberry32(seed), sizeAttenuation true",
+      "randomInCylinder": "{count, R, length, axis, nodeR, seed} → InstancedMesh uniforme dans le cylindre (rayon = R·√u)",
+      "bond": "{a, b, r, order, dashed?} → cylindre(s) recalculé(s) à chaque frame entre les positions monde de a et b. order 1 = 1 cylindre ; 2 = 2 cylindres à ±0.06 ; 3 = 0 et ±0.12 ; 1.5 = 1 plein + 1 pointillé décalé de 0.12. Décalage perpendiculaire à la liaison et à l'axe Z monde (repli : Y monde). dashed = segments (tiret 0.12, espace 0.08)."
+    },
+    "material": {
+      "c": "couleur de base", "e": "couleur émissive", "ei": "intensité émissive", "o": "opacité (< 1 ⇒ transparent)",
+      "m": "metalness", "ro": "roughness", "tr": "transmission (⇒ MeshPhysicalMaterial)", "ior": "indice de réfraction",
+      "side": "'double' pour verres / coques", "add": "true ⇒ AdditiveBlending + depthWrite false (halos, faisceaux)", "wireframe": "bool",
+      "defaults": "MeshStandardMaterial ro 0.4, m 0.1 ; LineBasicMaterial pour les polylines r = 0 ; PointsMaterial pour pointCloud"
+    },
+    "anim": {
+      "stacking": "Les animations temporelles s'appliquent APRÈS le scroll : spin s'ajoute à la rotation, pulse 'scale' multiplie l'échelle, jitter / drift / randomWalk s'ajoutent à la position.",
+      "spin": "{axis:'x|y|z', speed} rad/s autour de l'axe local",
+      "pulse": "{prop:'scale|ei|o', min, max, hz} → valeur = lerp(min, max, 0.5 + 0.5·sin(2π·hz·time)) ; 'ei' remplace, 'scale' et 'o' multiplient",
+      "jitter": "{amp, hz} vibration thermique pseudo-aléatoire par instance",
+      "drift": "{dir, speed, speedByScroll?:[min,max], wrap:[min,max], wrapAxis} translation par instance avec rebouclage ; si speedByScroll est présent, speed = lerp(min, max, t)",
+      "randomWalk": "{amp, hz} mouvement latéral aléatoire par instance",
+      "flow": "{path, count, speed, r, c} points lumineux régulièrement espacés circulant sur la courbe 'path' via curve.getPointAt(u) (vitesse constante, speed en unités/s), en boucle",
+      "wavePhase": "{speed} phase += speed·dt (vertex shader ou reconstruction)",
+      "followPath": "{path} position = curve.getPoint(t) (paramétrage uniforme par point de contrôle : le point k est atteint à t = k/(n−1))"
+    },
+    "lights": "Liste {type:'ambient'|'directional'|'point', c, i, p?}. Minimum : ambient 0.6 + directional 1.0 en [3,5,4]."
+  },
+
+  "models": [
+    {
+      "category": "HOME",
+      "id": "home_flask_atom_photon",
+      "title": "Physique × Chimie – Ballon, atome et photon",
+      "description": "Un ballon en verre contenant un liquide lumineux abrite un atome stylisé (noyau + trois orbites inclinées, un électron chacune). Une onde électromagnétique traverse la scène : champ E (jaune) et champ B (violet), perpendiculaires et en phase. Au scroll, la caméra passe de la vue de face à la vue de dessus, le ballon s'efface et l'atome grossit.",
+      "lights": [
+        {"type": "ambient", "c": "#ffffff", "i": 0.5},
+        {"type": "directional", "c": "#ffffff", "i": 1.0, "p": [3, 5, 4]},
+        {"type": "point", "c": "#66ccff", "i": 2.0, "p": [0, -0.45, 0]}
+      ],
+      "camera": [
+        {"t": 0.0, "pos": [0, 0.6, 7.5], "look": [0, 0.2, 0], "fov": 45},
+        {"t": 0.5, "pos": [5.5, 2.5, 4.5], "look": [0, -0.3, 0], "fov": 45},
+        {"t": 1.0, "pos": [0, 7.0, 0.6], "look": [0, -0.3, 0], "fov": 40}
+      ],
+      "nodes": [
+        {"id": "flask", "type": "lathe", "geo": {"pts": [[0.0,-1.6],[0.9,-1.55],[1.35,-1.2],[1.5,-0.6],[1.35,0.0],[0.9,0.45],[0.42,0.8],[0.38,1.0],[0.38,2.1],[0.48,2.2]], "seg": 40}, "mat": {"c": "#cfe8ff", "tr": 0.92, "ior": 1.5, "o": 0.35, "ro": 0.05, "side": "double"}, "renderOrder": 2, "scrollKeys": [{"t": 0, "o": 1}, {"t": 0.7, "o": 0.45}, {"t": 1, "o": 0.3}]},
+        {"id": "liquid", "type": "lathe", "geo": {"pts": [[0.0,-1.5],[0.85,-1.45],[1.25,-1.15],[1.38,-0.75],[0.0,-0.75]], "seg": 40}, "mat": {"c": "#22d3ee", "e": "#0891b2", "ei": 0.5, "o": 0.35}, "renderOrder": 1, "anim": [{"type": "pulse", "prop": "ei", "min": 0.3, "max": 0.7, "hz": 0.4}]},
+
+        {"id": "atom", "type": "group", "p": [0, -0.45, 0], "s": [0.55, 0.55, 0.55], "anim": [{"type": "spin", "axis": "y", "speed": 0.25}], "scrollKeys": [{"t": 0, "s": [0.55,0.55,0.55]}, {"t": 1, "s": [0.9,0.9,0.9]}]},
+        {"id": "nucleus", "parent": "atom", "type": "cluster", "geo": {"count": 12, "R": 0.22, "nodeR": 0.12, "colors": ["#ef4444", "#94a3b8"]}, "mat": {"ro": 0.4, "e": "#f87171", "ei": 0.2}},
+        {"id": "nucleusGlow", "parent": "atom", "type": "sphere", "geo": {"r": 0.55, "seg": 24}, "mat": {"c": "#fca5a5", "o": 0.18, "add": true}, "anim": [{"type": "pulse", "prop": "scale", "min": 0.9, "max": 1.15, "hz": 0.8}]},
+        {"id": "orbA", "parent": "atom", "type": "group", "r": [0, 0, 0], "anim": [{"type": "spin", "axis": "y", "speed": 1.8}]},
+        {"id": "ringA", "parent": "orbA", "type": "torus", "geo": {"R": 1.6, "t": 0.012, "rs": 6, "ts": 96}, "r": [90, 0, 0], "mat": {"c": "#67e8f9", "o": 0.6, "add": true}},
+        {"id": "eA", "parent": "orbA", "type": "sphere", "geo": {"r": 0.11, "seg": 16}, "p": [1.6, 0, 0], "mat": {"c": "#22d3ee", "e": "#22d3ee", "ei": 2.0}},
+        {"id": "orbB", "parent": "atom", "type": "group", "r": [60, 0, 0], "anim": [{"type": "spin", "axis": "y", "speed": -1.5}]},
+        {"id": "ringB", "parent": "orbB", "type": "torus", "geo": {"R": 1.6, "t": 0.012, "rs": 6, "ts": 96}, "r": [90, 0, 0], "mat": {"c": "#a78bfa", "o": 0.6, "add": true}},
+        {"id": "eB", "parent": "orbB", "type": "sphere", "geo": {"r": 0.11, "seg": 16}, "p": [-1.6, 0, 0], "mat": {"c": "#a78bfa", "e": "#a78bfa", "ei": 2.0}},
+        {"id": "orbC", "parent": "atom", "type": "group", "r": [-60, 0, 0], "anim": [{"type": "spin", "axis": "y", "speed": 1.2}]},
+        {"id": "ringC", "parent": "orbC", "type": "torus", "geo": {"R": 1.6, "t": 0.012, "rs": 6, "ts": 96}, "r": [90, 0, 0], "mat": {"c": "#f0abfc", "o": 0.6, "add": true}},
+        {"id": "eC", "parent": "orbC", "type": "sphere", "geo": {"r": 0.11, "seg": 16}, "p": [0, 0, 1.6], "mat": {"c": "#f0abfc", "e": "#f0abfc", "ei": 2.0}},
+
+        {"id": "photon", "type": "sineTube", "geo": {"axis": "x", "length": 8.0, "amp": 0.28, "wavelength": 0.9, "r": 0.028, "seg": 320}, "p": [0, -0.45, 0], "mat": {"c": "#fde047", "e": "#facc15", "ei": 2.2, "add": true}, "label": "E⃗", "labelOffset": [3.7, 0.4, 0], "anim": [{"type": "wavePhase", "speed": 3.0}, {"type": "flow", "path": "photon", "count": 3, "speed": 1.4, "r": 0.09, "c": "#fff7ae"}]},
+        {"id": "photonB", "type": "sineTube", "geo": {"axis": "x", "length": 8.0, "amp": 0.28, "wavelength": 0.9, "r": 0.022, "seg": 320}, "p": [0, -0.45, 0], "r": [90, 0, 0], "mat": {"c": "#b388ff", "e": "#7c4dff", "ei": 1.6, "add": true}, "label": "B⃗", "labelOffset": [3.7, 0.4, 0], "anim": [{"type": "wavePhase", "speed": 3.0}]}
+      ]
+    },
+
+    {
+      "category": "ATMOSPHERIC_KINETICS",
+      "id": "kinetics_A_NO2_CO",
+      "title": "Cinétique atmosphérique – NO₂ + CO → [ON···O···CO]‡ → NO + CO₂",
+      "description": "À t = 0 : réactifs séparés (NO₂ coudé à 134°, CO linéaire). À t = 0.5 : état de transition, l'oxygène O2 fait le pont entre N et C (liaisons partielles en pointillés et halo pulsant). À t = 1 : les produits NO et CO₂ s'éloignent. Au fond, un profil énergétique schématique (non à l'échelle) avec un marqueur qui suit la coordonnée de réaction, Eₐ et ΔrH < 0.",
+      "lights": [
+        {"type": "ambient", "c": "#ffffff", "i": 0.6},
+        {"type": "directional", "c": "#ffffff", "i": 1.0, "p": [3, 5, 4]}
+      ],
+      "camera": [
+        {"t": 0.0, "pos": [0, 1.5, 9], "look": [0, 0, 0], "fov": 45},
+        {"t": 0.5, "pos": [0, 2.2, 4.5], "look": [0, 0, 0], "fov": 40},
+        {"t": 1.0, "pos": [-3, 3, 7.5], "look": [0, 0, 0], "fov": 45}
+      ],
+      "nodes": [
+        {"id": "N",  "type": "sphere", "geo": {"r": 0.36, "seg": 24}, "mat": {"c": "#3050f8", "ro": 0.35}, "scrollKeys": [{"t": 0, "p": [-3.5,0,0]}, {"t": 0.5, "p": [-1.45,0,0]}, {"t": 1, "p": [-3.4,0.4,0]}]},
+        {"id": "O1", "type": "sphere", "geo": {"r": 0.34, "seg": 24}, "mat": {"c": "#ff2a2a", "ro": 0.35}, "scrollKeys": [{"t": 0, "p": [-4.334,0.863,0]}, {"t": 0.5, "p": [-2.284,0.863,0]}, {"t": 1, "p": [-4.2,1.2,0]}]},
+        {"id": "O2", "type": "sphere", "geo": {"r": 0.34, "seg": 24}, "mat": {"c": "#ff2a2a", "e": "#ff6b6b", "ei": 0.0, "ro": 0.35}, "scrollKeys": [{"t": 0, "p": [-2.3,0,0]}, {"t": 0.5, "p": [0,0,0]}, {"t": 1, "p": [1.6,-0.2,0]}], "anim": [{"type": "pulse", "prop": "ei", "min": 0.0, "max": 0.8, "hz": 1.2}]},
+        {"id": "C",  "type": "sphere", "geo": {"r": 0.34, "seg": 24}, "mat": {"c": "#4a4a4a", "ro": 0.4}, "scrollKeys": [{"t": 0, "p": [2.5,0,0]}, {"t": 0.5, "p": [1.45,0,0]}, {"t": 1, "p": [2.76,-0.2,0]}]},
+        {"id": "O3", "type": "sphere", "geo": {"r": 0.34, "seg": 24}, "mat": {"c": "#ff2a2a", "ro": 0.35}, "scrollKeys": [{"t": 0, "p": [3.63,0,0]}, {"t": 0.5, "p": [2.58,0,0]}, {"t": 1, "p": [3.92,-0.2,0]}]},
+
+        {"id": "b_N_O1_r",   "type": "bond", "geo": {"a": "N", "b": "O1", "r": 0.07, "order": 1.5}, "mat": {"c": "#d1d5db"}, "vis": [0.0, 0.62]},
+        {"id": "b_N_O1_p",   "type": "bond", "geo": {"a": "N", "b": "O1", "r": 0.07, "order": 2},   "mat": {"c": "#d1d5db"}, "vis": [0.62, 1.0]},
+        {"id": "b_N_O2_r",   "type": "bond", "geo": {"a": "N", "b": "O2", "r": 0.07, "order": 1.5}, "mat": {"c": "#d1d5db"}, "vis": [0.0, 0.4]},
+        {"id": "b_N_O2_ts",  "type": "bond", "geo": {"a": "N", "b": "O2", "r": 0.05, "order": 1, "dashed": true}, "mat": {"c": "#fbbf24", "e": "#fbbf24", "ei": 1.2}, "vis": [0.4, 0.62]},
+        {"id": "b_O2_C_ts",  "type": "bond", "geo": {"a": "O2", "b": "C", "r": 0.05, "order": 1, "dashed": true}, "mat": {"c": "#fbbf24", "e": "#fbbf24", "ei": 1.2}, "vis": [0.4, 0.62]},
+        {"id": "b_O2_C_p",   "type": "bond", "geo": {"a": "O2", "b": "C", "r": 0.07, "order": 2},   "mat": {"c": "#d1d5db"}, "vis": [0.62, 1.0]},
+        {"id": "b_C_O3_r",   "type": "bond", "geo": {"a": "C", "b": "O3", "r": 0.06, "order": 3},   "mat": {"c": "#d1d5db"}, "vis": [0.0, 0.62]},
+        {"id": "b_C_O3_p",   "type": "bond", "geo": {"a": "C", "b": "O3", "r": 0.07, "order": 2},   "mat": {"c": "#d1d5db"}, "vis": [0.62, 1.0]},
+
+        {"id": "tsHalo", "type": "sphere", "geo": {"r": 1.8, "seg": 32}, "p": [0.1, 0, 0], "s": [1.6, 0.8, 0.8], "mat": {"c": "#fde68a", "o": 0.12, "add": true}, "vis": [0.4, 0.6], "anim": [{"type": "pulse", "prop": "scale", "min": 0.92, "max": 1.08, "hz": 1.5}]},
+
+        {"id": "lblReactants", "type": "group", "p": [0, 1.9, 0], "label": "NO₂ + CO", "vis": [0.0, 0.36]},
+        {"id": "lblTS", "type": "group", "p": [0, 1.9, 0], "label": "État de transition ‡", "vis": [0.4, 0.6]},
+        {"id": "lblProducts", "type": "group", "p": [0, 1.9, 0], "label": "NO + CO₂", "vis": [0.64, 1.0]},
+
+        {"id": "energyProfile", "type": "polyline", "geo": {"pts": [[-3.6,-1.6,-2.5],[-2.7,-1.55,-2.5],[-1.8,-1.2,-2.5],[-0.9,-0.2,-2.5],[0,0.6,-2.5],[0.9,-0.3,-2.5],[1.8,-1.5,-2.5],[2.7,-2.0,-2.5],[3.6,-2.1,-2.5]], "r": 0.03, "smooth": true}, "mat": {"c": "#94a3b8", "e": "#cbd5e1", "ei": 0.6}},
+        {"id": "marker", "type": "sphere", "geo": {"r": 0.12, "seg": 16}, "mat": {"c": "#fbbf24", "e": "#fbbf24", "ei": 2.0}, "anim": [{"type": "followPath", "path": "energyProfile"}]},
+        {"id": "EaGuide", "type": "polyline", "geo": {"pts": [[-3.3,0.6,-2.5],[0,0.6,-2.5]], "r": 0, "dashed": true}, "mat": {"c": "#f87171"}, "vis": [0.3, 1.0]},
+        {"id": "EaArrow", "type": "arrow", "geo": {"from": [-3.3,-1.6,-2.5], "to": [-3.3,0.6,-2.5], "r": 0.02, "headR": 0.08, "headLen": 0.2}, "mat": {"c": "#f87171"}, "vis": [0.3, 1.0]},
+        {"id": "lblEa", "type": "group", "p": [-3.65, -0.5, -2.5], "label": "Eₐ", "vis": [0.3, 1.0]},
+        {"id": "dHGuide", "type": "polyline", "geo": {"pts": [[-3.6,-1.6,-2.5],[3.3,-1.6,-2.5]], "r": 0, "dashed": true}, "mat": {"c": "#4ade80"}, "vis": [0.7, 1.0]},
+        {"id": "dHArrow", "type": "arrow", "geo": {"from": [3.3,-1.6,-2.5], "to": [3.3,-2.07,-2.5], "r": 0.02, "headR": 0.07, "headLen": 0.15}, "mat": {"c": "#4ade80"}, "vis": [0.7, 1.0]},
+        {"id": "lblDH", "type": "group", "p": [3.75, -1.85, -2.5], "label": "ΔrH < 0", "vis": [0.7, 1.0]}
+      ]
+    },
+
+    {
+      "category": "ATMOSPHERIC_KINETICS",
+      "id": "kinetics_B_Cl_O3",
+      "title": "Cinétique atmosphérique – Cl• + O₃ → ClO• + O₂",
+      "description": "La molécule O₃ coudée (117°) est à l'origine. Le radical Cl• (électron célibataire en orbite) s'approche et arrache l'oxygène terminal Oc vers t ≈ 0.5. À t = 1, ClO• (toujours radicalaire) et O₂ se séparent. En fond : la couche d'ozone stylisée, les UV qui libèrent Cl• à partir des CFC et, après t = 0.75, le cycle catalytique (ClO• + O → Cl• + O₂).",
+      "lights": [
+        {"type": "ambient", "c": "#ffffff", "i": 0.6},
+        {"type": "directional", "c": "#ffffff", "i": 1.0, "p": [3, 5, 4]},
+        {"type": "point", "c": "#9966ff", "i": 1.2, "p": [0, 4, 0]}
+      ],
+      "camera": [
+        {"t": 0.0, "pos": [1, 1, 8], "look": [0.5, 0, 0], "fov": 45},
+        {"t": 0.5, "pos": [3.5, 1.5, 4.5], "look": [1.5, -0.5, 0], "fov": 40},
+        {"t": 1.0, "pos": [0.5, 4, 8], "look": [0.5, -0.3, 0], "fov": 48}
+      ],
+      "nodes": [
+        {"id": "Oa", "type": "sphere", "geo": {"r": 0.34, "seg": 24}, "mat": {"c": "#ff2a2a", "ro": 0.35}, "scrollKeys": [{"t": 0, "p": [0,0,0]}, {"t": 0.5, "p": [0,0,0]}, {"t": 1, "p": [-0.5,0.8,0]}]},
+        {"id": "Ob", "type": "sphere", "geo": {"r": 0.34, "seg": 24}, "mat": {"c": "#ff2a2a", "ro": 0.35}, "scrollKeys": [{"t": 0, "p": [-1.09,-0.67,0]}, {"t": 0.5, "p": [-1.09,-0.67,0]}, {"t": 1, "p": [-1.65,0.42,0]}]},
+        {"id": "Oc", "type": "sphere", "geo": {"r": 0.34, "seg": 24}, "mat": {"c": "#ff2a2a", "ro": 0.35}, "scrollKeys": [{"t": 0, "p": [1.09,-0.67,0]}, {"t": 0.5, "p": [1.25,-0.7,0]}, {"t": 1, "p": [2.0,-1.6,0]}]},
+        {"id": "Cl", "type": "sphere", "geo": {"r": 0.42, "seg": 24}, "mat": {"c": "#1ff01f", "e": "#16a34a", "ei": 0.6, "ro": 0.3}, "scrollKeys": [{"t": 0, "p": [3.8,1.0,0]}, {"t": 0.5, "p": [2.82,-0.7,0]}, {"t": 1, "p": [3.57,-1.6,0]}]},
+        {"id": "ClGlow", "parent": "Cl", "type": "sphere", "geo": {"r": 0.75, "seg": 24}, "mat": {"c": "#86efac", "o": 0.18, "add": true}, "vis": [0.0, 0.55], "anim": [{"type": "pulse", "prop": "scale", "min": 0.85, "max": 1.2, "hz": 1.3}]},
+        {"id": "radicalPivot", "parent": "Cl", "type": "group", "r": [30, 0, 20], "anim": [{"type": "spin", "axis": "y", "speed": 3.0}]},
+        {"id": "radicalE", "parent": "radicalPivot", "type": "sphere", "geo": {"r": 0.07, "seg": 12}, "p": [0.62, 0, 0], "mat": {"c": "#ffffff", "e": "#ffffff", "ei": 2.5}},
+
+        {"id": "b_Oa_Ob_r",  "type": "bond", "geo": {"a": "Oa", "b": "Ob", "r": 0.07, "order": 1.5}, "mat": {"c": "#d1d5db"}, "vis": [0.0, 0.6]},
+        {"id": "b_Oa_Ob_p",  "type": "bond", "geo": {"a": "Oa", "b": "Ob", "r": 0.07, "order": 2},   "mat": {"c": "#d1d5db"}, "vis": [0.6, 1.0]},
+        {"id": "b_Oa_Oc_r",  "type": "bond", "geo": {"a": "Oa", "b": "Oc", "r": 0.07, "order": 1.5}, "mat": {"c": "#d1d5db"}, "vis": [0.0, 0.4]},
+        {"id": "b_Oa_Oc_ts", "type": "bond", "geo": {"a": "Oa", "b": "Oc", "r": 0.05, "order": 1, "dashed": true}, "mat": {"c": "#fbbf24", "e": "#fbbf24", "ei": 1.2}, "vis": [0.4, 0.6]},
+        {"id": "b_Cl_Oc_ts", "type": "bond", "geo": {"a": "Cl", "b": "Oc", "r": 0.05, "order": 1, "dashed": true}, "mat": {"c": "#fbbf24", "e": "#fbbf24", "ei": 1.2}, "vis": [0.35, 0.6]},
+        {"id": "b_Cl_Oc_p",  "type": "bond", "geo": {"a": "Cl", "b": "Oc", "r": 0.07, "order": 1},   "mat": {"c": "#d1d5db"}, "vis": [0.6, 1.0]},
+
+        {"id": "lblReactants", "type": "group", "p": [0.5, 2.0, 0], "label": "Cl• + O₃", "vis": [0.0, 0.35]},
+        {"id": "lblTS", "type": "group", "p": [1.5, 1.2, 0], "label": "État de transition", "vis": [0.4, 0.6]},
+        {"id": "lblProducts", "type": "group", "p": [-0.5, 1.8, 0], "label": "ClO• + O₂", "vis": [0.64, 1.0]},
+
+        {"id": "ozoneLayer", "type": "sphere", "geo": {"r": 6, "seg": 48, "thetaStart": 0, "thetaLength": 30}, "p": [0, -7.5, -2.5], "mat": {"c": "#60a5fa", "o": 0.1, "side": "double", "add": true}, "label": "couche d'ozone", "labelOffset": [2.6, 5.4, 0]},
+        {"id": "uv1", "type": "arrow", "geo": {"from": [-2.5,3.6,-2], "to": [-1.9,2.0,-2], "r": 0.025, "headR": 0.09, "headLen": 0.22}, "mat": {"c": "#c084fc", "e": "#a855f7", "ei": 1.5}},
+        {"id": "uv2", "type": "arrow", "geo": {"from": [0,3.7,-2], "to": [0.35,2.1,-2], "r": 0.025, "headR": 0.09, "headLen": 0.22}, "mat": {"c": "#c084fc", "e": "#a855f7", "ei": 1.5}},
+        {"id": "uv3", "type": "arrow", "geo": {"from": [2.5,3.6,-2], "to": [2.8,2.0,-2], "r": 0.025, "headR": 0.09, "headLen": 0.22}, "mat": {"c": "#c084fc", "e": "#a855f7", "ei": 1.5}},
+        {"id": "lblUV", "type": "group", "p": [0, 3.95, -2], "label": "UV : photolyse des CFC → Cl•", "vis": [0.0, 0.5]},
+
+        {"id": "cycle", "type": "group", "p": [3.2, 0.4, 0], "vis": [0.75, 1.0], "anim": [{"type": "spin", "axis": "z", "speed": 0.8}]},
+        {"id": "cycleArc", "parent": "cycle", "type": "torus", "geo": {"R": 1.3, "t": 0.03, "rs": 6, "ts": 64, "arc": 300}, "mat": {"c": "#4ade80", "e": "#22c55e", "ei": 1.0, "o": 0.7}},
+        {"id": "cycleHead", "parent": "cycle", "type": "cone", "geo": {"r": 0.09, "h": 0.25, "seg": 12}, "p": [0.65, -1.126, 0], "r": [0, 0, -60], "mat": {"c": "#4ade80", "e": "#22c55e", "ei": 1.0}},
+        {"id": "lblCycle", "type": "group", "p": [3.2, 2.05, 0], "label": "Cycle catalytique : ClO• + O → Cl• + O₂", "vis": [0.75, 1.0]}
+      ]
+    },
+
+    {
+      "category": "ATOMISTICS",
+      "id": "atomistics_A_carbon",
+      "title": "Atomistique – Atome de carbone (1s² 2s² 2p²) : du modèle de Bohr au nuage électronique",
+      "description": "Le noyau compte 12 nucléons (6 protons rouges, 6 neutrons gris). Autour, deux couches inclinées : K (n = 1, 2 e⁻) et L (n = 2, 4 e⁻ de valence). Au scroll, orbites et électrons s'estompent pendant que les nuages de probabilité apparaissent : on passe du modèle planétaire au modèle probabiliste.",
+      "lights": [
+        {"type": "ambient", "c": "#ffffff", "i": 0.6},
+        {"type": "directional", "c": "#ffffff", "i": 1.0, "p": [3, 5, 4]}
+      ],
+      "camera": [
+        {"t": 0.0, "pos": [0, 1.5, 7.5], "look": [0, 0, 0], "fov": 45},
+        {"t": 0.5, "pos": [5, 3, 4], "look": [0, 0, 0], "fov": 45},
+        {"t": 1.0, "pos": [0, 8, 0.6], "look": [0, 0, 0], "fov": 42}
+      ],
+      "nodes": [
+        {"id": "nucleus", "type": "cluster", "geo": {"count": 12, "R": 0.26, "nodeR": 0.13, "colors": ["#ef4444", "#9ca3af"]}, "mat": {"ro": 0.4}, "anim": [{"type": "spin", "axis": "y", "speed": 0.4}]},
+        {"id": "nucleusGlow", "type": "sphere", "geo": {"r": 0.6, "seg": 24}, "mat": {"c": "#fecaca", "o": 0.15, "add": true}, "anim": [{"type": "pulse", "prop": "scale", "min": 0.9, "max": 1.1, "hz": 0.7}]},
+
+        {"id": "K", "type": "group", "r": [15, 0, 0], "anim": [{"type": "spin", "axis": "y", "speed": 2.2}], "scrollKeys": [{"t": 0, "o": 1}, {"t": 0.75, "o": 0.12}]},
+        {"id": "ringK", "parent": "K", "type": "torus", "geo": {"R": 1.3, "t": 0.012, "rs": 6, "ts": 96}, "r": [90, 0, 0], "mat": {"c": "#38bdf8", "o": 0.7, "add": true}},
+        {"id": "eK1", "parent": "K", "type": "sphere", "geo": {"r": 0.1, "seg": 16}, "p": [1.3, 0, 0], "mat": {"c": "#38bdf8", "e": "#38bdf8", "ei": 2.2}},
+        {"id": "eK2", "parent": "K", "type": "sphere", "geo": {"r": 0.1, "seg": 16}, "p": [-1.3, 0, 0], "mat": {"c": "#38bdf8", "e": "#38bdf8", "ei": 2.2}},
+
+        {"id": "L", "type": "group", "r": [-20, 0, 25], "anim": [{"type": "spin", "axis": "y", "speed": 1.1}], "scrollKeys": [{"t": 0, "o": 1}, {"t": 0.75, "o": 0.12}]},
+        {"id": "ringL", "parent": "L", "type": "torus", "geo": {"R": 2.4, "t": 0.012, "rs": 6, "ts": 128}, "r": [90, 0, 0], "mat": {"c": "#a78bfa", "o": 0.7, "add": true}},
+        {"id": "eL1", "parent": "L", "type": "sphere", "geo": {"r": 0.1, "seg": 16}, "p": [2.4, 0, 0], "mat": {"c": "#a78bfa", "e": "#a78bfa", "ei": 2.2}},
+        {"id": "eL2", "parent": "L", "type": "sphere", "geo": {"r": 0.1, "seg": 16}, "p": [0, 0, 2.4], "mat": {"c": "#a78bfa", "e": "#a78bfa", "ei": 2.2}},
+        {"id": "eL3", "parent": "L", "type": "sphere", "geo": {"r": 0.1, "seg": 16}, "p": [-2.4, 0, 0], "mat": {"c": "#a78bfa", "e": "#a78bfa", "ei": 2.2}},
+        {"id": "eL4", "parent": "L", "type": "sphere", "geo": {"r": 0.1, "seg": 16}, "p": [0, 0, -2.4], "mat": {"c": "#a78bfa", "e": "#a78bfa", "ei": 2.2}},
+
+        {"id": "cloudK", "type": "pointCloud", "geo": {"count": 350, "dist": "gaussianShell", "R": 1.3, "sigma": 0.25, "size": 0.035, "seed": 7}, "mat": {"c": "#7dd3fc", "o": 0.6, "add": true}, "scrollKeys": [{"t": 0, "o": 0.08}, {"t": 0.6, "o": 1}], "anim": [{"type": "spin", "axis": "y", "speed": 0.15}]},
+        {"id": "cloudL", "type": "pointCloud", "geo": {"count": 650, "dist": "gaussianShell", "R": 2.4, "sigma": 0.4, "size": 0.035, "seed": 13}, "mat": {"c": "#c4b5fd", "o": 0.5, "add": true}, "scrollKeys": [{"t": 0, "o": 0.1}, {"t": 0.6, "o": 1}], "anim": [{"type": "spin", "axis": "y", "speed": -0.1}]},
+
+        {"id": "lblK", "type": "group", "p": [1.3, 0.4, 0], "label": "n = 1 (K) : 2 e⁻", "vis": [0.0, 0.7]},
+        {"id": "lblL", "type": "group", "p": [2.3, 1.35, -0.35], "label": "n = 2 (L) : 4 e⁻ de valence", "vis": [0.0, 0.7]},
+        {"id": "lblCloud", "type": "group", "p": [0, 0, -3.0], "label": "Nuages de probabilité de présence", "vis": [0.6, 1.0]}
+      ]
+    },
+
+    {
+      "category": "ATOMISTICS",
+      "id": "atomistics_B_s_p_orbitals",
+      "title": "Atomistique – De l'orbitale s aux orbitales p (pₓ, p_y, p_z)",
+      "description": "L'orbitale s (sphère translucide) apparaît en premier, puis p_z avec ses deux lobes de phases opposées (+ bleu, − orange) et son plan nodal xy. À partir de t = 0.55, pₓ et p_y complètent le jeu orthogonal. Les axes tournent avec les orbitales (groupe 'frame') pour que chaque lobe reste aligné sur son axe.",
+      "lights": [
+        {"type": "ambient", "c": "#ffffff", "i": 0.5},
+        {"type": "directional", "c": "#ffffff", "i": 1.2, "p": [2, 4, 5]},
+        {"type": "point", "c": "#ffffff", "i": 0.6, "p": [-3, -2, -3]}
+      ],
+      "camera": [
+        {"t": 0.0, "pos": [0, 1, 6.5], "look": [0, 0, 0], "fov": 45},
+        {"t": 0.5, "pos": [4.5, 2.5, 4], "look": [0, 0, 0], "fov": 45},
+        {"t": 1.0, "pos": [5, 5, 5], "look": [0, 0, 0], "fov": 45}
+      ],
+      "nodes": [
+        {"id": "frame", "type": "group", "anim": [{"type": "spin", "axis": "y", "speed": 0.2}]},
+        {"id": "nucleus", "parent": "frame", "type": "sphere", "geo": {"r": 0.08, "seg": 16}, "mat": {"c": "#ffffff", "e": "#ffffff", "ei": 2.0}},
+        {"id": "axisX", "parent": "frame", "type": "arrow", "geo": {"from": [-2.6,0,0], "to": [2.6,0,0], "r": 0.012, "headR": 0.06, "headLen": 0.18}, "mat": {"c": "#f87171"}},
+        {"id": "axisY", "parent": "frame", "type": "arrow", "geo": {"from": [0,-2.6,0], "to": [0,2.6,0], "r": 0.012, "headR": 0.06, "headLen": 0.18}, "mat": {"c": "#4ade80"}},
+        {"id": "axisZ", "parent": "frame", "type": "arrow", "geo": {"from": [0,0,-2.6], "to": [0,0,2.6], "r": 0.012, "headR": 0.06, "headLen": 0.18}, "mat": {"c": "#60a5fa"}},
+        {"id": "lblX", "parent": "frame", "type": "group", "p": [2.85, 0, 0], "label": "x"},
+        {"id": "lblY", "parent": "frame", "type": "group", "p": [0, 2.85, 0], "label": "y"},
+        {"id": "lblZ", "parent": "frame", "type": "group", "p": [0, 0, 2.85], "label": "z"},
+
+        {"id": "s", "parent": "frame", "type": "sphere", "geo": {"r": 1.0, "seg": 40}, "mat": {"c": "#38bdf8", "o": 0.35, "e": "#0ea5e9", "ei": 0.4, "side": "double"}, "label": "orbitale s", "labelOffset": [0, 1.25, 0], "vis": [0.0, 0.25], "anim": [{"type": "pulse", "prop": "scale", "min": 0.95, "max": 1.05, "hz": 0.6}]},
+
+        {"id": "orbitals", "parent": "frame", "type": "group"},
+        {"id": "pzPos", "parent": "orbitals", "type": "lathe", "geo": {"pts": [[0,0],[0.35,0.25],[0.55,0.6],[0.62,1.0],[0.55,1.4],[0.35,1.75],[0,1.9]], "seg": 32}, "r": [90, 0, 0], "mat": {"c": "#3b82f6", "o": 0.55, "e": "#2563eb", "ei": 0.4, "side": "double"}, "label": "p_z (+)", "labelOffset": [0, 2.15, 0], "vis": [0.2, 1.0]},
+        {"id": "pzNeg", "parent": "orbitals", "type": "lathe", "geo": {"pts": [[0,0],[0.35,0.25],[0.55,0.6],[0.62,1.0],[0.55,1.4],[0.35,1.75],[0,1.9]], "seg": 32}, "r": [-90, 0, 0], "mat": {"c": "#f97316", "o": 0.55, "e": "#ea580c", "ei": 0.4, "side": "double"}, "label": "p_z (−)", "labelOffset": [0, 2.15, 0], "vis": [0.2, 1.0]},
+        {"id": "nodalPlane", "parent": "orbitals", "type": "plane", "geo": {"w": 4, "h": 4}, "mat": {"c": "#e2e8f0", "o": 0.12, "side": "double"}, "label": "plan nodal (xy)", "labelOffset": [1.6, 1.6, 0], "vis": [0.3, 0.55]},
+        {"id": "pxPos", "parent": "orbitals", "type": "lathe", "geo": {"pts": [[0,0],[0.35,0.25],[0.55,0.6],[0.62,1.0],[0.55,1.4],[0.35,1.75],[0,1.9]], "seg": 32}, "r": [0, 0, -90], "mat": {"c": "#3b82f6", "o": 0.4, "side": "double"}, "label": "pₓ (+)", "labelOffset": [0, 2.15, 0], "vis": [0.55, 1.0]},
+        {"id": "pxNeg", "parent": "orbitals", "type": "lathe", "geo": {"pts": [[0,0],[0.35,0.25],[0.55,0.6],[0.62,1.0],[0.55,1.4],[0.35,1.75],[0,1.9]], "seg": 32}, "r": [0, 0, 90], "mat": {"c": "#f97316", "o": 0.4, "side": "double"}, "label": "pₓ (−)", "labelOffset": [0, 2.15, 0], "vis": [0.55, 1.0]},
+        {"id": "pyPos", "parent": "orbitals", "type": "lathe", "geo": {"pts": [[0,0],[0.35,0.25],[0.55,0.6],[0.62,1.0],[0.55,1.4],[0.35,1.75],[0,1.9]], "seg": 32}, "r": [0, 0, 0], "mat": {"c": "#3b82f6", "o": 0.4, "side": "double"}, "label": "p_y (+)", "labelOffset": [0, 2.15, 0], "vis": [0.65, 1.0]},
+        {"id": "pyNeg", "parent": "orbitals", "type": "lathe", "geo": {"pts": [[0,0],[0.35,0.25],[0.55,0.6],[0.62,1.0],[0.55,1.4],[0.35,1.75],[0,1.9]], "seg": 32}, "r": [180, 0, 0], "mat": {"c": "#f97316", "o": 0.4, "side": "double"}, "label": "p_y (−)", "labelOffset": [0, 2.15, 0], "vis": [0.65, 1.0]}
+      ]
+    },
+
+    {
+      "category": "ELECTRICITY",
+      "id": "electricity_A_capacitor",
+      "title": "Électricité – Condensateur plan : charge, isolement, diélectrique",
+      "description": "De t = 0 à 0.35, le générateur charge les armatures : les charges et le champ E (de + vers −) apparaissent. De 0.4 à 0.5, l'interrupteur K s'ouvre et le condensateur, isolé, garde une charge Q constante. De 0.55 à 0.9, un diélectrique (εr ≈ 2,5) glisse entre les armatures : à Q constante, E = E₀/εr, d'où les flèches de champ qui s'atténuent et les charges de polarisation sur les faces du diélectrique.",
+      "lights": [
+        {"type": "ambient", "c": "#ffffff", "i": 0.5},
+        {"type": "directional", "c": "#ffffff", "i": 1.2, "p": [3, 5, 4]},
+        {"type": "point", "c": "#ffcc80", "i": 0.8, "p": [0, 0, 3]}
+      ],
+      "camera": [
+        {"t": 0.0, "pos": [0, 0.5, 7], "look": [0, -0.4, 0], "fov": 45},
+        {"t": 0.5, "pos": [4.5, 2.5, 5], "look": [0, -0.4, 0], "fov": 45},
+        {"t": 1.0, "pos": [0.5, 6, 4], "look": [0, 0, 0], "fov": 45}
+      ],
+      "nodes": [
+        {"id": "plateP", "type": "box", "geo": {"w": 0.12, "h": 2.6, "d": 2.6}, "p": [-1.0, 0, 0], "mat": {"c": "#cbd5e1", "m": 0.9, "ro": 0.25}, "label": "+Q", "labelOffset": [0, 1.55, 0]},
+        {"id": "plateN", "type": "box", "geo": {"w": 0.12, "h": 2.6, "d": 2.6}, "p": [1.0, 0, 0], "mat": {"c": "#cbd5e1", "m": 0.9, "ro": 0.25}, "label": "−Q", "labelOffset": [0, 1.55, 0]},
+        {"id": "chargesP", "type": "lattice", "geo": {"counts": [1, 4, 4], "spacing": [0, 0.55, 0.55], "nodeR": 0.07}, "p": [-0.9, 0, 0], "mat": {"c": "#ef4444", "e": "#ef4444", "ei": 1.2}, "scrollKeys": [{"t": 0, "o": 0}, {"t": 0.35, "o": 1}], "anim": [{"type": "pulse", "prop": "ei", "min": 0.8, "max": 1.6, "hz": 1.0}]},
+        {"id": "chargesN", "type": "lattice", "geo": {"counts": [1, 4, 4], "spacing": [0, 0.55, 0.55], "nodeR": 0.07}, "p": [0.9, 0, 0], "mat": {"c": "#3b82f6", "e": "#3b82f6", "ei": 1.2}, "scrollKeys": [{"t": 0, "o": 0}, {"t": 0.35, "o": 1}], "anim": [{"type": "pulse", "prop": "ei", "min": 0.8, "max": 1.6, "hz": 1.0}]},
+
+        {"id": "field", "type": "group", "scrollKeys": [{"t": 0, "o": 0}, {"t": 0.35, "o": 1}, {"t": 0.55, "o": 1}, {"t": 0.9, "o": 0.4}]},
+        {"id": "lblE", "parent": "field", "type": "group", "p": [0, 0.35, 1.25], "label": "E⃗"},
+        {"id": "E1", "parent": "field", "type": "arrow", "geo": {"from": [-0.85,0.8,0.8],   "to": [0.8,0.8,0.8],   "r": 0.018, "headR": 0.06, "headLen": 0.16}, "mat": {"c": "#fde047", "e": "#facc15", "ei": 1.5}},
+        {"id": "E2", "parent": "field", "type": "arrow", "geo": {"from": [-0.85,0.8,0],     "to": [0.8,0.8,0],     "r": 0.018, "headR": 0.06, "headLen": 0.16}, "mat": {"c": "#fde047", "e": "#facc15", "ei": 1.5}},
+        {"id": "E3", "parent": "field", "type": "arrow", "geo": {"from": [-0.85,0.8,-0.8],  "to": [0.8,0.8,-0.8],  "r": 0.018, "headR": 0.06, "headLen": 0.16}, "mat": {"c": "#fde047", "e": "#facc15", "ei": 1.5}},
+        {"id": "E4", "parent": "field", "type": "arrow", "geo": {"from": [-0.85,0,0.8],     "to": [0.8,0,0.8],     "r": 0.018, "headR": 0.06, "headLen": 0.16}, "mat": {"c": "#fde047", "e": "#facc15", "ei": 1.5}},
+        {"id": "E5", "parent": "field", "type": "arrow", "geo": {"from": [-0.85,0,0],       "to": [0.8,0,0],       "r": 0.018, "headR": 0.06, "headLen": 0.16}, "mat": {"c": "#fde047", "e": "#facc15", "ei": 1.5}},
+        {"id": "E6", "parent": "field", "type": "arrow", "geo": {"from": [-0.85,0,-0.8],    "to": [0.8,0,-0.8],    "r": 0.018, "headR": 0.06, "headLen": 0.16}, "mat": {"c": "#fde047", "e": "#facc15", "ei": 1.5}},
+        {"id": "E7", "parent": "field", "type": "arrow", "geo": {"from": [-0.85,-0.8,0.8],  "to": [0.8,-0.8,0.8],  "r": 0.018, "headR": 0.06, "headLen": 0.16}, "mat": {"c": "#fde047", "e": "#facc15", "ei": 1.5}},
+        {"id": "E8", "parent": "field", "type": "arrow", "geo": {"from": [-0.85,-0.8,0],    "to": [0.8,-0.8,0],    "r": 0.018, "headR": 0.06, "headLen": 0.16}, "mat": {"c": "#fde047", "e": "#facc15", "ei": 1.5}},
+        {"id": "E9", "parent": "field", "type": "arrow", "geo": {"from": [-0.85,-0.8,-0.8], "to": [0.8,-0.8,-0.8], "r": 0.018, "headR": 0.06, "headLen": 0.16}, "mat": {"c": "#fde047", "e": "#facc15", "ei": 1.5}},
+        {"id": "fringeTop", "parent": "field", "type": "polyline", "geo": {"pts": [[-0.95,1.3,0],[-0.65,1.65,0],[0,1.8,0],[0.65,1.65,0],[0.95,1.3,0]], "r": 0.012, "smooth": true}, "mat": {"c": "#fde047", "o": 0.6, "add": true}},
+        {"id": "fringeBot", "parent": "field", "type": "polyline", "geo": {"pts": [[-0.95,-1.3,0],[-0.65,-1.65,0],[0,-1.8,0],[0.65,-1.65,0],[0.95,-1.3,0]], "r": 0.012, "smooth": true}, "mat": {"c": "#fde047", "o": 0.6, "add": true}},
+
+        {"id": "leadP_h", "type": "cylinder", "geo": {"rt": 0.05, "rb": 0.05, "h": 1.54, "seg": 12}, "p": [-1.83, 0, 0], "r": [0, 0, 90], "mat": {"c": "#b87333", "m": 0.9, "ro": 0.3}},
+        {"id": "leadP_v", "type": "cylinder", "geo": {"rt": 0.05, "rb": 0.05, "h": 2.4, "seg": 12}, "p": [-2.6, -1.2, 0], "mat": {"c": "#b87333", "m": 0.9, "ro": 0.3}},
+        {"id": "leadP_b", "type": "cylinder", "geo": {"rt": 0.05, "rb": 0.05, "h": 2.08, "seg": 12}, "p": [-1.56, -2.4, 0], "r": [0, 0, 90], "mat": {"c": "#b87333", "m": 0.9, "ro": 0.3}},
+        {"id": "cornerP1", "type": "sphere", "geo": {"r": 0.05, "seg": 12}, "p": [-2.6, 0, 0], "mat": {"c": "#b87333", "m": 0.9, "ro": 0.3}},
+        {"id": "cornerP2", "type": "sphere", "geo": {"r": 0.05, "seg": 12}, "p": [-2.6, -2.4, 0], "mat": {"c": "#b87333", "m": 0.9, "ro": 0.3}},
+
+        {"id": "battery", "type": "box", "geo": {"w": 0.8, "h": 0.45, "d": 0.45}, "p": [0, -2.4, 0], "mat": {"c": "#212121", "ro": 0.6}, "label": "générateur (U)", "labelOffset": [0, -0.45, 0]},
+        {"id": "batteryPlus", "type": "cylinder", "geo": {"rt": 0.09, "rb": 0.09, "h": 0.12, "seg": 12}, "p": [-0.46, -2.4, 0], "r": [0, 0, 90], "mat": {"c": "#ffd54f", "m": 0.8, "ro": 0.3}, "label": "+", "labelOffset": [0.3, 0, 0]},
+
+        {"id": "leadN_b1", "type": "cylinder", "geo": {"rt": 0.05, "rb": 0.05, "h": 0.8, "seg": 12}, "p": [0.8, -2.4, 0], "r": [0, 0, 90], "mat": {"c": "#b87333", "m": 0.9, "ro": 0.3}},
+        {"id": "switchHinge", "type": "sphere", "geo": {"r": 0.07, "seg": 12}, "p": [1.2, -2.4, 0], "mat": {"c": "#9ca3af", "m": 0.9, "ro": 0.3}},
+        {"id": "switchPivot", "type": "group", "p": [1.2, -2.4, 0], "scrollKeys": [{"t": 0.4, "r": [0, 0, 0]}, {"t": 0.5, "r": [0, 0, 35]}]},
+        {"id": "switchBlade", "parent": "switchPivot", "type": "cylinder", "geo": {"rt": 0.035, "rb": 0.035, "h": 0.6, "seg": 10}, "p": [0.3, 0, 0], "r": [0, 0, 90], "mat": {"c": "#e5e7eb", "m": 0.9, "ro": 0.25}},
+        {"id": "switchContact", "type": "sphere", "geo": {"r": 0.06, "seg": 12}, "p": [1.8, -2.4, 0], "mat": {"c": "#9ca3af", "m": 0.9, "ro": 0.3}, "label": "interrupteur K", "labelOffset": [0, -0.35, 0]},
+        {"id": "leadN_b2", "type": "cylinder", "geo": {"rt": 0.05, "rb": 0.05, "h": 0.8, "seg": 12}, "p": [2.2, -2.4, 0], "r": [0, 0, 90], "mat": {"c": "#b87333", "m": 0.9, "ro": 0.3}},
+        {"id": "leadN_v", "type": "cylinder", "geo": {"rt": 0.05, "rb": 0.05, "h": 2.4, "seg": 12}, "p": [2.6, -1.2, 0], "mat": {"c": "#b87333", "m": 0.9, "ro": 0.3}},
+        {"id": "leadN_h", "type": "cylinder", "geo": {"rt": 0.05, "rb": 0.05, "h": 1.54, "seg": 12}, "p": [1.83, 0, 0], "r": [0, 0, 90], "mat": {"c": "#b87333", "m": 0.9, "ro": 0.3}},
+        {"id": "cornerN1", "type": "sphere", "geo": {"r": 0.05, "seg": 12}, "p": [2.6, 0, 0], "mat": {"c": "#b87333", "m": 0.9, "ro": 0.3}},
+        {"id": "cornerN2", "type": "sphere", "geo": {"r": 0.05, "seg": 12}, "p": [2.6, -2.4, 0], "mat": {"c": "#b87333", "m": 0.9, "ro": 0.3}},
+
+        {"id": "dielectric", "type": "box", "geo": {"w": 1.6, "h": 2.3, "d": 2.3}, "mat": {"c": "#a5f3fc", "o": 0.3, "ro": 0.1}, "label": "diélectrique (εr ≈ 2,5)", "labelOffset": [0, 1.35, 0], "vis": [0.5, 1.0], "scrollKeys": [{"t": 0.55, "p": [0, 3.6, 0]}, {"t": 0.9, "p": [0, 0, 0]}]},
+        {"id": "boundNeg", "parent": "dielectric", "type": "lattice", "geo": {"counts": [1, 3, 3], "spacing": [0, 0.6, 0.6], "nodeR": 0.045}, "p": [-0.76, 0, 0], "mat": {"c": "#3b82f6", "e": "#3b82f6", "ei": 0.8}},
+        {"id": "boundPos", "parent": "dielectric", "type": "lattice", "geo": {"counts": [1, 3, 3], "spacing": [0, 0.6, 0.6], "nodeR": 0.045}, "p": [0.76, 0, 0], "mat": {"c": "#ef4444", "e": "#ef4444", "ei": 0.8}}
+      ]
+    },
+
+    {
+      "category": "ELECTRICITY",
+      "id": "electricity_B_copper_wire",
+      "title": "Électricité – Fil de cuivre : réseau d'ions Cu⁺ et électrons libres",
+      "description": "Une gaine de cuivre translucide (axe X) contient un réseau 9×3×3 d'ions Cu⁺ en vibration thermique et 60 électrons libres. Ces électrons ont un mouvement désordonné et dérivent vers −X. Le courant conventionnel I (+X) est donc opposé au mouvement réel des électrons. La vitesse de dérive augmente avec le scroll (intensité croissante, très exagérée par rapport au réel, ~0,1 mm/s). La caméra entre ensuite dans le fil.",
+      "lights": [
+        {"type": "ambient", "c": "#ffffff", "i": 0.5},
+        {"type": "directional", "c": "#ffffff", "i": 1.0, "p": [2, 5, 3]},
+        {"type": "point", "c": "#4fc3f7", "i": 0.8, "p": [0, 0, 2]}
+      ],
+      "camera": [
+        {"t": 0.0, "pos": [0, 2.5, 8], "look": [0, 0, 0], "fov": 45},
+        {"t": 0.5, "pos": [-5.5, 1.2, 3], "look": [0, 0, 0], "fov": 50},
+        {"t": 1.0, "pos": [-3.2, 0.3, 0.35], "look": [2, 0, 0], "fov": 65}
+      ],
+      "nodes": [
+        {"id": "sheath", "type": "cylinder", "geo": {"rt": 1.3, "rb": 1.3, "h": 8.0, "seg": 40}, "r": [0, 0, 90], "mat": {"c": "#b87333", "m": 0.6, "ro": 0.3, "o": 0.25, "side": "double"}, "scrollKeys": [{"t": 0, "o": 1}, {"t": 1, "o": 0.25}]},
+        {"id": "capL", "type": "torus", "geo": {"R": 1.3, "t": 0.03, "rs": 8, "ts": 64}, "p": [-4, 0, 0], "r": [0, 90, 0], "mat": {"c": "#d97706", "m": 0.8, "ro": 0.3}},
+        {"id": "capR", "type": "torus", "geo": {"R": 1.3, "t": 0.03, "rs": 8, "ts": 64}, "p": [4, 0, 0], "r": [0, 90, 0], "mat": {"c": "#d97706", "m": 0.8, "ro": 0.3}},
+        {"id": "ions", "type": "lattice", "geo": {"counts": [9, 3, 3], "spacing": [0.9, 0.7, 0.7], "nodeR": 0.17}, "mat": {"c": "#c2703d", "m": 0.7, "ro": 0.35, "e": "#7c2d12", "ei": 0.3}, "anim": [{"type": "jitter", "amp": 0.03, "hz": 6}]},
+        {"id": "electrons", "type": "randomInCylinder", "geo": {"count": 60, "R": 1.1, "length": 7.6, "axis": "x", "nodeR": 0.06, "seed": 42}, "mat": {"c": "#22d3ee", "e": "#22d3ee", "ei": 2.2}, "anim": [{"type": "drift", "dir": [-1, 0, 0], "speed": 0.6, "speedByScroll": [0.4, 1.2], "wrap": [-3.8, 3.8], "wrapAxis": "x"}, {"type": "randomWalk", "amp": 0.15, "hz": 2.5}]},
+        {"id": "currentArrow", "type": "arrow", "geo": {"from": [-2.5, 1.9, 0], "to": [2.5, 1.9, 0], "r": 0.035, "headR": 0.12, "headLen": 0.3}, "mat": {"c": "#f87171", "e": "#ef4444", "ei": 1.0}},
+        {"id": "electronFlowArrow", "type": "arrow", "geo": {"from": [2.5, -1.9, 0], "to": [-2.5, -1.9, 0], "r": 0.035, "headR": 0.12, "headLen": 0.3}, "mat": {"c": "#22d3ee", "e": "#06b6d4", "ei": 1.0}},
+        {"id": "lblI", "type": "group", "p": [0, 2.3, 0], "label": "I (sens conventionnel)", "vis": [0.0, 0.6]},
+        {"id": "lblElectrons", "type": "group", "p": [0, -2.3, 0], "label": "e⁻ (sens réel de déplacement)", "vis": [0.0, 0.6]},
+        {"id": "lblIons", "type": "group", "p": [-3.6, 0.95, 0], "label": "ions Cu⁺ (réseau)", "vis": [0.0, 0.6]}
+      ]
+    },
+
+    {
+      "category": "OPTICS",
+      "id": "optics_A_prism",
+      "title": "Optique – Prisme : dispersion de la lumière blanche",
+      "description": "Un prisme équilatéral en verre (côté 2, profondeur 1,5) reçoit le faisceau blanc sur sa face gauche, près du minimum de déviation. Sept rayons colorés traversent le verre puis s'étalent en éventail jusqu'à l'écran : le rouge est le moins dévié, le violet le plus dévié. L'écart angulaire est volontairement exagéré pour la lisibilité. Les rayons sortants apparaissent un à un au scroll pendant que la caméra tourne.",
+      "lights": [
+        {"type": "ambient", "c": "#ffffff", "i": 0.4},
+        {"type": "directional", "c": "#ffffff", "i": 1.0, "p": [2, 5, 4]},
+        {"type": "point", "c": "#ffffff", "i": 1.5, "p": [-3, 0.2, 0]}
+      ],
+      "camera": [
+        {"t": 0.0, "pos": [0, 0.5, 8], "look": [0, -0.3, 0], "fov": 45},
+        {"t": 0.5, "pos": [3, 2, 6], "look": [1, -0.6, 0], "fov": 45},
+        {"t": 1.0, "pos": [-2, 1.5, 5.5], "look": [2.5, -1, 0], "fov": 48}
+      ],
+      "nodes": [
+        {"id": "prism", "type": "extrude", "geo": {"shape": [[0, 1.155], [-1, -0.577], [1, -0.577]], "depth": 1.5}, "p": [0, 0, -0.75], "mat": {"c": "#e0f2fe", "tr": 0.95, "ior": 1.52, "o": 0.4, "ro": 0.02, "side": "double"}, "renderOrder": 2},
+        {"id": "lblPrism", "type": "group", "p": [0, 1.5, 0], "label": "prisme (n ≈ 1,52)"},
+        {"id": "source", "type": "cylinder", "geo": {"rt": 0.12, "rb": 0.12, "h": 0.5, "seg": 16}, "p": [-4.2, -1.29, 0], "r": [0, 0, -67], "mat": {"c": "#334155", "m": 0.8, "ro": 0.3}},
+        {"id": "lblSource", "type": "group", "p": [-4.0, -1.75, 0], "label": "lumière blanche"},
+        {"id": "beamIn", "type": "polyline", "geo": {"pts": [[-4.0,-1.2,0],[-0.5,0.289,0]], "r": 0.05}, "mat": {"c": "#ffffff", "e": "#ffffff", "ei": 2.5, "add": true}, "anim": [{"type": "flow", "path": "beamIn", "count": 3, "speed": 1.2, "r": 0.08, "c": "#ffffff"}]},
+
+        {"id": "inRed",    "type": "polyline", "geo": {"pts": [[-0.5,0.289,0],[0.476,0.33,0]], "r": 0.02}, "mat": {"c": "#ff2a2a", "o": 0.6, "add": true}},
+        {"id": "inOrange", "type": "polyline", "geo": {"pts": [[-0.5,0.289,0],[0.488,0.31,0]], "r": 0.02}, "mat": {"c": "#ff8c00", "o": 0.6, "add": true}},
+        {"id": "inYellow", "type": "polyline", "geo": {"pts": [[-0.5,0.289,0],[0.5,0.29,0]],   "r": 0.02}, "mat": {"c": "#ffee00", "o": 0.6, "add": true}},
+        {"id": "inGreen",  "type": "polyline", "geo": {"pts": [[-0.5,0.289,0],[0.511,0.27,0]], "r": 0.02}, "mat": {"c": "#22ff44", "o": 0.6, "add": true}},
+        {"id": "inBlue",   "type": "polyline", "geo": {"pts": [[-0.5,0.289,0],[0.523,0.25,0]], "r": 0.02}, "mat": {"c": "#1e90ff", "o": 0.6, "add": true}},
+        {"id": "inIndigo", "type": "polyline", "geo": {"pts": [[-0.5,0.289,0],[0.534,0.23,0]], "r": 0.02}, "mat": {"c": "#4b3cff", "o": 0.6, "add": true}},
+        {"id": "inViolet", "type": "polyline", "geo": {"pts": [[-0.5,0.289,0],[0.546,0.21,0]], "r": 0.02}, "mat": {"c": "#9b30ff", "o": 0.6, "add": true}},
+
+        {"id": "outRed",    "type": "polyline", "meta": {"lambda_nm": 700}, "geo": {"pts": [[0.476,0.33,0],[4.25,-0.6,0]], "r": 0.04}, "mat": {"c": "#ff2a2a", "e": "#ff2a2a", "ei": 2.0, "add": true}, "scrollKeys": [{"t": 0.05, "o": 0}, {"t": 0.2, "o": 1}], "anim": [{"type": "flow", "path": "outRed", "count": 2, "speed": 1.0, "r": 0.07, "c": "#ff8080"}]},
+        {"id": "outOrange", "type": "polyline", "meta": {"lambda_nm": 610}, "geo": {"pts": [[0.488,0.31,0],[4.25,-0.8,0]], "r": 0.04}, "mat": {"c": "#ff8c00", "e": "#ff8c00", "ei": 2.0, "add": true}, "scrollKeys": [{"t": 0.1, "o": 0}, {"t": 0.25, "o": 1}], "anim": [{"type": "flow", "path": "outOrange", "count": 2, "speed": 1.0, "r": 0.07, "c": "#ffc080"}]},
+        {"id": "outYellow", "type": "polyline", "meta": {"lambda_nm": 580}, "geo": {"pts": [[0.5,0.29,0],[4.25,-1.0,0]],   "r": 0.04}, "mat": {"c": "#ffee00", "e": "#ffee00", "ei": 2.0, "add": true}, "scrollKeys": [{"t": 0.15, "o": 0}, {"t": 0.3, "o": 1}], "anim": [{"type": "flow", "path": "outYellow", "count": 2, "speed": 1.0, "r": 0.07, "c": "#fff59d"}]},
+        {"id": "outGreen",  "type": "polyline", "meta": {"lambda_nm": 530}, "geo": {"pts": [[0.511,0.27,0],[4.25,-1.2,0]], "r": 0.04}, "mat": {"c": "#22ff44", "e": "#22ff44", "ei": 2.0, "add": true}, "scrollKeys": [{"t": 0.2, "o": 0}, {"t": 0.35, "o": 1}], "anim": [{"type": "flow", "path": "outGreen", "count": 2, "speed": 1.0, "r": 0.07, "c": "#a7ffb5"}]},
+        {"id": "outBlue",   "type": "polyline", "meta": {"lambda_nm": 470}, "geo": {"pts": [[0.523,0.25,0],[4.25,-1.4,0]], "r": 0.04}, "mat": {"c": "#1e90ff", "e": "#1e90ff", "ei": 2.0, "add": true}, "scrollKeys": [{"t": 0.25, "o": 0}, {"t": 0.4, "o": 1}], "anim": [{"type": "flow", "path": "outBlue", "count": 2, "speed": 1.0, "r": 0.07, "c": "#9ccfff"}]},
+        {"id": "outIndigo", "type": "polyline", "meta": {"lambda_nm": 445}, "geo": {"pts": [[0.534,0.23,0],[4.25,-1.6,0]], "r": 0.04}, "mat": {"c": "#4b3cff", "e": "#4b3cff", "ei": 2.0, "add": true}, "scrollKeys": [{"t": 0.3, "o": 0}, {"t": 0.45, "o": 1}], "anim": [{"type": "flow", "path": "outIndigo", "count": 2, "speed": 1.0, "r": 0.07, "c": "#a59cff"}]},
+        {"id": "outViolet", "type": "polyline", "meta": {"lambda_nm": 410}, "geo": {"pts": [[0.546,0.21,0],[4.25,-1.8,0]], "r": 0.04}, "mat": {"c": "#9b30ff", "e": "#9b30ff", "ei": 2.0, "add": true}, "scrollKeys": [{"t": 0.35, "o": 0}, {"t": 0.5, "o": 1}], "anim": [{"type": "flow", "path": "outViolet", "count": 2, "speed": 1.0, "r": 0.07, "c": "#d0a0ff"}]},
+
+        {"id": "screen", "type": "box", "geo": {"w": 0.05, "h": 2.2, "d": 1.6}, "p": [4.35, -1.2, 0], "mat": {"c": "#1e293b", "ro": 0.9}},
+        {"id": "lblScreen", "type": "group", "p": [4.35, 0.15, 0], "label": "écran : spectre visible"},
+        {"id": "band", "type": "group", "p": [4.31, 0, 0], "vis": [0.45, 1.0]},
+        {"id": "bR", "parent": "band", "type": "box", "geo": {"w": 0.02, "h": 0.2, "d": 1.4}, "p": [0, -0.6, 0], "mat": {"c": "#ff2a2a", "e": "#ff2a2a", "ei": 1.5}},
+        {"id": "bO", "parent": "band", "type": "box", "geo": {"w": 0.02, "h": 0.2, "d": 1.4}, "p": [0, -0.8, 0], "mat": {"c": "#ff8c00", "e": "#ff8c00", "ei": 1.5}},
+        {"id": "bY", "parent": "band", "type": "box", "geo": {"w": 0.02, "h": 0.2, "d": 1.4}, "p": [0, -1.0, 0], "mat": {"c": "#ffee00", "e": "#ffee00", "ei": 1.5}},
+        {"id": "bG", "parent": "band", "type": "box", "geo": {"w": 0.02, "h": 0.2, "d": 1.4}, "p": [0, -1.2, 0], "mat": {"c": "#22ff44", "e": "#22ff44", "ei": 1.5}},
+        {"id": "bB", "parent": "band", "type": "box", "geo": {"w": 0.02, "h": 0.2, "d": 1.4}, "p": [0, -1.4, 0], "mat": {"c": "#1e90ff", "e": "#1e90ff", "ei": 1.5}},
+        {"id": "bI", "parent": "band", "type": "box", "geo": {"w": 0.02, "h": 0.2, "d": 1.4}, "p": [0, -1.6, 0], "mat": {"c": "#4b3cff", "e": "#4b3cff", "ei": 1.5}},
+        {"id": "bV", "parent": "band", "type": "box", "geo": {"w": 0.02, "h": 0.2, "d": 1.4}, "p": [0, -1.8, 0], "mat": {"c": "#9b30ff", "e": "#9b30ff", "ei": 1.5}}
+      ]
+    },
+
+    {
+      "category": "OPTICS",
+      "id": "optics_B_converging_lens",
+      "title": "Optique – Lentille convergente : des rayons parallèles convergent en F′",
+      "description": "Une lentille biconvexe mince (sphère aplatie + monture) est placée sur l'axe optique. Des rayons parallèles venant d'une source à l'infini se réfractent dans le plan de la lentille et convergent au foyer image F′ (f′ = 2,5), puis divergent. Au scroll, on passe d'une vue de profil (schéma classique 2D) à une vue oblique : les rayons hors plan, le cône de convergence et le plan focal image révèlent la convergence en 3D.",
+      "lights": [
+        {"type": "ambient", "c": "#ffffff", "i": 0.4},
+        {"type": "directional", "c": "#ffffff", "i": 1.0, "p": [2, 5, 4]},
+        {"type": "point", "c": "#ffd740", "i": 1.0, "p": [2.5, 0, 0]}
+      ],
+      "camera": [
+        {"t": 0.0, "pos": [0, 0, 9], "look": [0, 0, 0], "fov": 45},
+        {"t": 0.5, "pos": [-4, 3, 6], "look": [0.5, 0, 0], "fov": 45},
+        {"t": 1.0, "pos": [6.5, 2, 3.5], "look": [1.5, 0, 0], "fov": 45}
+      ],
+      "nodes": [
+        {"id": "lens", "type": "sphere", "geo": {"r": 1.7, "seg": 48}, "s": [0.22, 1, 1], "mat": {"c": "#e0f2fe", "tr": 0.95, "ior": 1.5, "o": 0.4, "ro": 0.02, "side": "double"}, "renderOrder": 2},
+        {"id": "rim", "type": "torus", "geo": {"R": 1.7, "t": 0.03, "rs": 8, "ts": 96}, "r": [0, 90, 0], "mat": {"c": "#94a3b8", "m": 0.9, "ro": 0.3}},
+        {"id": "lblLens", "type": "group", "p": [0, 1.95, 0], "label": "lentille convergente"},
+        {"id": "opticalAxis", "type": "polyline", "geo": {"pts": [[-4.8,0,0],[4.8,0,0]], "r": 0, "dashed": true}, "mat": {"c": "#64748b"}},
+        {"id": "F", "type": "sphere", "geo": {"r": 0.07, "seg": 12}, "p": [-2.5, 0, 0], "mat": {"c": "#f472b6", "e": "#f472b6", "ei": 1.2}, "label": "F", "labelOffset": [0, 0.3, 0]},
+        {"id": "Fprime", "type": "sphere", "geo": {"r": 0.1, "seg": 16}, "p": [2.5, 0, 0], "mat": {"c": "#fde047", "e": "#facc15", "ei": 3.0}, "label": "F′", "labelOffset": [0, 0.3, 0], "anim": [{"type": "pulse", "prop": "scale", "min": 0.8, "max": 1.5, "hz": 1.2}]},
+        {"id": "focalPlane", "type": "plane", "geo": {"w": 3, "h": 3}, "p": [2.5, 0, 0], "r": [0, 90, 0], "mat": {"c": "#fef9c3", "o": 0.1, "side": "double"}, "label": "plan focal image", "labelOffset": [0, 1.7, 0], "vis": [0.6, 1.0]},
+        {"id": "sourceBar", "type": "box", "geo": {"w": 0.06, "h": 2.6, "d": 2.6}, "p": [-4.55, 0, 0], "mat": {"c": "#fff8e1", "e": "#fff8e1", "ei": 1.2, "o": 0.5}, "label": "source à l'infini (faisceau parallèle)", "labelOffset": [0, 1.5, 0]},
+
+        {"id": "rays", "type": "group"},
+        {"id": "r0", "parent": "rays", "type": "polyline", "geo": {"pts": [[-4.5,0,0],[0,0,0],[2.5,0,0],[4.5,0,0]], "r": 0.022}, "mat": {"c": "#fef08a", "e": "#fde047", "ei": 1.8, "add": true}, "anim": [{"type": "flow", "path": "r0", "count": 2, "speed": 1.2, "r": 0.06, "c": "#ffffff"}]},
+        {"id": "r1", "parent": "rays", "type": "polyline", "geo": {"pts": [[-4.5,1.2,0],[0,1.2,0],[2.5,0,0],[4.5,-0.96,0]], "r": 0.022}, "mat": {"c": "#fef08a", "e": "#fde047", "ei": 1.8, "add": true}, "anim": [{"type": "flow", "path": "r1", "count": 2, "speed": 1.2, "r": 0.06, "c": "#ffffff"}]},
+        {"id": "r2", "parent": "rays", "type": "polyline", "geo": {"pts": [[-4.5,-1.2,0],[0,-1.2,0],[2.5,0,0],[4.5,0.96,0]], "r": 0.022}, "mat": {"c": "#fef08a", "e": "#fde047", "ei": 1.8, "add": true}, "anim": [{"type": "flow", "path": "r2", "count": 2, "speed": 1.2, "r": 0.06, "c": "#ffffff"}]},
+        {"id": "r3", "parent": "rays", "type": "polyline", "geo": {"pts": [[-4.5,0.6,0],[0,0.6,0],[2.5,0,0],[4.5,-0.48,0]], "r": 0.022}, "mat": {"c": "#fef08a", "e": "#fde047", "ei": 1.8, "add": true}, "anim": [{"type": "flow", "path": "r3", "count": 2, "speed": 1.2, "r": 0.06, "c": "#ffffff"}]},
+        {"id": "r4", "parent": "rays", "type": "polyline", "geo": {"pts": [[-4.5,-0.6,0],[0,-0.6,0],[2.5,0,0],[4.5,0.48,0]], "r": 0.022}, "mat": {"c": "#fef08a", "e": "#fde047", "ei": 1.8, "add": true}, "anim": [{"type": "flow", "path": "r4", "count": 2, "speed": 1.2, "r": 0.06, "c": "#ffffff"}]},
+        {"id": "r5", "parent": "rays", "type": "polyline", "geo": {"pts": [[-4.5,0,1.2],[0,0,1.2],[2.5,0,0],[4.5,0,-0.96]], "r": 0.022}, "mat": {"c": "#fde68a", "e": "#fbbf24", "ei": 1.5, "add": true}, "vis": [0.3, 1.0], "anim": [{"type": "flow", "path": "r5", "count": 2, "speed": 1.2, "r": 0.06, "c": "#ffffff"}]},
+        {"id": "r6", "parent": "rays", "type": "polyline", "geo": {"pts": [[-4.5,0,-1.2],[0,0,-1.2],[2.5,0,0],[4.5,0,0.96]], "r": 0.022}, "mat": {"c": "#fde68a", "e": "#fbbf24", "ei": 1.5, "add": true}, "vis": [0.3, 1.0], "anim": [{"type": "flow", "path": "r6", "count": 2, "speed": 1.2, "r": 0.06, "c": "#ffffff"}]},
+        {"id": "r7", "parent": "rays", "type": "polyline", "geo": {"pts": [[-4.5,0.85,0.85],[0,0.85,0.85],[2.5,0,0],[4.5,-0.68,-0.68]], "r": 0.022}, "mat": {"c": "#fde68a", "e": "#fbbf24", "ei": 1.5, "add": true}, "vis": [0.3, 1.0], "anim": [{"type": "flow", "path": "r7", "count": 2, "speed": 1.2, "r": 0.06, "c": "#ffffff"}]},
+        {"id": "r8", "parent": "rays", "type": "polyline", "geo": {"pts": [[-4.5,-0.85,-0.85],[0,-0.85,-0.85],[2.5,0,0],[4.5,0.68,0.68]], "r": 0.022}, "mat": {"c": "#fde68a", "e": "#fbbf24", "ei": 1.5, "add": true}, "vis": [0.3, 1.0], "anim": [{"type": "flow", "path": "r8", "count": 2, "speed": 1.2, "r": 0.06, "c": "#ffffff"}]},
+        {"id": "convergenceCone", "type": "cone", "geo": {"r": 1.2, "h": 2.5, "seg": 32}, "p": [1.25, 0, 0], "r": [0, 0, -90], "mat": {"c": "#fef9c3", "o": 0.07, "add": true, "side": "double"}, "vis": [0.5, 1.0]}
+      ]
+    }
+  ],
+
+  "integration": {
+    "builder": "buildModel(model) → THREE.Group : créer d'abord tous les nœuds, puis les rattacher à leur parent par id (ordre des nœuds libre). Convertir 'r' en radians. Une polyline, un sineTube ou un arrow sert aussi de courbe (path) pour flow / followPath.",
+    "frameLoop": "1) calculer t de la section ; 2) caméra ; 3) scrollKeys + vis (propagés aux descendants) ; 4) animations temporelles ; 5) scene.updateMatrixWorld() ; 6) recalcul des 'bond' à partir des positions monde ; 7) labels CSS2D ; 8) rendu.",
+    "transparency": "Matériau cloné pour tout nœud dont l'opacité varie. Utiliser renderOrder pour les verres (liquide 1, verre 2). depthWrite false pour les matériaux additifs.",
+    "performance": "Partager les géométries identiques (lobes, électrons, flèches) ; InstancedMesh pour lattice, randomInCylinder et cluster ; pixelRatio ≤ 2 ; < 8k triangles par modèle ; ne rendre que la section visible (IntersectionObserver) ; dispose() au démontage.",
+    "postFX": "Optionnel : UnrealBloomPass (strength ≈ 0.8, threshold ≈ 0.6) pour les halos émissifs ; toneMapping ACESFilmic.",
+    "accessibility": "Si prefers-reduced-motion : figer les animations temporelles (spin, pulse, flow, drift) et garder uniquement le pilotage par le scroll."
+  }
+}

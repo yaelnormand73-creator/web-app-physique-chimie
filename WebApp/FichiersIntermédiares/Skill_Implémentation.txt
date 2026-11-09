@@ -1,0 +1,72 @@
+Skill_Implémentation — AJOUTS À L’APPLICATION PHYSIQUE / CHIMIE
+Version de référence : novembre 2026
+
+OBJECTIF
+Ce document donne uniquement les contraintes techniques à respecter pour produire un ajout facile à intégrer dans le fichier HTML principal. Le cours, les TD, les annales et le prompt de l’utilisateur sont les références pour le contenu pédagogique. Ne pas recopier ni reconstruire l’application.
+
+1. ARCHITECTURE À RESPECTER
+- L’application est un seul fichier HTML autonome (HTML, CSS et JavaScript intégrés).
+- La partie physique utilise l’objet global `window.PHY` et son moteur d’affichage déjà existant.
+- Les données sont stockées dans ces tableaux :
+  - `P.chapters` : chapitres de cours
+  - `P.fiches` : fiches de révision
+  - `P.cards` : flashcards
+  - `P.qcm` : QCM
+  - `P.exos` : exercices
+  - `P.themes` : dictionnaire des thèmes (clé → nom affiché)
+- La progression physique est enregistrée dans `localStorage` sous la clé `phy_optique_v1` : ne jamais la renommer, la réinitialiser ou l’écraser.
+- L’interface et le moteur existent déjà. Ne pas recréer l’application, ses onglets, `#phy-app`, `#phy-toggle`, ses styles globaux ou ses systèmes de progression.
+
+2. RÈGLES DE CODE
+- Produire uniquement le code nouveau nécessaire à la demande.
+- Pour un ajout de contenu, utiliser une IIFE (fonction immédiatement appelée), récupérer `const P = window.PHY`, vérifier que `P` existe, puis ajouter les éléments avec `.push(...)`.
+- Ne jamais remplacer les tableaux existants ni redéfinir `window.PHY`.
+- Ne pas créer de variables globales ; encapsuler le code dans l’IIFE. Prévoir une garde empêchant l’insertion deux fois du même module.
+- Utiliser des identifiants uniques, stables et explicites (ex. `atom_ch01`, `elec_fiche_001`, `atom_qcm_001`).
+- Réutiliser les thèmes existants quand ils conviennent. Sinon, ajouter uniquement les nouvelles clés nécessaires à `P.themes`, sans écraser les anciennes entrées.
+- Ne pas ajouter de bibliothèque externe, de `<script>` dans le contenu HTML, ni de gestionnaire `onclick` inline.
+- Ne pas inventer de contenu absent des documents fournis. Signaler clairement toute information manquante ou incertaine.
+
+3. STRUCTURE DES DONNÉES ATTENDUE
+Respecter exactement les noms de propriétés suivants :
+
+Chapitre — `P.chapters` :
+`{ id, th, exam?, title, html }`
+
+Fiche — `P.fiches` :
+`{ id, title, th, exam: [], html }`
+
+Flashcard — `P.cards` :
+`{ id, th, q, a }`
+
+QCM — `P.qcm` :
+`{ id, th, niv, q, opts: [], ok, ex }`
+`niv` vaut exactement `facile`, `intermediaire` ou `difficile`. `ok` est l’indice (à partir de 0) de l’unique bonne réponse dans `opts`.
+
+Exercice — `P.exos` :
+`{ id, exam: [], th, level, title, source?, duration, points, tags: [], statement, hints: [], correction }`
+`level` vaut 1, 2 ou 3. Utiliser `statement` pour l’énoncé et `correction` pour la correction ; ne pas employer plusieurs noms concurrents pour les mêmes champs.
+
+Chaque objet doit avoir un `id` unique et une clé `th` déclarée dans `P.themes`. Ne pas ajouter de champs de progression : elle est gérée par l’application.
+
+4. HTML ET FORMULES
+- Le contenu des champs `html`, `statement` et `correction` peut être rédigé en HTML simple, avec des balises correctement fermées (`h2`, `h3`, `p`, `ul`, `ol`, `li`, `strong`, `em`, `sub`, `sup`, `table`, `tr`, `th`, `td`, `div`, etc.).
+- Réutiliser les classes déjà prévues : `box def`, `box key`, `box warn`, `box ex`, `box met`, `table-wrap`, `ph-svg`, `ph-cap`.
+- Les formules sont en LaTeX : `$...$` en ligne et `$$...$$` en affichage. KaTeX est déjà chargé ; ne pas le charger à nouveau.
+- Dans le JavaScript contenant des formules, utiliser `String.raw` pour préserver les antislashs LaTeX.
+
+5. FORMAT DE LIVRAISON À PRODUIRE
+Pour un ajout de contenu :
+- Fournir un seul bloc JavaScript autonome, destiné à être inséré dans le HTML existant ; ne fournir ni page HTML complète, ni nouvelle application.
+- Le bloc doit commencer par une IIFE, vérifier `window.PHY`, ajouter les éventuels thèmes puis insérer les objets dans les tableaux concernés.
+- Ajouter un court récapitulatif des éléments créés et des thèmes utilisés.
+- Préciser que le bloc doit être intégré après l’initialisation de `window.PHY` et avant le démarrage du rendu de la partie physique. Ne pas prétendre avoir testé l’intégration si elle n’a pas réellement été exécutée.
+
+Pour une nouvelle fonctionnalité ou une modification de l’interface :
+- Ne pas supposer connaître les fonctions internes du moteur si le code source correspondant n’a pas été fourni.
+- Isoler le changement dans un module ou un patch clairement délimité ; indiquer précisément les éléments existants à modifier et l’emplacement d’intégration.
+- Si une intégration fiable nécessite d’inspecter le HTML principal, le signaler au lieu d’inventer des noms de fonctions, sélecteurs ou points d’insertion.
+- Ne jamais livrer une seconde application ou du code qui remplace les fonctionnalités déjà présentes.
+
+PRINCIPE ESSENTIEL
+Le résultat doit être un ajout ciblé, autonome et fusionnable dans l’application existante. Le contenu pédagogique vient des documents fournis ; ce guide sert uniquement à préserver la compatibilité technique.

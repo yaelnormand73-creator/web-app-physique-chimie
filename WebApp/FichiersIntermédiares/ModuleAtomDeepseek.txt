@@ -1,0 +1,2837 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   ⚛️  ATOMISTIQUE — PATCHS MOTEUR (intégration complète)
+   ═══════════════════════════════════════════════════════════════════════
+
+   CIBLE : le DERNIER <script> du fichier HTML (l'IIFE « moteur physique »
+   qui contient "function viewHome(m)" et "const save = ...").
+
+   MÉTHODE : pour chaque patch, faire un remplacement de chaîne exact :
+     1. Chercher le texte indiqué après "LOCALISER".
+     2. Le remplacer par le texte indiqué après "REMPLACER PAR".
+   Les espaces / retours à la ligne peuvent varier ; conserver la logique.
+
+   ORDRE : appliquer 1 → 9 dans cet ordre. Ne pas fusionner les patches.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   PATCH 1/9 — Persister le choix "atomo" au rechargement
+   (sinon la matière revient à "optique" après F5)
+   ═══════════════════════════════════════════════════════════════════════ */
+
+// LOCALISER :
+// st.subject = st.subject === 'elec' ? 'elec' : 'optique';
+
+// REMPLACER PAR :
+// st.subject = st.subject === 'elec' ? 'elec' : st.subject === 'atomo' ? 'atomo' : 'optique';
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   PATCH 2/9 — Ajouter le bouton "Atomistique" dans la barre des matières
+   ═══════════════════════════════════════════════════════════════════════ */
+
+// LOCALISER (dans app.innerHTML, variable `app` au début du moteur) :
+// <nav class="ph-subtabs" aria-label="Choix de la matière"><span class="ph-subtabs-label">MATIÈRE</span><button type="button" data-subject="optique">🔭 Optique</button><button type="button" data-subject="elec">⚡ Électricité</button></nav>
+
+// REMPLACER PAR :
+// <nav class="ph-subtabs" aria-label="Choix de la matière"><span class="ph-subtabs-label">MATIÈRE</span><button type="button" data-subject="optique">🔭 Optique</button><button type="button" data-subject="elec">⚡ Électricité</button><button type="button" data-subject="atomo">⚛️ Atomistique</button></nav>
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   PATCH 3/9 — Filtrage à 3 matières (remplace isElectricItem / belongsToSubject)
+   ═══════════════════════════════════════════════════════════════════════ */
+
+// LOCALISER :
+//   const isElectricItem = item => {
+//     if (!item || typeof item !== 'object') return false;
+//     const id = String(item.id || '').toLowerCase();
+//     const theme = String(item.th || '').toLowerCase();
+//     return id.startsWith('elec_') || theme.startsWith('elec_');
+//   };
+//   const belongsToSubject = (item, subject = st.subject) =>
+//     subject === 'elec' ? isElectricItem(item) : !isElectricItem(item);
+
+// REMPLACER PAR :
+//   const detectSubject = item => {
+//     if (!item || typeof item !== 'object') return null;
+//     const id = String(item.id || '').toLowerCase();
+//     const theme = String(item.th || '').toLowerCase();
+//     if (id.startsWith('elec_') || theme.startsWith('elec_')) return 'elec';
+//     if (id.startsWith('atom_') || theme.startsWith('atom_')) return 'atomo';
+//     return 'optique';
+//   };
+//   const belongsToSubject = (item, subject = st.subject) => detectSubject(item) === subject;
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   PATCH 4/9 — Autoriser "atomo" dans changeSubject()
+   ═══════════════════════════════════════════════════════════════════════ */
+
+// LOCALISER :
+//   function changeSubject(subject) {
+//     if (subject !== 'elec' && subject !== 'optique') return;
+//     if (subject === st.subject) return;
+
+// REMPLACER PAR :
+//   function changeSubject(subject) {
+//     if (subject !== 'elec' && subject !== 'optique' && subject !== 'atomo') return;
+//     if (subject === st.subject) return;
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   PATCH 5/9 — Libellé "Atomistique" dans subjectLabel()
+   ═══════════════════════════════════════════════════════════════════════ */
+
+// LOCALISER :
+// const subjectLabel = (subject = st.subject) => subject === 'elec' ? 'Électricité' : 'Optique';
+
+// REMPLACER PAR :
+// const subjectLabel = (subject = st.subject) => subject === 'elec' ? 'Électricité' : subject === 'atomo' ? 'Atomistique' : 'Optique';
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   PATCH 6/9 — Initialiser bestBySubject.atomo
+   ═══════════════════════════════════════════════════════════════════════ */
+
+// LOCALISER :
+//   st.qcm.bestBySubject = st.qcm.bestBySubject && typeof st.qcm.bestBySubject === 'object' ? st.qcm.bestBySubject : { optique: Number(st.qcm.best) || 0, elec: 0 };
+//   if (!Number.isFinite(Number(st.qcm.bestBySubject.optique))) st.qcm.bestBySubject.optique = 0;
+//   if (!Number.isFinite(Number(st.qcm.bestBySubject.elec))) st.qcm.bestBySubject.elec = 0;
+
+// REMPLACER PAR :
+//   st.qcm.bestBySubject = st.qcm.bestBySubject && typeof st.qcm.bestBySubject === 'object' ? st.qcm.bestBySubject : { optique: Number(st.qcm.best) || 0, elec: 0, atomo: 0 };
+//   if (!Number.isFinite(Number(st.qcm.bestBySubject.optique))) st.qcm.bestBySubject.optique = 0;
+//   if (!Number.isFinite(Number(st.qcm.bestBySubject.elec))) st.qcm.bestBySubject.elec = 0;
+//   if (!Number.isFinite(Number(st.qcm.bestBySubject.atomo))) st.qcm.bestBySubject.atomo = 0;
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   PATCH 7a/9 — viewHome : intro + plan de révision à 3 branches
+   ═══════════════════════════════════════════════════════════════════════ */
+
+// LOCALISER :
+//     const isElec = st.subject === 'elec';
+//     const intro = isElec
+//       ? 'Circuits continus, dipôles, lois de Kirchhoff, Thévenin-Norton, transitoires, régime sinusoïdal et filtrage.'
+//       : 'Optique géométrique, réfraction, miroirs, lentilles, systèmes optiques et instruments.';
+//     const reviewPlan = isElec
+//       ? '<ol><li>Revoir les grandeurs électriques, les conventions et les lois des circuits.</li><li>Travailler les équivalents de Thévenin-Norton et les diviseurs.</li><li>Revoir les régimes transitoires, le régime sinusoïdal et les filtres.</li><li>Terminer par des exercices et un sujet blanc.</li></ol>'
+//       : '<ol><li>Revoir les conventions de signes et les principes de l’optique.</li><li>Travailler Snell-Descartes, les miroirs, dioptres et lentilles.</li><li>Revoir les systèmes et instruments optiques.</li><li>Terminer par des exercices et un sujet blanc.</li></ol>';
+
+// REMPLACER PAR :
+//     const isElec = st.subject === 'elec';
+//     const isAtomo = st.subject === 'atomo';
+//     const intro = isAtomo
+//       ? "Structure de l'atome, mole et isotopes, spectres et modèle de Bohr, configurations électroniques, tableau périodique, modèle de Lewis, VSEPR, polarité et structures cristallines."
+//       : isElec
+//       ? 'Circuits continus, dipôles, lois de Kirchhoff, Thévenin-Norton, transitoires, régime sinusoïdal et filtrage.'
+//       : 'Optique géométrique, réfraction, miroirs, lentilles, systèmes optiques et instruments.';
+//     const reviewPlan = isAtomo
+//       ? "<ol><li>Revoir la structure de l'atome, la mole et les isotopes.</li><li>Travailler les spectres, la formule de Rydberg et les hydrogénoïdes.</li><li>Maîtriser les configurations électroniques, le tableau périodique et les règles de Slater.</li><li>Terminer par Lewis, VSEPR, polarité, cristallographie, puis un sujet blanc.</li></ol>"
+//       : isElec
+//       ? '<ol><li>Revoir les grandeurs électriques, les conventions et les lois des circuits.</li><li>Travailler les équivalents de Thévenin-Norton et les diviseurs.</li><li>Revoir les régimes transitoires, le régime sinusoïdal et les filtres.</li><li>Terminer par des exercices et un sujet blanc.</li></ol>'
+//       : '<ol><li>Revoir les conventions de signes et les principes de l’optique.</li><li>Travailler Snell-Descartes, les miroirs, dioptres et lentilles.</li><li>Revoir les systèmes et instruments optiques.</li><li>Terminer par des exercices et un sujet blanc.</li></ol>';
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   PATCH 7b/9 — viewHome : libellé du bouton Outils
+   ═══════════════════════════════════════════════════════════════════════ */
+
+// LOCALISER :
+// <button class="ph-btn" data-go="outils">${isElec ? '⚡ Laboratoire interactif' : '🔬 Simulateur de lentille'}</button>
+
+// REMPLACER PAR :
+// <button class="ph-btn" data-go="outils">${st.subject === 'atomo' ? '⚛️ Exploration atomique' : isElec ? '⚡ Laboratoire interactif' : '🔬 Simulateur de lentille'}</button>
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   PATCH 8/9 — viewDS : sélecteur d'épreuve dynamique
+   (CC2/CCF pour Physique & Élec, CC1/CC2/CT pour Atomistique)
+   ═══════════════════════════════════════════════════════════════════════ */
+
+// LOCALISER (dans viewDS) :
+//     const subjectExos = subjectItems(P.exos);
+//     const cc2Count = subjectExos.filter(exo => supportsExam(exo, 'cc2')).length;
+//     const ccfCount = subjectExos.filter(exo => supportsExam(exo, 'ccf')).length;
+//     const history = st.ds.filter(item => !item.subject || item.subject === st.subject);
+//     m.innerHTML = `<div class="ph-card"><h1>Sujet blanc chronométré — ${subjectLabel()}</h1><p>Le sujet est constitué uniquement d’exercices de ${subjectLabel().toLowerCase()}, en privilégiant plusieurs niveaux de difficulté. Les corrections restent consultables à la fin de chaque exercice.</p><div class="ph-bar"><label class="ph-in">Épreuve<select id="ph-ds-exam"><option value="cc2">CC2 (${cc2Count} exercices)</option><option value="ccf">CCF (${ccfCount} exercices)</option></select></label><button class="ph-btn pri" data-action="start">Générer un sujet et démarrer le chronomètre</button></div></div>${history.length ? `<div class="ph-card"><h3>Historique des sujets blancs</h3><ul>${history.slice(-8).reverse().map(item => `<li>${esc(item.date)} — ${esc(item.exam.toUpperCase())} · ${item.ids.length} exercices · ${esc(item.durationLabel || '')}</li>`).join('')}</ul></div>` : ''}`;
+
+// REMPLACER PAR :
+//     const subjectExos = subjectItems(P.exos);
+//     const isAtomoDS = st.subject === 'atomo';
+//     const examChoices = isAtomoDS
+//       ? [['cc1','CC1'],['cc2','CC2'],['ct','CT']]
+//       : [['cc2','CC2'],['ccf','CCF']];
+//     const examOptions = examChoices.map(([val,label]) => `<option value="${val}">${label} (${subjectExos.filter(e => supportsExam(e,val)).length} exercices)</option>`).join('');
+//     const history = st.ds.filter(item => !item.subject || item.subject === st.subject);
+//     m.innerHTML = `<div class="ph-card"><h1>Sujet blanc chronométré — ${subjectLabel()}</h1><p>Le sujet est constitué uniquement d’exercices de ${subjectLabel().toLowerCase()}, en privilégiant plusieurs niveaux de difficulté. Les corrections restent consultables à la fin de chaque exercice.</p><div class="ph-bar"><label class="ph-in">Épreuve<select id="ph-ds-exam">${examOptions}</select></label><button class="ph-btn pri" data-action="start">Générer un sujet et démarrer le chronomètre</button></div></div>${history.length ? `<div class="ph-card"><h3>Historique des sujets blancs</h3><ul>${history.slice(-8).reverse().map(item => `<li>${esc(item.date)} — ${esc(item.exam.toUpperCase())} · ${item.ids.length} exercices · ${esc(item.durationLabel || '')}</li>`).join('')}</ul></div>` : ''}`;
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   PATCH 9/9 — viewTools : branche Atomistique (outil interactif)
+   À insérer entre la branche `elec` et le fallback "Simulateur de lentille"
+   ═══════════════════════════════════════════════════════════════════════ */
+
+// LOCALISER :
+//   function viewTools(m) {
+//     if (st.subject === 'elec') {
+//       const lab = P.chapters.find(chapter => chapter.id === 'elec_ch12');
+//       if (!lab) { m.innerHTML = empty('Le laboratoire interactif d’électricité n’est pas disponible.'); return; }
+//       m.innerHTML = `<section class="ph-card"><h1>Laboratoire interactif d’électricité</h1><p>Modifie les paramètres pour observer les grandeurs électriques et les réponses des circuits. Les commandes et graphiques sont interactifs.</p></section><article class="ph-art"><h2>${esc(lab.title)}</h2>${lab.html}</article>`;
+//       return;
+//     }
+//     m.innerHTML = `<div class="ph-card"><h1>Simulateur de lentille mince</h1>
+
+// REMPLACER PAR (on insère la branche atomo juste avant le fallback optique) :
+//   function viewTools(m) {
+//     if (st.subject === 'elec') {
+//       const lab = P.chapters.find(chapter => chapter.id === 'elec_ch12');
+//       if (!lab) { m.innerHTML = empty('Le laboratoire interactif d’électricité n’est pas disponible.'); return; }
+//       m.innerHTML = `<section class="ph-card"><h1>Laboratoire interactif d’électricité</h1><p>Modifie les paramètres pour observer les grandeurs électriques et les réponses des circuits. Les commandes et graphiques sont interactifs.</p></section><article class="ph-art"><h2>${esc(lab.title)}</h2>${lab.html}</article>`;
+//       return;
+//     }
+//     if (st.subject === 'atomo') {
+//       m.innerHTML = `<section class="ph-card">
+//         <h1>⚛️ Exploration — Niveaux d'énergie hydrogénoïdes</h1>
+//         <p>Choisis un numéro atomique Z (1 = H, 2 = He⁺, 3 = Li²⁺…) et une transition $n_i \\to n_f$. L'outil calcule l'énergie du photon émis, sa longueur d'onde et l'énergie d'ionisation de l'hydrogénoïde.</p>
+//         <div class="ph-bar">
+//           <label class="ph-in">Z (numéro atomique)<input type="number" id="atom-Z" value="1" min="1" max="30" step="1" style="width:80px"></label>
+//           <label class="ph-in">n initial (haut)<input type="number" id="atom-ni" value="2" min="2" max="8" step="1" style="width:70px"></label>
+//           <label class="ph-in">n final (bas)<input type="number" id="atom-nf" value="1" min="1" max="7" step="1" style="width:70px"></label>
+//           <button type="button" class="ph-btn pri" data-atomo-action="compute">Calculer</button>
+//         </div>
+//         <div id="atom-out" class="ph-res"></div>
+//         <div id="atom-svg" style="margin-top:8px"></div>
+//       </section>`;
+//       const compute = () => {
+//         const Z = parseInt(m.querySelector('#atom-Z').value, 10);
+//         const ni = parseInt(m.querySelector('#atom-ni').value, 10);
+//         const nf = parseInt(m.querySelector('#atom-nf').value, 10);
+//         const out = m.querySelector('#atom-out');
+//         const svgBox = m.querySelector('#atom-svg');
+//         if (!(Z > 0 && ni > nf && nf >= 1)) {
+//           out.innerHTML = '<p class="muted">Choisis Z ≥ 1, n_i &gt; n_f et n_f ≥ 1.</p>';
+//           svgBox.innerHTML = '';
+//           return;
+//         }
+//         const Ei = -13.6 * Z * Z / (ni * ni);
+//         const Ef = -13.6 * Z * Z / (nf * nf);
+//         const dE = Ei - Ef;
+//         const lambda = 1240 / dE;
+//         const Eion = 13.6 * Z * Z;
+//         const serie = nf === 1 ? 'Lyman (UV)' : nf === 2 ? 'Balmer (visible/UV)' : nf === 3 ? 'Paschen (IR)' : nf === 4 ? 'Brackett (IR)' : 'série de n=' + nf + ' (IR)';
+//         out.innerHTML = `
+//           <p>$E_i = ${Ei.toFixed(2)}\\ \\text{eV}$ · $E_f = ${Ef.toFixed(2)}\\ \\text{eV}$ · $\\Delta E = ${dE.toFixed(2)}\\ \\text{eV}$</p>
+//           <p>$\\lambda = \\dfrac{hc}{\\Delta E} \\approx ${lambda.toFixed(1)}\\ \\text{nm}$ · ${serie}</p>
+//           <p>Énergie d'ionisation : $E_{\\text{ion}} = 13{,}6\\,Z^2 \\approx ${Eion.toFixed(1)}\\ \\text{eV}$</p>`;
+//         const maxN = Math.max(ni, 4);
+//         const maxE = 13.6 * Z * Z;
+//         const W = 480, H = 300, xMin = 90, xMax = 380;
+//         const Y = E => 40 + (-E / maxE) * (H - 80);
+//         let svg = `<svg viewBox="0 0 ${W} ${H}" class="ph-svg" style="width:100%;max-width:${W}px">`;
+//         svg += `<line x1="${xMin}" y1="30" x2="${xMin}" y2="${H - 20}" stroke="currentColor" stroke-width="1.5"/>`;
+//         svg += `<text x="${xMin - 8}" y="38" text-anchor="end" font-size="12" fill="currentColor">E</text>`;
+//         for (let n = 1; n <= Math.min(maxN, 8); n++) {
+//           const y = Y(-maxE / (n * n));
+//           svg += `<line x1="${xMin}" y1="${y}" x2="${xMax}" y2="${y}" stroke="currentColor" stroke-width="2"/>`;
+//           svg += `<text x="${xMin - 8}" y="${y + 4}" text-anchor="end" font-size="12" fill="currentColor">n=${n}</text>`;
+//           svg += `<text x="${xMax + 8}" y="${y + 4}" font-size="11" fill="currentColor">${(-maxE / (n * n)).toFixed(2)} eV</text>`;
+//         }
+//         svg += `<defs><marker id="atom-arrow" markerWidth="9" markerHeight="9" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#dc2626"/></marker></defs>`;
+//         const yInit = Y(Ei);
+//         const yFinal = Y(Ef);
+//         const xArrow = xMin + (xMax - xMin) * 0.55;
+//         svg += `<line x1="${xArrow}" y1="${yInit}" x2="${xArrow}" y2="${yFinal}" stroke="#dc2626" stroke-width="2.5" marker-end="url(#atom-arrow)"/>`;
+//         svg += `<text x="${xArrow + 10}" y="${(yInit + yFinal) / 2 + 4}" font-size="12" fill="#dc2626">${dE.toFixed(1)} eV</text>`;
+//         svg += '</svg>';
+//         svgBox.innerHTML = svg;
+//         typeset(out);
+//       };
+//       compute();
+//       m.onclick = e => { if (e.target.closest('[data-atomo-action="compute"]')) compute(); };
+//       return;
+//     }
+//     m.innerHTML = `<div class="ph-card"><h1>Simulateur de lentille mince</h1>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     ⚛️ ATOMISTIQUE — DONNÉES — PARTIE 1/3
+
+     À coller JUSTE AVANT le dernier <script> du fichier (moteur physique).
+
+     Contenu :
+       • Init du module atomistique (idempotent)
+       • Thèmes `atom_*`
+       • Chapitres de cours 1 à 4
+
+     ⚠️ La partie 2/3 des données reprendra À PARTIR DU CHAPITRE 5.
+     ═══════════════════════════════════════════════════════════════════ -->
+<script>
+(function () {
+  'use strict';
+  const P = window.PHY;
+  if (!P) {
+    console.error('[Atomo P1] window.PHY introuvable — vérifier l\'ordre des blocs <script>.');
+    return;
+  }
+  if (P.__atomo_part1_loaded) return;
+  P.__atomo_part1_loaded = true;
+
+  ['chapters', 'fiches', 'cards', 'qcm', 'exos'].forEach(k => {
+    if (!Array.isArray(P[k])) P[k] = [];
+  });
+  if (!P.themes || typeof P.themes !== 'object') P.themes = {};
+
+  const R = String.raw;
+  const addUnique = (target, items) => {
+    const ids = new Set(target.map(o => o && o.id).filter(Boolean));
+    items.forEach(o => {
+      if (!o || !o.id) return;
+      if (ids.has(o.id)) { console.warn('[Atomo] ID en double ignoré :', o.id); return; }
+      ids.add(o.id);
+      target.push(o);
+    });
+  };
+
+  /* ==================================================================
+     THÈMES (tous préfixés `atom_`)
+     ================================================================== */
+  const THEMES = {
+    atom_hist:     'Atomistique · Histoire et structure',
+    atom_mole:     'Atomistique · Mole, isotopes, masses',
+    atom_spectres: 'Atomistique · Lumière, spectres, Bohr',
+    atom_hydro:    'Atomistique · Hydrogénoïdes',
+    atom_quant:    'Atomistique · Nombres quantiques',
+    atom_config:   'Atomistique · Configurations électroniques',
+    atom_tableau:  'Atomistique · Tableau périodique',
+    atom_slater:   'Atomistique · Slater et propriétés',
+    atom_lewis:    'Atomistique · Modèle de Lewis',
+    atom_vsepr:    'Atomistique · VSEPR (Gillespie)',
+    atom_polarite: 'Atomistique · Polarité, moment dipolaire',
+    atom_solides:  'Atomistique · Structures cristallines',
+    atom_methodes: 'Atomistique · Méthodes et pièges',
+    atom_annales:  'Atomistique · Annales'
+  };
+  Object.keys(THEMES).forEach(k => { if (!(k in P.themes)) P.themes[k] = THEMES[k]; });
+
+  /* ==================================================================
+     CHAPITRES 1 à 4
+     ================================================================== */
+  addUnique(P.chapters, [
+
+  /* ============================= CHAPITRE 1 ============================ */
+  {
+    id: 'atom_ch01',
+    th: 'atom_hist',
+    exam: ['cc1', 'cc2', 'ct'],
+    title: "Atomistique 1 — Histoire et structure de l'atome",
+    html: R`
+<p class="lead">L'atome n'a pas toujours existé dans l'esprit des savants. Il a fallu vingt-cinq siècles d'aller-retours entre philosophie, expérience et calcul pour aboutir au modèle actuel. Cette mise en perspective est utile : les raisonnements du cours (énergie des niveaux, structure électronique, liaisons) sont nés de problèmes précis, et chaque formule répond à une question historique.</p>
+
+<h3>1.1 Les intuitions grecques</h3>
+<p>Deux courants philosophiques s'opposent dès le Ve siècle avant notre ère :</p>
+<ul>
+<li><b>Démocrite</b> (et son maître Leucippe) défend que la matière est constituée d'éléments <b>insécables</b> et éternels, appelés <em>atomes</em> (du grec <em>ἄτομος</em>, « qu'on ne peut couper »). Ils sont en mouvement dans le vide et se combinent pour donner tous les corps.</li>
+<li><b>Platon</b> (inspiré de Pythagore) et <b>Aristote</b> défendent une autre vision : la matière est <b>continue</b> et composée de quatre éléments fondamentaux — <b>terre, eau, air, feu</b> — combinés deux à deux selon les qualités premières <em>chaud/froid</em> et <em>sec/humide</em>.</li>
+</ul>
+<p>C'est la théorie des quatre éléments qui s'imposera pendant près de vingt siècles.</p>
+
+<h3>1.2 L'alchimie médiévale</h3>
+<p>Héritière d'Aristote et de Pythagore, l'alchimie médiévale est une discipline philosophique et ésotérique, souvent pourchassée par l'Église. Elle vise le <b>grand œuvre</b>, qui se déroule en trois phases :</p>
+<ol>
+<li><b>Œuvre au noir</b> : calcination, mort du métal imparfait.</li>
+<li><b>Œuvre au blanc</b> : dilution, purification.</li>
+<li><b>Œuvre au rouge</b> : chauffage à incandescence, naissance de la <b>pierre philosophale</b>.</li>
+</ol>
+<p>Deux objectifs sont poursuivis : la <b>transmutation des métaux vils en or</b> et le <b>prolongement de la vie</b>. Les avancées scientifiques réelles restent limitées (essentiellement la purification des métaux), mais l'alchimie constitue un socle technique pour la chimie à venir.</p>
+
+<h3>1.3 Les pères arabes de la chimie</h3>
+<p>Les savants du monde musulman (VIIIe–XIe siècle) transforment l'alchimie en discipline <b>expérimentale</b> :</p>
+<ul>
+<li><b>Jâbir ibn Hayyân</b> (Geber, 721–815) : développement de l'instrumentation (distillation, sublimation).</li>
+<li><b>Abu Bakr al-Razi</b> (Rhazès, 865–925) : classification des substances, découvertes de l'acide sulfurique, chlorhydrique et nitrique, distillation de l'alcool.</li>
+</ul>
+<p>Ce que nous leur devons est immense : non seulement les techniques, mais aussi le vocabulaire — <b>alambic</b> (<em>al-inbiq</em>), <b>alcali</b>, <b>alcool</b>, <b>aldéhyde</b>, <b>benzène</b>, <b>élixir</b>.</p>
+
+<h3>1.4 Lavoisier, père de la chimie moderne</h3>
+<p>Antoine Laurent de Lavoisier (1743–1794) réalise deux expériences décisives :</p>
+<ol>
+<li>La <b>composition de l'air</b> : l'air est un mélange d'oxygène et d'azote.</li>
+<li>La <b>décomposition de l'eau</b> : l'eau n'est pas un élément, c'est un composé d'hydrogène et d'oxygène.</li>
+</ol>
+<p>Il commence pourtant par une erreur : la théorie du <b>phlogistique</b> (la combustion serait un dégagement d'une substance appelée phlogiston). C'est la rigueur de la balance et de la mesure quantitative qui l'en détourne.</p>
+<div class="box key">
+<div class="box-title">Loi de conservation de la matière</div>
+« Rien ne se perd, rien ne se crée, tout se transforme. » Sur cette base naît la notion de <b>stœchiométrie</b>, c'est-à-dire l'ajustement rigoureux des quantités de matière engagées. Exemple : $\ce{CH4 + 2 O2 -> CO2 + 2 H2O}$.
+</div>
+
+<h3>1.5 La structure de l'atome se précise</h3>
+<div class="table-wrap"><table>
+<tr><th>Date</th><th>Savant</th><th>Découverte / modèle</th></tr>
+<tr><td>1803</td><td>John Dalton</td><td>Renouveau du concept d'atome : chaque élément est constitué d'atomes identiques.</td></tr>
+<tr><td>1897</td><td>Joseph John Thomson</td><td>Mise en évidence de l'<b>électron</b> (rayons cathodiques). Modèle « plum-pudding » : électrons négatifs noyés dans une sphère positive.</td></tr>
+<tr><td>1905</td><td>Albert Einstein, Jean Perrin</td><td>Confirmation expérimentale de l'<b>existence des atomes</b> (mouvement brownien).</td></tr>
+<tr><td>1910</td><td>Ernest Rutherford</td><td>Découverte du <b>noyau</b> atomique, dense et positif, via l'expérience de la feuille d'or. Modèle planétaire : électrons orbitant autour du noyau.</td></tr>
+<tr><td>1913</td><td>Niels Bohr</td><td>Modèle quantifié de l'atome d'hydrogène (chapitre 3).</td></tr>
+<tr><td>1932</td><td>James Chadwick</td><td>Découverte du <b>neutron</b> : le noyau est constitué de protons et de neutrons.</td></tr>
+</table></div>
+
+<h3>1.6 Peut-on « voir » les atomes ?</h3>
+<p>Les atomes sont bien trop petits pour être observés avec des photons visibles ($\lambda\approx$ 500 nm, contre $\sim$ 0,1 nm pour un atome). Des techniques modernes permettent cependant de les <b>cartographier</b> :</p>
+<ul>
+<li><b>Microscope à effet tunnel (STM)</b> : mesure d'un courant tunnel entre une pointe et une surface conductrice.</li>
+<li><b>Microscope à force atomique (AFM)</b> : mesure de la force attractive/répulsive entre une pointe et une surface.</li>
+<li><b>Microscope électronique en transmission (MET)</b> : électrons accélérés dont la longueur d'onde est de l'ordre du picomètre.</li>
+</ul>
+<p>On obtient des images qui ne sont pas de « vraies photos » d'atomes, mais la cartographie de leur densité électronique ou de leur relief de surface.</p>
+
+<h3>1.7 Ce qu'il faut savoir en sortie de chapitre</h3>
+<ul>
+<li>Les grands courants (Démocrite vs Platon), leur opposition, et l'héritage de l'alchimie.</li>
+<li>Le rôle charnière de Lavoisier et la loi de conservation de la matière.</li>
+<li>La chronologie : Dalton → Thomson → Rutherford → Bohr → Chadwick.</li>
+<li>Les techniques modernes d'observation (STM, AFM, MET).</li>
+</ul>
+<div class="box warn">
+<div class="box-title">Erreur fréquente</div>
+Un modèle ancien n'est pas « faux » : il est <b>valable dans un certain domaine</b>. Le modèle de Thomson est aujourd'hui périmé, mais il a permis d'identifier l'électron. C'est la confrontation au réel qui le fait abandonner.
+</div>
+`
+  },
+
+  /* ============================= CHAPITRE 2 ============================ */
+  {
+    id: 'atom_ch02',
+    th: 'atom_mole',
+    exam: ['cc1', 'cc2', 'ct'],
+    title: 'Atomistique 2 — Mole, isotopes et masses atomiques',
+    html: R`
+<p class="lead">Les atomes sont trop petits pour être comptés un par un. On les regroupe donc en <b>moles</b>, et l'on mesure leur masse en <b>masses atomiques</b> ou en <b>g·mol⁻¹</b>. Ce chapitre fixe les outils de comptage qui serviront dans tout le reste du cours.</p>
+
+<h3>2.1 La mole et le nombre d'Avogadro</h3>
+<p>On n'utilise jamais un œuf isolé en cuisine, mais des douzaines. De même, on n'utilise jamais un atome seul en laboratoire, mais des <b>moles</b>.</p>
+<div class="box def">
+<div class="box-title">Définition (SI, révision 2019)</div>
+Une mole contient exactement $N_A = 6{,}022\,140\,76\times10^{23}$ <b>entités élémentaires</b> (atomes, molécules, ions, électrons...).<br>
+Historiquement, la mole était définie comme le nombre d'atomes dans 12 g de carbone 12. Cette ancienne définition reste pédagogiquement utile et conduit à la même valeur numérique.
+</div>
+<p>La masse d'un atome de carbone 12 vaut $m_{^{12}\text{C}} \approx 1{,}9926\times10^{-26}$ kg, soit exactement 12 unités de masse atomique (u.m.a. ou u).</p>
+
+<h3>2.2 Masse molaire</h3>
+<div class="box def">
+<div class="box-title">Définition</div>
+La masse molaire $M_i$ d'une espèce est la masse d'une mole de cette espèce : $M_i = \dfrac{m_i}{n_i}$ en g·mol⁻¹. Elle ne dépend pas de la température ni de la pression.
+</div>
+<p>Pour une entité élémentaire : $M_{\text{1 entité}} = m_{\text{1 entité}}\times N_A$.</p>
+<div class="table-wrap"><table>
+<tr><th>Espèce</th><th>M (g·mol⁻¹)</th></tr>
+<tr><td>Carbone C</td><td>12,0</td></tr>
+<tr><td>Eau H₂O</td><td>18,0</td></tr>
+<tr><td>Or Au</td><td>197,0</td></tr>
+</table></div>
+
+<h3>2.3 Masse molaire d'un composé</h3>
+<p>La masse molaire d'une molécule est la somme des masses molaires atomiques :</p>
+$$M(\ce{H2O}) = 2\times M(\ce{H}) + M(\ce{O}) = 2\times1{,}0 + 16{,}0 = 18{,}0\ \text{g·mol}^{-1}$$
+<div class="box ex">
+<div class="box-title">Exercice type — l'eau oxygénée</div>
+Pour 68 g de $\ce{H2O2}$ ($M=34$ g·mol⁻¹) :
+<ul>
+<li><b>Moles de H₂O₂</b> : $n = 68/34 = 2{,}0$ mol.</li>
+<li><b>Moles d'atomes d'hydrogène</b> : chaque molécule $\ce{H2O2}$ contient 2 H, donc $n_\text{H} = 2\times2 = 4{,}0$ mol d'atomes H.</li>
+<li><b>Masse d'hydrogène</b> : $m_\text{H} = n_\text{H}\times M(\ce{H}) = 4{,}0$ g.</li>
+<li><b>Nombre de molécules H₂O₂</b> : $2\times6{,}022\times10^{23} \approx 1{,}2\times10^{24}$.</li>
+<li><b>Nombre d'atomes d'H</b> : $4\times6{,}022\times10^{23} \approx 2{,}4\times10^{24}$.</li>
+</ul>
+</div>
+
+<h3>2.4 Notation $^A_Z X^{m\pm}$</h3>
+<p>Un nucléide est noté avec trois informations :</p>
+$$\ce{^{A}_{Z}X^{m\pm}}$$
+<ul>
+<li>$X$ : symbole de l'élément (indissociable de $Z$).</li>
+<li>$Z$ : numéro atomique, c'est-à-dire le nombre de <b>protons</b>.</li>
+<li>$A$ : nombre de masse, c'est-à-dire $A = Z + N$ (protons + neutrons).</li>
+<li>$m\pm$ : charge de l'ion.</li>
+</ul>
+<div class="box key">
+<div class="box-title">Relations essentielles</div>
+<ul>
+<li>Un atome <b>neutre</b> possède autant de protons que d'électrons : $Z = N_\text{électrons}$.</li>
+<li>Un ion a une charge $m\pm$ telle que $m = Z - N_\text{électrons}$.</li>
+<li>Les <b>isotopes</b> d'un élément ont même $Z$ mais des $A$ différents (donc des nombres de neutrons différents).</li>
+</ul>
+</div>
+<div class="box ex">
+<div class="box-title">Exemple</div>
+$\ce{^{79}_{35}Br}$ : 35 protons, 79 − 35 = 44 neutrons, 35 électrons.<br>
+$\ce{^{56}_{26}Fe^{2+}}$ : 26 protons, 30 neutrons, 24 électrons.
+</div>
+
+<h3>2.5 Masse atomique et masse molaire : l'équivalence</h3>
+<div class="box key">
+<div class="box-title">Point capital</div>
+<b>Numériquement</b>, la masse atomique en u.m.a. est égale à la masse molaire en g·mol⁻¹ : $^{16}\ce{O}$ a une masse de 16 u.m.a. et une masse molaire de 16 g·mol⁻¹.
+</div>
+<p>Cela vient de la définition de la mole : le carbone 12 pèse exactement 12 u.m.a. et 12 g·mol⁻¹. C'est la même mole, donc la même échelle.</p>
+<p>Conversion utile : $1\ \text{u.m.a.} = 1/N_A\ \text{g} \approx 1{,}660\,540\times10^{-24}$ g.</p>
+
+<h3>2.6 Isotopes et abondance naturelle</h3>
+<p>Un élément chimique existe presque toujours sous forme de plusieurs <b>isotopes stables</b>, présents en proportions définies dans la nature.</p>
+<div class="box ex">
+<div class="box-title">Exemple du brome</div>
+<table>
+<tr><th>Isotope</th><th>$A$</th><th>$Z$</th><th>$N = A - Z$</th><th>Masse (u)</th><th>Abondance (%)</th></tr>
+<tr><td>$^{79}\ce{Br}$</td><td>79</td><td>35</td><td>44</td><td>78,9183</td><td>50,69</td></tr>
+<tr><td>$^{81}\ce{Br}$</td><td>81</td><td>35</td><td>46</td><td>80,9162</td><td>49,31</td></tr>
+</table>
+</div>
+<div class="box def">
+<div class="box-title">Masse atomique naturelle</div>
+$$M_{\text{nat}} = \sum_i x_i\,m_i$$
+où $x_i$ est l'abondance (fractionnaire ou en %) de l'isotope $i$ et $m_i$ sa masse atomique.
+</div>
+<p>Pour le brome : $M_{\text{nat}} = 0{,}5069\times78{,}9183 + 0{,}4931\times80{,}9162 \approx 79{,}90$ g·mol⁻¹.</p>
+
+<h3>2.7 Méthodes à maîtriser</h3>
+<div class="box met">
+<div class="box-title">Trois calculs types</div>
+<ol>
+<li><b>Nombre de moles</b> à partir d'une masse : $n = m/M$.</li>
+<li><b>Masse atomique naturelle</b> : moyenne pondérée par les abondances.</li>
+<li><b>Abondances inconnues</b> : si on connaît la masse naturelle et une abondance sur deux, on résout $x_1 + x_2 = 1$ et $x_1 m_1 + x_2 m_2 = M_\text{nat}$.</li>
+</ol>
+</div>
+<div class="box warn">
+<div class="box-title">Erreurs classiques</div>
+<ul>
+<li>Confondre nombre de masse $A$ et masse molaire $M$ (ce sont deux notions différentes, même si leurs valeurs numériques sont proches pour un atome donné).</li>
+<li>Utiliser une masse naturelle quand on demande une masse d'isotope pur.</li>
+<li>Oublier de convertir les abondances en fractions (0,5069 et non 50,69).</li>
+<li>Oublier que $A = Z + N$ et non $A = Z + \text{charge}$.</li>
+</ul>
+</div>
+`
+  },
+
+  /* ============================= CHAPITRE 3 ============================ */
+  {
+    id: 'atom_ch03',
+    th: 'atom_spectres',
+    exam: ['cc1', 'cc2', 'ct'],
+    title: 'Atomistique 3 — Lumière, spectres et modèle de Bohr',
+    html: R`
+<p class="lead">Pourquoi les atomes émettent-ils de la lumière à des longueurs d'onde bien précises ? C'est cette question, apparemment anodine, qui a fait basculer la physique classique vers la mécanique quantique.</p>
+
+<h3>3.1 Les trois types de spectres</h3>
+<div class="table-wrap"><table>
+<tr><th>Type</th><th>Allure</th><th>Origine</th><th>Exemples</th></tr>
+<tr><td><b>Continu</b></td><td>toutes les longueurs d'onde d'un intervalle</td><td>corps chaud (rayonnement thermique)</td><td>Soleil (UV 5 %, visible 54 %, IR 41 %) ; lampe à incandescence</td></tr>
+<tr><td><b>De bandes</b></td><td>bandes larges séparées par du noir</td><td>molécules (transitions entre niveaux vibrationnels/rotationnels)</td><td>colorants fluorescents, gaz moléculaires</td></tr>
+<tr><td><b>De raies</b></td><td>raies fines sur fond noir</td><td>atomes (transitions entre niveaux électroniques)</td><td>lampe fluocompacte (Hg), lampe à vapeur de sodium</td></tr>
+</table></div>
+<p>Les spectres <b>d'émission</b> sont produits par la source observée directement. Les spectres <b>d'absorption</b> sont produits par un gaz éclairé par une source blanche : on observe des <b>raies noires</b> aux mêmes longueurs d'onde que les raies d'émission correspondantes.</p>
+
+<h3>3.2 Deux formules et trois constantes</h3>
+<div class="box def">
+<div class="box-title">Formules fondamentales</div>
+$$\lambda = \frac{c}{\nu}\qquad\qquad E = h\nu = \frac{hc}{\lambda}$$
+<ul>
+<li>$\lambda$ : longueur d'onde (m).</li>
+<li>$\nu$ : fréquence (Hz, s⁻¹).</li>
+<li>$E$ : énergie du photon (J ou eV).</li>
+<li>$h = 6{,}626\times10^{-34}$ J·s (constante de Planck).</li>
+<li>$c = 2{,}998\times10^8$ m·s⁻¹ ≈ $3{,}00\times10^8$ m·s⁻¹.</li>
+<li>$1\ \text{eV} = 1{,}602\times10^{-19}$ J.</li>
+</ul>
+</div>
+<div class="box key">
+<div class="box-title">Formule « du fainéant »</div>
+En exprimant $\lambda$ en nm et $E$ en eV :
+$$E(\text{eV}) = \frac{1240}{\lambda(\text{nm})}$$
+Cette formule est très pratique en DS. Attention, la valeur exacte est 1239,842 mais 1240 suffit avec 3 chiffres significatifs.
+</div>
+<div class="box ex">
+<div class="box-title">Exemple</div>
+Une raie à $\lambda = 500$ nm correspond à $E = 1240/500 = 2{,}48$ eV, soit $3{,}97\times10^{-19}$ J, et à une fréquence $\nu = c/\lambda = 6{,}00\times10^{14}$ Hz.
+</div>
+
+<h3>3.3 Le spectre de l'hydrogène</h3>
+<p>L'hydrogène excité (par chauffage, décharge électrique ou excitation lumineuse) émet un spectre <b>de raies</b> caractéristique. On y observe notamment quatre raies dans le visible :</p>
+<div class="table-wrap"><table>
+<tr><th>Nom</th><th>$\lambda$ (nm)</th><th>Couleur</th></tr>
+<tr><td>Hα</td><td>656,3</td><td>rouge</td></tr>
+<tr><td>Hβ</td><td>486,1</td><td>bleu-vert</td></tr>
+<tr><td>Hγ</td><td>434,0</td><td>bleu-violet</td></tr>
+<tr><td>Hδ</td><td>410,2</td><td>violet</td></tr>
+</table></div>
+<p>Trois questions se posent :</p>
+<ol>
+<li>Pourquoi un atome n'émet-il que <b>certaines</b> longueurs d'onde ?</li>
+<li>Pourquoi ces longueurs d'onde diffèrent-elles d'un élément à l'autre ?</li>
+<li>Existe-t-il une formule qui les prévoit ?</li>
+</ol>
+
+<h3>3.4 Le modèle de Bohr (1913)</h3>
+<p>Niels Bohr propose un modèle pour l'atome d'hydrogène dans lequel :</p>
+<ul>
+<li>l'électron tourne sur des orbites circulaires autour du noyau ;</li>
+<li>seules certaines orbites sont <b>autorisées</b> : celles dont le moment cinétique est un multiple entier de $h/(2\pi)$ ;</li>
+<li>sur une orbite autorisée, l'électron n'émet pas de rayonnement (état stationnaire) ;</li>
+<li>l'émission ou l'absorption d'un photon accompagne le passage d'un niveau à un autre, avec $E_\text{photon} = |E_\text{final} - E_\text{initial}|$.</li>
+</ul>
+<div class="box def">
+<div class="box-title">Énergie des niveaux (hydrogène)</div>
+$$E_n = -\frac{13{,}6}{n^2}\ \text{eV} \qquad n=1,2,3,\ldots$$
+<ul>
+<li>$E_1 = -13{,}6$ eV : niveau fondamental.</li>
+<li>$E_2 = -3{,}40$ eV : premier état excité.</li>
+<li>$E_3 = -1{,}51$ eV ; $E_4 = -0{,}85$ eV ; $E_\infty = 0$ eV (atome ionisé).</li>
+</ul>
+</div>
+<p>Le <b>rayon de Bohr</b> correspond au rayon de la première orbite autorisée : $r_n = a_0\,n^2$ avec $a_0 = 0{,}0529$ nm (valeur exacte ; le 0,054 nm parfois cité est un arrondi ancien).</p>
+
+<h3>3.5 Formule de Rydberg</h3>
+<p>La différence d'énergie entre deux niveaux de H s'écrit :</p>
+$$\Delta E = 13{,}6\left(\frac{1}{n_f^2} - \frac{1}{n_i^2}\right)\ \text{eV}\qquad(n_i \gt n_f)$$
+<p>En divisant par $hc$, on obtient la formule de Rydberg sous sa forme usuelle :</p>
+<div class="box key">
+<div class="box-title">Formules équivalentes (à savoir utiliser)</div>
+$$\frac{1}{\lambda} = R_H\left(\frac{1}{n_f^2} - \frac{1}{n_i^2}\right)\qquad \nu = c R_H\left(\frac{1}{n_f^2} - \frac{1}{n_i^2}\right)$$
+avec $R_H = 1{,}097\,37\times10^7$ m⁻¹ (donnée TD). Le CM note parfois $R_H = 3{,}29\times10^{15}$ s⁻¹ : c'est en réalité $cR_H$, c'est-à-dire la même constante exprimée en unités de fréquence. Attention à la convention !
+</div>
+
+<h3>3.6 Les séries de raies</h3>
+<p>Chaque valeur de $n_f$ définit une <b>série</b> de transitions :</p>
+<div class="table-wrap"><table>
+<tr><th>Série</th><th>$n_f$</th><th>Domaine spectral</th><th>Raie de tête (nm)</th></tr>
+<tr><td>Lyman</td><td>1</td><td>UV</td><td>121,6 (2→1)</td></tr>
+<tr><td>Balmer</td><td>2</td><td>visible (4 raies) + UV</td><td>656,3 (3→2)</td></tr>
+<tr><td>Paschen</td><td>3</td><td>IR</td><td>1875</td></tr>
+<tr><td>Brackett</td><td>4</td><td>IR</td><td>4051</td></tr>
+<tr><td>Pfund</td><td>5</td><td>IR</td><td>7460</td></tr>
+</table></div>
+<p>La « raie limite » d'une série correspond à $n_i \to \infty$ ; sa longueur d'onde est $\lambda_\text{lim} = 1/(R_H/n_f^2) = n_f^2/R_H$.</p>
+
+<h3>3.7 Méthode type</h3>
+<div class="box met">
+<div class="box-title">Reconnaître une transition à partir de $\lambda$</div>
+<ol>
+<li>Calculer $\Delta E = hc/\lambda$ ou $\Delta E = 1240/\lambda(\text{nm})$ en eV.</li>
+<li>Écrire $\Delta E = 13{,}6\left(\dfrac{1}{n_f^2} - \dfrac{1}{n_i^2}\right)$.</li>
+<li>Essayer les petites valeurs de $n_f$ (1, 2, 3) et voir quelle combinaison donne le bon $\Delta E$.</li>
+<li>Identifier la série correspondante.</li>
+</ol>
+</div>
+<div class="box warn">
+<div class="box-title">Pièges classiques</div>
+<ul>
+<li>Oublier que $n_i \gt n_f$ pour une <b>émission</b>.</li>
+<li>Se tromper dans le signe de $\Delta E$ (les énergies sont négatives, la différence est positive pour une émission).</li>
+<li>Confondre les deux valeurs de la constante de Rydberg (en m⁻¹ ou en s⁻¹).</li>
+<li>Oublier que $E<0$ pour les états liés et $E=0$ pour l'état ionisé.</li>
+</ul>
+</div>
+`
+  },
+
+  /* ============================= CHAPITRE 4 ============================ */
+  {
+    id: 'atom_ch04',
+    th: 'atom_hydro',
+    exam: ['cc1', 'cc2', 'ct'],
+    title: 'Atomistique 4 — Hydrogénoïdes et transitions',
+    html: R`
+<p class="lead">L'hydrogène est un cas particulier d'une famille beaucoup plus vaste : les <b>hydrogénoïdes</b>, atomes qui ne possèdent qu'<b>un seul électron</b>. Cette famille inclut l'hydrogène lui-même, mais aussi tous les ions de type « atome privé de tous ses électrons sauf un ». Leurs propriétés sont connues <b>exactement</b>, et c'est ce qui les rend si utiles en DS.</p>
+
+<h3>4.1 Définition et exemples</h3>
+<div class="box def">
+<div class="box-title">Hydrogénoïde</div>
+Un hydrogénoïde est un édifice atomique à <b>un seul électron</b>, dont le noyau porte la charge $+Ze$ (Z protons, Z ≥ 1).
+</div>
+<div class="table-wrap"><table>
+<tr><th>Espèce</th><th>Z</th><th>Noyau</th><th>Nombre d'électrons</th></tr>
+<tr><td>H</td><td>1</td><td>1 proton</td><td>1</td></tr>
+<tr><td>He⁺</td><td>2</td><td>2 protons</td><td>1</td></tr>
+<tr><td>Li²⁺</td><td>3</td><td>3 protons</td><td>1</td></tr>
+<tr><td>Be³⁺</td><td>4</td><td>4 protons</td><td>1</td></tr>
+<tr><td>B⁴⁺</td><td>5</td><td>5 protons</td><td>1</td></tr>
+<tr><td>N⁶⁺</td><td>7</td><td>7 protons</td><td>1</td></tr>
+<tr><td>Na¹⁰⁺</td><td>11</td><td>11 protons</td><td>1</td></tr>
+</table></div>
+<p>Une notation comme $\ce{N^{6+}}$ se lit : « ion azote ayant perdu 6 électrons » (il en avait 7, il n'en a plus qu'un). Attention à la notation souvent utilisée dans les annales : « ion hydrogénoïde du potassium » signifie $\ce{K^{18+}}$ (Z = 19 → 18 électrons arrachés → 1 électron restant).</p>
+
+<h3>4.2 Énergie des niveaux</h3>
+<p>La formule de Bohr se généralise en remplaçant la charge du noyau $e$ par $Ze$ :</p>
+<div class="box key">
+<div class="box-title">Formule de Bohr généralisée</div>
+$$\boxed{E_n = -13{,}6\,\frac{Z^2}{n^2}\ \text{eV}}\qquad n=1,2,3,\ldots$$
+</div>
+<ul>
+<li>Pour H ($Z=1$) : on retrouve $E_n = -13{,}6/n^2$ eV.</li>
+<li>Pour He⁺ ($Z=2$) : $E_n = -54{,}4/n^2$ eV, soit $E_1 = -54{,}4$ eV.</li>
+<li>Pour Li²⁺ ($Z=3$) : $E_n = -122{,}4/n^2$ eV.</li>
+</ul>
+
+<h3>4.3 Rayon des orbites</h3>
+<p>Le rayon des orbites de Bohr suit une loi simple :</p>
+$$r_n = a_0\,\frac{n^2}{Z}$$
+avec $a_0 = 0{,}0529$ nm. Un hydrogénoïde de numéro atomique $Z$ est donc « écrasé » d'un facteur $Z$ par rapport à l'hydrogène.
+
+<h3>4.4 Énergie d'ionisation</h3>
+<div class="box def">
+<div class="box-title">Énergie d'ionisation</div>
+C'est l'énergie minimale à fournir pour arracher l'électron d'un hydrogénoïde dans son état fondamental (n=1) et l'envoyer à l'infini (n=∞, énergie nulle) :
+$$\boxed{E_{\text{ion}} = 0 - E_1 = 13{,}6\,Z^2\ \text{eV}}$$
+</div>
+<ul>
+<li>H : 13,6 eV.</li>
+<li>He⁺ : 54,4 eV.</li>
+<li>Li²⁺ : 122,4 eV.</li>
+<li>B⁴⁺ : 340,0 eV.</li>
+</ul>
+
+<h3>4.5 Transitions et longueurs d'onde</h3>
+<p>Entre deux niveaux $n_i$ (initial) et $n_f$ (final, $n_f \lt n_i$), le photon émis a pour énergie :</p>
+$$\Delta E = E_{n_i} - E_{n_f} = 13{,}6\,Z^2\left(\frac{1}{n_f^2} - \frac{1}{n_i^2}\right)\ \text{eV}$$
+<p>On en déduit la longueur d'onde :</p>
+$$\boxed{\frac{1}{\lambda} = Z^2 R_H\left(\frac{1}{n_f^2} - \frac{1}{n_i^2}\right)}$$
+<p>Le facteur $Z^2$ implique que, pour une même transition, un hydrogénoïde de charge $Z$ émet un photon d'énergie $Z^2$ fois plus grande et de longueur d'onde $Z^2$ fois plus petite que l'hydrogène.</p>
+<div class="box ex">
+<div class="box-title">Exemple : la raie Hβ de H</div>
+La raie Hβ à 486,1 nm correspond à la transition 4 → 2. Pour He⁺, la même transition se produirait à $486{,}1/2^2 = 121{,}5$ nm (UV lointain).
+</div>
+
+<h3>4.6 Séries et notations</h3>
+<p>Comme pour l'hydrogène, on parle de <b>séries</b> selon la valeur de $n_f$ :</p>
+<div class="table-wrap"><table>
+<tr><th>Série</th><th>$n_f$</th><th>Nom</th></tr>
+<tr><td>Lyman</td><td>1</td><td>série ultraviolette</td></tr>
+<tr><td>Balmer</td><td>2</td><td>série visible (4 raies) + UV</td></tr>
+<tr><td>Paschen</td><td>3</td><td>série infrarouge</td></tr>
+<tr><td>Brackett</td><td>4</td><td>série infrarouge</td></tr>
+<tr><td>Pfund</td><td>5</td><td>série infrarouge</td></tr>
+</table></div>
+<p>La raie « de tête » de chaque série correspond à $n_i = n_f+1$ ; la « raie limite » à $n_i \to \infty$.</p>
+
+<h3>4.7 Méthode type</h3>
+<div class="box met">
+<div class="box-title">Résoudre un problème « hydrogénoïde »</div>
+<ol>
+<li><b>Identifier Z.</b> Lire le numéro atomique de l'élément et retirer les électrons arrachés.</li>
+<li><b>Calculer $E_1$</b> si on demande l'ionisation : $E_\text{ion}=13{,}6\,Z^2$ eV.</li>
+<li><b>Transition inconnue</b> : si on connaît $\lambda$, calculer $\Delta E$ en eV puis tester les couples $(n_f, n_i)$ possibles.</li>
+<li><b>Transition donnée</b> : utiliser $\Delta E = 13{,}6\,Z^2(1/n_f^2 - 1/n_i^2)$ puis $\lambda = 1240/\Delta E$ (nm si $\Delta E$ en eV).</li>
+<li><b>Vérification</b> : $\lambda$ doit être d'autant plus petit que $Z$ est grand.</li>
+</ol>
+</div>
+<div class="box ex">
+<div class="box-title">Exemple type (CC2 2014, ion B⁴⁺)</div>
+Ion $\ce{B^{4+}}$ : Z = 5, un seul électron. On demande :
+<ul>
+<li>les 4 premiers niveaux : $E_1 = -340$ eV, $E_2 = -85$ eV, $E_3 = -37{,}8$ eV, $E_4 = -21{,}25$ eV ;</li>
+<li>l'énergie d'ionisation : 340 eV ;</li>
+<li>la transition correspondant à $\lambda = 26{,}26$ nm : $E = 1240/26{,}26 \approx 47{,}2$ eV, et l'on cherche $n_i, n_f$ tels que $340(1/n_f^2 - 1/n_i^2) \approx 47{,}2$. On trouve $n_f=2$, $n_i=4$ : série de Balmer, domaine UV.</li>
+</ul>
+</div>
+
+<h3>4.8 Ce qu'il faut retenir</h3>
+<ul>
+<li>$E_n = -13{,}6\,Z^2/n^2$ eV. Le facteur $Z^2$ est le point le plus important.</li>
+<li>$r_n = a_0\,n^2/Z$ avec $a_0 = 0{,}0529$ nm.</li>
+<li>$\Delta E = 13{,}6\,Z^2(1/n_f^2 - 1/n_i^2)$ et $\lambda = hc/\Delta E$.</li>
+<li>Ionisation : $E_\text{ion} = 13{,}6\,Z^2$ eV.</li>
+<li>La transition à plus grande longueur d'onde est la moins énergétique (petit $\Delta n$).</li>
+</ul>
+<div class="box warn">
+<div class="box-title">Corrections apportées aux sources</div>
+<ul>
+<li>Le rayon de Bohr vaut <b>0,0529 nm</b> (le 0,054 du CM est un arrondi ancien).</li>
+<li>La formule de Rydberg écrite avec $R_H = 3{,}29\times10^{15}$ s⁻¹ donne la <b>fréquence</b> $\nu$, pas le nombre d'onde. Le nombre d'onde utilise $R_H = 1{,}097\times10^7$ m⁻¹.</li>
+<li>L'énergie d'ionisation d'un hydrogénoïde est $+13{,}6\,Z^2$ eV, et non $-13{,}6\,Z^2$ : c'est l'énergie à <b>fournir</b>.</li>
+</ul>
+</div>
+`
+  }
+
+  ]);
+
+  console.log('[Atomo P1] Chargement OK :', P.chapters.filter(c => String(c.id || '').startsWith('atom_')).length, 'chapitres.');
+})();
+</script>
+<!-- ═══════════════════════════════════════════════════════════════════════
+     ⚛️ FIN DE LA PARTIE 1/3 — NE PAS FERMER LE MODULE ICI
+     La partie 2/3 (chapitres 5 à 12 + fiches + flashcards) et la partie 3/3
+     (QCM + exercices + annales + sujets blancs + outils) viendront s'ajouter
+     dans des blocs <script> séparés, placés APRÈS celui-ci.
+     ═══════════════════════════════════════════════════════════════════════ -->
+<!-- ═══════════════════════════════════════════════════════════════════
+     ⚛️ ATOMISTIQUE — DONNÉES — PARTIE 2/3
+
+     À coller JUSTE APRÈS le bloc de la partie 1/3.
+
+     Contenu :
+       • Chapitres de cours 5 à 13
+       • Fiches de révision (12)
+       • Flashcards (48)
+
+     ⚠️ La partie 3/3 des données (QCM + exercices + annales + sujets
+        blancs) et les instructions finales viendront juste après.
+     ═══════════════════════════════════════════════════════════════════ -->
+<script>
+(function () {
+  'use strict';
+  const P = window.PHY;
+  if (!P) {
+    console.error('[Atomo P2] window.PHY introuvable.');
+    return;
+  }
+  if (P.__atomo_part2_loaded) return;
+  P.__atomo_part2_loaded = true;
+
+  ['chapters', 'fiches', 'cards', 'qcm', 'exos'].forEach(k => {
+    if (!Array.isArray(P[k])) P[k] = [];
+  });
+  const R = String.raw;
+  const addUnique = (target, items) => {
+    const ids = new Set(target.map(o => o && o.id).filter(Boolean));
+    items.forEach(o => {
+      if (!o || !o.id) return;
+      if (ids.has(o.id)) { console.warn('[Atomo P2] ID en double ignoré :', o.id); return; }
+      ids.add(o.id);
+      target.push(o);
+    });
+  };
+
+  /* ==================================================================
+     CHAPITRES 5 à 13
+     ================================================================== */
+  addUnique(P.chapters, [
+
+  /* ============================= CHAPITRE 5 ============================ */
+  {
+    id: 'atom_ch05',
+    th: 'atom_quant',
+    exam: ['cc1', 'cc2', 'ct'],
+    title: 'Atomistique 5 — Nombres quantiques et orbitales atomiques',
+    html: R`
+<p class="lead">En 1926, Schrödinger écrit une équation d'onde dont les solutions pour un atome hydrogénoïde sont indexées par <b>quatre nombres entiers ou demi-entiers</b>. Ces nombres, appelés nombres quantiques, décrivent complètement l'état d'un électron. Ils structurent toute la chimie atomique.</p>
+
+<h3>5.1 Les quatre nombres quantiques</h3>
+<div class="table-wrap"><table>
+<tr><th>Symbole</th><th>Nom</th><th>Valeurs</th><th>Ce qu'il décrit</th></tr>
+<tr><td>$n$</td><td>principal</td><td>$n = 1, 2, 3, \ldots$</td><td>taille de l'orbitale et énergie (couche).</td></tr>
+<tr><td>$l$</td><td>secondaire (azimutal)</td><td>$l = 0, 1, 2, \ldots, n-1$</td><td>forme de l'orbitale (sous-couche).</td></tr>
+<tr><td>$m_l$</td><td>magnétique</td><td>$-l \leq m_l \leq l$ (entier)</td><td>orientation spatiale de l'orbitale.</td></tr>
+<tr><td>$m_s$</td><td>de spin</td><td>$m_s = +1/2$ ou $-1/2$</td><td>orientation du moment magnétique de spin.</td></tr>
+</table></div>
+<div class="box key">
+<div class="box-title">Nombre d'orbitales par sous-couche</div>
+Pour un couple $(n,l)$ donné, il y a $2l+1$ valeurs possibles de $m_l$, donc $2l+1$ orbitales. Comme chaque orbitale accueille au plus 2 électrons (Pauli), le nombre maximal d'électrons dans une sous-couche $(n,l)$ est :
+$$2(2l+1) = 4l+2$$
+</div>
+
+<h3>5.2 Les lettres s, p, d, f</h3>
+<div class="table-wrap"><table>
+<tr><th>$l$</th><th>Lettre</th><th>Nombre d'orbitales ($2l+1$)</th><th>Électrons max ($4l+2$)</th></tr>
+<tr><td>0</td><td><b>s</b></td><td>1</td><td>2</td></tr>
+<tr><td>1</td><td><b>p</b></td><td>3</td><td>6</td></tr>
+<tr><td>2</td><td><b>d</b></td><td>5</td><td>10</td></tr>
+<tr><td>3</td><td><b>f</b></td><td>7</td><td>14</td></tr>
+</table></div>
+<p>Notation : on écrit $n$ suivi de la lettre. Exemples : $1s, 2s, 2p, 3s, 3p, 3d, 4s, \ldots$</p>
+
+<h3>5.3 Représentation par cases quantiques</h3>
+<p>Chaque orbitale (couple $n,l$ + une valeur de $m_l$) est représentée par une case. On y place au maximum <b>deux électrons</b> avec des spins opposés ($\uparrow$ et $\downarrow$).</p>
+<div class="box ex">
+<div class="box-title">Exemples</div>
+<ul>
+<li>$l=0$ (s) : 1 case, 2 électrons max : $[\uparrow\downarrow]$.</li>
+<li>$l=1$ (p) : 3 cases, 6 électrons max : $[\uparrow\downarrow][\uparrow\downarrow][\uparrow\downarrow]$.</li>
+<li>$l=2$ (d) : 5 cases, 10 électrons max.</li>
+<li>$l=3$ (f) : 7 cases, 14 électrons max.</li>
+</ul>
+</div>
+<p>La notation $2p^3$ signifie : sous-couche 2p occupée par 3 électrons. On l'écrit dans les cases comme trois flèches parallèles (règle de Hund).</p>
+
+<h3>5.4 Signification physique</h3>
+<ul>
+<li>$n$ fixe la <b>couche</b> (K pour $n=1$, L pour 2, M pour 3, N pour 4…). Plus $n$ est grand, plus l'orbitale est grande et plus l'électron est énergétiquement « haut ».</li>
+<li>$l$ fixe la <b>forme</b> : s = sphérique ; p = haltère à deux lobes ; d et f = formes plus complexes.</li>
+<li>$m_l$ fixe l'<b>orientation</b> : les trois orbitales p ($p_x, p_y, p_z$) correspondent à $m_l = -1, 0, +1$.</li>
+<li>$m_s$ traduit deux états de spin possibles, sans équivalent classique.</li>
+</ul>
+
+<h3>5.5 Décompte rapide d'électrons</h3>
+<div class="box met">
+<div class="box-title">Trois questions types</div>
+<ol>
+<li><b>Combien d'électrons dans une sous-couche $nl$ ?</b> → $4l+2$.</li>
+<li><b>Combien d'orbitales dans la couche $n$ ?</b> → $\sum_{l=0}^{n-1}(2l+1) = n^2$.</li>
+<li><b>Combien d'électrons dans la couche $n$ ?</b> → $2n^2$.</li>
+</ol>
+</div>
+<div class="box ex">
+<div class="box-title">Application</div>
+Pour $n=3$ : sous-couches 3s ($l=0$), 3p ($l=1$), 3d ($l=2$), soit $1+3+5 = 9$ orbitales et $2+6+10 = 18$ électrons. Ce qui correspond bien à $2n^2 = 18$.
+</div>
+<div class="box warn">
+<div class="box-title">Erreur fréquente</div>
+Écrire $m_l = -l, \ldots, +l$ en oubliant que ce sont des <b>entiers</b> (pas des demi-entiers). Seul $m_s$ est demi-entier.
+</div>
+`
+  },
+
+  /* ============================= CHAPITRE 6 ============================ */
+  {
+    id: 'atom_ch06',
+    th: 'atom_config',
+    exam: ['cc1', 'cc2', 'ct'],
+    title: 'Atomistique 6 — Configurations électroniques',
+    html: R`
+<p class="lead">La configuration électronique décrit la répartition des électrons d'un atome dans ses orbitales. Elle suit trois règles simples, mais il y a des exceptions célèbres qu'il faut connaître.</p>
+
+<h3>6.1 Les trois règles</h3>
+<div class="box def">
+<div class="box-title">Règle n°1 — Principe d'exclusion de Pauli</div>
+Deux électrons d'un même atome ne peuvent pas avoir les <b>quatre</b> mêmes nombres quantiques. Conséquence : chaque orbitale accueille au plus 2 électrons, de spins opposés.
+</div>
+<div class="box def">
+<div class="box-title">Règle n°2 — Klechkovsky (ou principe de stabilité)</div>
+Les orbitales sont remplies par ordre d'énergie croissante. L'ordre pratique est :
+<ol>
+<li>$n+l$ croissant ;</li>
+<li>à $n+l$ égal, $n$ croissant l'emporte.</li>
+</ol>
+Ce qui donne la séquence de remplissage :
+$$1s\;2s\;2p\;3s\;3p\;4s\;3d\;4p\;5s\;4d\;5p\;6s\;4f\;5d\;6p\ldots$$
+</div>
+<div class="box def">
+<div class="box-title">Règle n°3 — Règle de Hund</div>
+Dans une sous-couche dégénérée (plusieurs orbitales de même énergie), on place d'abord un électron dans chaque orbitale avec des spins <b>parallèles</b> ; on ne commence à les apparier qu'après avoir rempli toutes les cases.
+</div>
+
+<h3>6.2 Exemples guidés</h3>
+<div class="box ex">
+<div class="box-title">Carbone (Z=6)</div>
+<ol>
+<li>$1s^2$ (2 électrons consommés)</li>
+<li>$2s^2$ (2 de plus, reste 2)</li>
+<li>$2p^2$ : deux électrons dans deux cases 2p, spins parallèles (règle de Hund).</li>
+</ol>
+Configuration : $1s^2\,2s^2\,2p^2$. Cases 2p : $[\uparrow][\uparrow][\ ]$.
+</div>
+<div class="box ex">
+<div class="box-title">Oxygène (Z=8)</div>
+$1s^2\,2s^2\,2p^4$. Cases 2p : $[\uparrow\downarrow][\uparrow][\uparrow]$.
+</div>
+<div class="box ex">
+<div class="box-title">Titane (Z=22)</div>
+$1s^2\,2s^2\,2p^6\,3s^2\,3p^6\,4s^2\,3d^2$. Attention : $4s$ est rempli <b>avant</b> $3d$ (car $n+l = 4$ pour 4s et $5$ pour 3d).
+</div>
+
+<h3>6.3 Électrons de valence</h3>
+<div class="box def">
+<div class="box-title">Définition</div>
+Les électrons de valence sont ceux qui occupent les orbitales du <b>plus grand $n$</b> (couche de valence). Ils sont responsables des propriétés chimiques.
+</div>
+<div class="box ex">
+<div class="box-title">Exemple</div>
+Pour Na ($Z=11$) : $1s^2\,2s^2\,2p^6\,3s^1$. Le plus grand $n$ occupé est $n=3$, donc l'électron de valence est le $3s^1$. Les 10 autres sont des électrons de cœur.
+</div>
+<p>Pour les éléments de transition ($n \leq 3$), la règle est plus délicate : les électrons $ns$ et $(n-1)d$ sont souvent tous deux considérés comme électrons de valence, car leurs énergies sont très proches.</p>
+
+<h3>6.4 Les exceptions de remplissage</h3>
+<p>Cinq éléments ont une configuration électronique qui ne suit pas strictement Klechkovsky :</p>
+<div class="table-wrap"><table>
+<tr><th>Élément</th><th>Z</th><th>Attendu</th><th>Observé</th></tr>
+<tr><td>Chrome</td><td>24</td><td>$4s^2\,3d^4$</td><td>$4s^1\,3d^5$</td></tr>
+<tr><td>Cuivre</td><td>29</td><td>$4s^2\,3d^9$</td><td>$4s^1\,3d^{10}$</td></tr>
+<tr><td>Molybdène</td><td>42</td><td>$5s^2\,4d^4$</td><td>$5s^1\,4d^5$</td></tr>
+<tr><td>Argent</td><td>47</td><td>$5s^2\,4d^9$</td><td>$5s^1\,4d^{10}$</td></tr>
+<tr><td>Or</td><td>79</td><td>$6s^2\,5d^9$</td><td>$6s^1\,5d^{10}$</td></tr>
+</table></div>
+<p><b>Pourquoi ?</b> Une sous-couche $d$ à demi-remplie ($d^5$) ou pleine ($d^{10}$) est particulièrement stable, et cette stabilité compense le transfert d'un électron de $s$ vers $d$.</p>
+
+<h3>6.5 Configurations des ions</h3>
+<p>Pour un <b>cation</b>, on retire d'abord les électrons de la couche $ns$ (la plus externe), avant les $(n-1)d$.</p>
+<div class="box ex">
+<div class="box-title">Fe²⁺</div>
+Fe : $1s^2\,2s^2\,2p^6\,3s^2\,3p^6\,4s^2\,3d^6$. Pour Fe²⁺, on retire 2 électrons de 4s : $\Rightarrow 1s^2\,2s^2\,2p^6\,3s^2\,3p^6\,3d^6$.
+</div>
+<p>Pour un <b>anion</b>, on ajoute les électrons dans l'orbitale vide de plus basse énergie.</p>
+<div class="box warn">
+<div class="box-title">Erreur classique</div>
+Retirer les électrons de la dernière orbitale <b>écrite</b> dans la configuration (donc $3d$ pour Fe) au lieu de retirer ceux de $4s$ (les plus externes). Fe²⁺ n'est <b>pas</b> $3d^4\,4s^2$ mais $3d^6$.
+</div>
+
+<h3>6.6 Configurations interdites</h3>
+<p>Une configuration est <b>impossible</b> si elle viole une des trois règles ou les limites de $l$ :</p>
+<ul>
+<li>$1s^2\,2p^1$ : impossible, car la sous-couche 2s n'est pas remplie avant 2p.</li>
+<li>$1s^2\,2s^3$ : impossible, car une sous-couche s ne peut contenir que 2 électrons (Pauli).</li>
+<li>$1s^2\,2d^1$ : impossible, car $l=2$ est interdit pour $n=2$ (on a $l \leq n-1$).</li>
+<li>$1s^2\,2s^2\,2p^6\,3s^2\,3p^6\,3d^{10}\,4s^2\,4p^1$ : c'est bien le gallium Ga à l'état fondamental.</li>
+</ul>
+`
+  },
+
+  /* ============================= CHAPITRE 7 ============================ */
+  {
+    id: 'atom_ch07',
+    th: 'atom_tableau',
+    exam: ['cc1', 'cc2', 'ct'],
+    title: 'Atomistique 7 — Tableau périodique',
+    html: R`
+<p class="lead">Le tableau périodique n'est pas une liste arbitraire : c'est une <b>conséquence directe des configurations électroniques</b>. Savoir lire une configuration, c'est savoir placer un élément.</p>
+
+<h3>7.1 Structure du tableau</h3>
+<div class="table-wrap"><table>
+<tr><th>Structure</th><th>Définition</th></tr>
+<tr><td><b>Période</b> (ligne)</td><td>Numéro de la couche de valence, c'est-à-dire $n$ le plus grand occupé.</td></tr>
+<tr><td><b>Groupe</b> (colonne)</td><td>Configuration de la couche de valence (nombre d'électrons de valence).</td></tr>
+<tr><td><b>Bloc</b></td><td>Type de sous-couche en cours de remplissage (s, p, d, f).</td></tr>
+</table></div>
+
+<h3>7.2 Les quatre blocs</h3>
+<div class="table-wrap"><table>
+<tr><th>Bloc</th><th>Colonnes</th><th>Config. de valence</th><th>Exemples</th></tr>
+<tr><td><b>s</b></td><td>1 et 2 (+ He)</td><td>$ns^1$ ou $ns^2$</td><td>Li, Na, K, Mg, Ca</td></tr>
+<tr><td><b>p</b></td><td>13 à 18</td><td>$ns^2\,np^{1-6}$</td><td>C, N, O, F, Ne, Cl</td></tr>
+<tr><td><b>d</b></td><td>3 à 12</td><td>$(n-1)d^{1-10}\,ns^{1-2}$</td><td>Fe, Cu, Zn, Ag, Au</td></tr>
+<tr><td><b>f</b></td><td>lanthanides / actinides</td><td>$(n-2)f^{1-14}$</td><td>La, Ce, Nd, U</td></tr>
+</table></div>
+
+<h3>7.3 Positionner un élément</h3>
+<div class="box met">
+<div class="box-title">Méthode en 3 étapes</div>
+<ol>
+<li><b>Écrire la configuration</b> électronique de l'atome neutre.</li>
+<li><b>Repérer le plus grand $n$</b> occupé → c'est la <b>période</b>.</li>
+<li><b>Compter les électrons de valence</b> → c'est la <b>colonne</b> selon la correspondance :
+<ul>
+<li>bloc s : colonne 1 ($ns^1$) ou 2 ($ns^2$) ;</li>
+<li>bloc p : colonne $12 + (\text{nombre } np)$ ;</li>
+<li>bloc d : colonne $2 + (\text{nombre } (n-1)d + ns)$.</li>
+</ul></li>
+</ol>
+</div>
+<div class="box ex">
+<div class="box-title">Exemple : chlore Cl (Z=17)</div>
+Config : $1s^2\,2s^2\,2p^6\,3s^2\,3p^5$. Plus grand $n=3$ → période 3. Couche de valence $3s^2\,3p^5$ : bloc p, 7 électrons → colonne 17.
+</div>
+<div class="box ex">
+<div class="box-title">Exemple : fer Fe (Z=26)</div>
+Config : $1s^2\,2s^2\,2p^6\,3s^2\,3p^6\,4s^2\,3d^6$. Plus grand $n=4$ → période 4. Bloc d, 6 + 2 = 8 électrons → colonne 8.
+</div>
+
+<h3>7.4 Les grandes familles</h3>
+<div class="table-wrap"><table>
+<tr><th>Famille</th><th>Groupe</th><th>Config. valence</th><th>Exemples</th></tr>
+<tr><td>Alcalins</td><td>1</td><td>$ns^1$</td><td>Li, Na, K</td></tr>
+<tr><td>Alcalino-terreux</td><td>2</td><td>$ns^2$</td><td>Mg, Ca, Sr</td></tr>
+<tr><td>Halogènes</td><td>17</td><td>$ns^2\,np^5$</td><td>F, Cl, Br, I</td></tr>
+<tr><td>Gaz nobles</td><td>18</td><td>$ns^2\,np^6$ (sauf He $1s^2$)</td><td>He, Ne, Ar, Kr</td></tr>
+</table></div>
+
+<h3>7.5 Tendances générales</h3>
+<div class="table-wrap"><table>
+<tr><th>Propriété</th><th>De gauche à droite</th><th>De haut en bas</th></tr>
+<tr><td>Rayon atomique</td><td>diminue</td><td>augmente</td></tr>
+<tr><td>Énergie d'ionisation</td><td>augmente</td><td>diminue</td></tr>
+<tr><td>Électronégativité</td><td>augmente</td><td>diminue</td></tr>
+</table></div>
+<p>Ces tendances seront justifiées au chapitre 8 (règles de Slater). Le fluor est l'élément le plus électronégatif, suivi de l'oxygène, du chlore et de l'azote.</p>
+
+<h3>7.6 Ions et position</h3>
+<p>Un ion a la <b>même position</b> dans le tableau que l'atome dont il dérive (car $Z$ ne change pas). Seules ses propriétés (rayon, énergie d'ionisation) changent.</p>
+<div class="box warn">
+<div class="box-title">Piège</div>
+Un cation est toujours plus <b>petit</b> que l'atome neutre (perte d'électrons → moins de répulsion), un anion toujours plus <b>grand</b> (gain d'électrons → plus de répulsion). Attention, cela ne change pas la ligne/colonne.
+</div>
+`
+  },
+
+  /* ============================= CHAPITRE 8 ============================ */
+  {
+    id: 'atom_ch08',
+    th: 'atom_slater',
+    exam: ['cc1', 'cc2', 'ct'],
+    title: 'Atomistique 8 — Écrantage et règles de Slater',
+    html: R`
+<p class="lead">Dans un atome polyélectronique, chaque électron ne « voit » pas toute la charge $Z$ du noyau : les autres électrons font <b>écran</b>. Les règles de Slater donnent une méthode empirique pour estimer cet écrantage et calculer la <b>charge effective</b> $Z^*$.</p>
+
+<h3>8.1 Principe</h3>
+<p>Pour un électron de valence, la charge effective est :</p>
+$$\boxed{Z^* = Z - \sigma}$$
+où $\sigma$ est la <b>constante d'écran</b>, calculée en sommant les contributions des autres électrons selon les règles de Slater.</p>
+
+<h3>8.2 Les règles de Slater</h3>
+<p>On classe les électrons en groupes : $\{1s\}$, $\{2s, 2p\}$, $\{3s, 3p\}$, $\{3d\}$, $\{4s, 4p\}$, $\{4f\}$, etc. Pour un électron étudié, on attribue un coefficient d'écran aux électrons qui l'entourent :</p>
+<div class="table-wrap"><table>
+<tr><th>Électron étudié</th><th>$n-2$</th><th>$n-1$</th><th>Autres groupes $n$</th><th>Même groupe</th></tr>
+<tr><td>$1s$</td><td colspan="3">—</td><td>0,31 (l'autre électron de 1s)</td></tr>
+<tr><td>$ns$ / $np$</td><td>1,00</td><td>0,85</td><td>1,00 (couches plus internes)</td><td>0,35 (par électron du même groupe, sauf 1s)</td></tr>
+<tr><td>$nd$ / $nf$</td><td colspan="2">1,00</td><td>1,00 (tout ce qui est plus interne)</td><td>0,35 (par électron du même groupe)</td></tr>
+</table></div>
+<div class="box key">
+<div class="box-title">Règles simplifiées</div>
+<ul>
+<li>Un électron $d$ ou $f$ : tous les électrons plus internes écrantent à 1,00 (ils sont « à l'intérieur »).</li>
+<li>Un électron $s$ ou $p$ : les électrons des couches $n-1$ écrantent à 0,85, ceux de $n-2$ et plus internes à 1,00.</li>
+<li>Les électrons du même groupe écrantent à 0,35 (sauf 1s : 0,31).</li>
+</ul>
+</div>
+
+<h3>8.3 Exemple détaillé : magnésium (Mg, Z=12)</h3>
+<div class="box ex">
+<div class="box-title">Calcul de $Z^*$ pour un électron 3s</div>
+Config : $1s^2\,2s^2\,2p^6\,3s^2$.
+<ul>
+<li>$1s^2$ : 2 électrons, écrantage 1,00 → $2 \times 1{,}00 = 2{,}00$.</li>
+<li>$2s^2\,2p^6$ : 8 électrons, écrantage 0,85 → $8 \times 0{,}85 = 6{,}80$.</li>
+<li>$3s$ : 1 autre électron (l'autre 3s), écrantage 0,35 → $1 \times 0{,}35 = 0{,}35$.</li>
+</ul>
+$\sigma = 2{,}00 + 6{,}80 + 0{,}35 = 9{,}15$ (on arrondit souvent à 9,15). <br>
+$Z^* = 12 - 9{,}15 = 2{,}85$.
+</div>
+
+<h3>8.4 Applications</h3>
+<h4>Rayon atomique</h4>
+<p>Dans le modèle de Slater, le rayon atomique est estimé par :</p>
+$$R \approx a_0\,\frac{n^2}{Z^*}$$
+où $a_0 = 0{,}0529$ nm et $n$ est le nombre quantique de l'électron de valence.</p>
+<div class="box ex">
+<div class="box-title">Exemple</div>
+Pour Mg : $R \approx 0{,}0529 \times 9/2{,}85 \approx 0{,}167$ nm. Le rayon covalence réel du Mg est d'environ 0,141 nm — même ordre de grandeur.
+</div>
+<h4>Énergie d'un électron</h4>
+$$E_n = -13{,}6\,\frac{Z^{*2}}{n^2}\ \text{eV}$$
+<h4>Énergie d'ionisation</h4>
+$$E_\text{ion} \approx -E_n = 13{,}6\,\frac{Z^{*2}}{n^2}$$
+<h4>Électronégativité (échelle de Mulliken)</h4>
+<p>L'électronégativité $\chi$ est reliée à $Z^*$ : plus $Z^*$ est grand, plus l'atome attire les électrons. En pratique, $\chi$ augmente avec $Z^*$ et diminue quand le rayon augmente.</p>
+
+<h3>8.5 Ion et écrantage</h3>
+<p>Quand on retire un électron (cation), $\sigma$ diminue et $Z^*$ augmente, donc le rayon diminue. Quand on ajoute un électron (anion), $\sigma$ augmente et $Z^*$ diminue, donc le rayon augmente.</p>
+<div class="box ex">
+<div class="box-title">Exemple : fluor et fluorure</div>
+<ul>
+<li>F ($1s^2\,2s^2\,2p^5$) : $\sigma = 2 \times 0{,}85 + 6 \times 0{,}35 = 3{,}80$ ; $Z^* = 9 - 3{,}80 = 5{,}20$.</li>
+<li>F⁻ ($1s^2\,2s^2\,2p^6$) : $\sigma = 2 \times 0{,}85 + 7 \times 0{,}35 = 4{,}15$ ; $Z^* = 9 - 4{,}15 = 4{,}85$.</li>
+</ul>
+Le $Z^*$ du fluorure est plus petit → l'électron est moins attiré → le rayon est plus grand.
+</div>
+
+<h3>8.6 Méthode rapide en DS</h3>
+<div class="box met">
+<div class="box-title">Récapitulatif</div>
+<ol>
+<li>Écrire la configuration électronique.</li>
+<li>Identifier l'électron étudié (souvent un électron de valence).</li>
+<li>Compter les autres électrons par groupe, en appliquant les coefficients.</li>
+<li>$Z^* = Z - \sigma$.</li>
+<li>Utiliser $R \approx a_0\,n^2/Z^*$ ou $E = -13{,}6\,Z^{*2}/n^2$.</li>
+</ol>
+</div>
+<div class="box warn">
+<div class="box-title">Piège classique</div>
+Ne pas oublier l'électron de valence lui-même dans le calcul : si la couche de valence contient 2 électrons $3s$, l'électron étudié voit 1 autre électron dans le même groupe, écrantage 0,35.
+</div>
+`
+  },
+
+  /* ============================= CHAPITRE 9 ============================ */
+  {
+    id: 'atom_ch09',
+    th: 'atom_lewis',
+    exam: ['cc1', 'cc2', 'ct'],
+    title: 'Atomistique 9 — Modèle de Lewis',
+    html: R`
+<p class="lead">Le modèle de Lewis (1916) représente les molécules en 2D, en montrant les <b>liaisons covalentes</b> et les <b>doublets non liants</b>. C'est un outil essentiel avant VSEPR, car la géométrie 3D se déduit de la structure de Lewis.</p>
+
+<h3>9.1 Les règles du duet et de l'octet</h3>
+<div class="box def">
+<div class="box-title">Règles de stabilité</div>
+<ul>
+<li><b>Hydrogène</b> : doit être entouré de 2 électrons (règle du duet).</li>
+<li><b>Éléments de la 2e période</b> (C, N, O, F) : doivent être entourés de 8 électrons (règle de l'octet).</li>
+<li><b>Éléments de la 3e période et au-delà</b> (S, P, Cl, As, Br…) : peuvent dépasser 8 électrons (hypervalence).</li>
+</ul>
+</div>
+
+<h3>9.2 Méthode en 5 étapes</h3>
+<div class="box met">
+<div class="box-title">Construire une structure de Lewis</div>
+<ol>
+<li><b>Compter les électrons de valence</b> totaux (somme des électrons de valence de chaque atome + charge éventuelle).</li>
+<li><b>Placer les atomes</b> : l'atome le moins électronégatif au centre (H jamais au centre).</li>
+<li><b>Former les liaisons simples</b> entre atomes centraux et périphériques. Chaque liaison consomme 2 électrons.</li>
+<li><b>Compléter les octets (ou duets)</b> des atomes périphériques. Puis mettre les électrons restants sur l'atome central (doublets non liants).</li>
+<li><b>Calculer les charges formelles</b> et, si nécessaire, passer aux formes mésomères pour minimiser les charges.</li>
+</ol>
+</div>
+
+<h3>9.3 Charges formelles</h3>
+<div class="box def">
+<div class="box-title">Définition</div>
+$$q = N_e^{\text{isolé}} - N_e^{\text{molécule}}$$
+où $N_e^{\text{molécule}}$ compte tous les électrons des doublets non liants plus <b>la moitié</b> des électrons des liaisons covalentes (partage équitable).
+</div>
+<div class="box ex">
+<div class="box-title">Exemple : AsF₃</div>
+<ul>
+<li>Valence totale : $5 + 3\times7 = 26$ électrons (13 doublets).</li>
+<li>As au centre, 3 liaisons As-F → 3 doublets utilisés, reste 10 doublets.</li>
+<li>Chaque F reçoit 3 doublets non liants → 9 doublets utilisés, reste 1 sur As.</li>
+<li>Charges : F : $7 - (6 + 1) = 0$. As : $5 - (2 + 3) = 0$. Toutes nulles, structure parfaite.</li>
+</ul>
+</div>
+
+<h3>9.4 Mésomérie</h3>
+<p>Quand plusieurs structures de Lewis sont possibles pour la même molécule, ce sont des <b>formes mésomères</b> (ou résonantes). La molécule réelle est un <b>hybride</b> de toutes ces formes.</p>
+<div class="box ex">
+<div class="box-title">Exemple : ion nitrate NO₃⁻</div>
+<ul>
+<li>Valence : $5 + 3\times6 + 1 = 24$ électrons (12 doublets).</li>
+<li>3 liaisons simples N-O (3 doublets), puis 8 doublets pour compléter chaque O → charges : N : $5 - 3 = +2$ ; O simple liaison : $6 - 7 = -1$ ; autres O : $-1$ chacun.</li>
+<li>Charges très élevées → on forme une liaison double entre N et un O, ce qui donne N : $+1$ et deux O à $-1$.</li>
+<li>3 formes mésomères équivalentes, l'hybride a une liaison double délocalisée sur les 3 O.</li>
+</ul>
+</div>
+<div class="box key">
+<div class="box-title">Règles de sélection des formes mésomères</div>
+<ol>
+<li>Minimiser les charges formelles.</li>
+<li>Placer les charges négatives sur les atomes les plus électronégatifs.</li>
+<li>Respecter la règle de l'octet pour C, N, O, F.</li>
+</ol>
+</div>
+
+<h3>9.5 Limites du modèle</h3>
+<h4>Hypervalence</h4>
+<p>À partir de la 3e période, certains atomes (S, P, Cl) peuvent porter plus de 8 électrons. Exemples : $\ce{SO4^{2-}}$, $\ce{PCl5}$, $\ce{SF6}$. Il faut alors écrire des structures de Lewis avec 5 ou 6 doublets sur l'atome central. L'explication par « orbitales d disponibles » est aujourd'hui considérée comme trop simplifiée, mais la représentation reste valable comme outil formel.</p>
+<h4>Hypovalence</h4>
+<p>Certains atomes (B, Be) n'ont pas assez d'électrons pour compléter l'octet. Exemple : $\ce{BF3}$ (B : $1s^2\,2s^2\,2p^1$, 3 électrons de valence, forme 3 liaisons, octet incomplet). Ces espèces sont appelées <b>acides de Lewis</b> (déficit d'électrons).</p>
+<h4>Radicaux</h4>
+<p>Espèces avec un électron célibataire (ex. $\ce{NO}$). Le modèle de Lewis doit les traiter avec un électron non apparié.</p>
+
+<h3>9.6 Formalisme acide/base de Lewis</h3>
+<div class="box def">
+<div class="box-title">Acide et base de Lewis</div>
+<ul>
+<li><b>Base de Lewis</b> : espèce qui possède un <b>doublet non liant</b> disponible (donneur d'électrons).</li>
+<li><b>Acide de Lewis</b> : espèce qui possède une <b>case quantique vide</b> (accepteur d'électrons).</li>
+</ul>
+Une liaison dative se forme entre acide et base : $A| + \square B \rightarrow A-B$.
+</div>
+<div class="box ex">
+<div class="box-title">Exemple</div>
+$\ce{H+ + Cl- -> HCl}$ : H⁺ est acide de Lewis (case 1s vide), Cl⁻ est base de Lewis (4 doublets dont 3 non liants).
+</div>
+`
+  },
+
+  /* ============================= CHAPITRE 10 =========================== */
+  {
+    id: 'atom_ch10',
+    th: 'atom_vsepr',
+    exam: ['cc1', 'cc2', 'ct'],
+    title: 'Atomistique 10 — Théorie VSEPR (Gillespie)',
+    html: R`
+<p class="lead">La structure de Lewis est en 2D, mais les molécules sont en 3D. La théorie <b>VSEPR</b> (<em>Valence Shell Electron Pair Repulsion</em>), proposée en 1940 et développée par Gillespie en 1957, prédit la géométrie 3D à partir de la structure de Lewis.</p>
+
+<h3>10.1 Principe</h3>
+<div class="box def">
+<div class="box-title">Hypothèse fondamentale</div>
+Les <b>paires d'électrons</b> (doublets liants et non liants) autour de l'atome central <b>se repoussent</b> et s'organisent dans l'espace pour minimiser ces répulsions.
+</div>
+<p>On note la molécule $AX_mE_n$ où :</p>
+<ul>
+<li>$A$ : atome central.</li>
+<li>$X$ : atome lié (doublet liant).</li>
+<li>$E$ : doublet non liant.</li>
+<li>$m$ : nombre de doublets liants.</li>
+<li>$n$ : nombre de doublets non liants.</li>
+</ul>
+<p>La somme $m+n$ détermine la <b>figure de répulsion</b> (géométrie de l'ensemble des doublets).</p>
+
+<h3>10.2 Les figures de répulsion</h3>
+<div class="table-wrap"><table>
+<tr><th>$m+n$</th><th>Figure de répulsion</th><th>Angles</th></tr>
+<tr><td>2</td><td>Linéaire</td><td>180°</td></tr>
+<tr><td>3</td><td>Triangle équilatéral (triangulaire plane)</td><td>120°</td></tr>
+<tr><td>4</td><td>Tétraèdre</td><td>109,5°</td></tr>
+<tr><td>5</td><td>Bipyramide à base triangulaire</td><td>120° et 90°</td></tr>
+<tr><td>6</td><td>Octaèdre</td><td>90°</td></tr>
+</table></div>
+
+<h3>10.3 Les géométries résultantes</h3>
+<p>Pour obtenir la géométrie de la molécule, on efface les doublets non liants $E$ de la figure de répulsion. On place ces doublets de manière à minimiser les répulsions.</p>
+<div class="table-wrap"><table>
+<tr><th>Type $AX_mE_n$</th><th>Figure de répulsion</th><th>Géométrie</th><th>Exemple</th></tr>
+<tr><td>$AX_2E_0$</td><td>linéaire</td><td>linéaire (180°)</td><td>$\ce{CO2}$</td></tr>
+<tr><td>$AX_3E_0$</td><td>triangulaire</td><td>triangulaire (120°)</td><td>$\ce{BF3}$, $\ce{NO3-}$</td></tr>
+<tr><td>$AX_2E_1$</td><td>triangulaire</td><td>coudée (~117°)</td><td>$\ce{SO2}$, $\ce{NO2-}$</td></tr>
+<tr><td>$AX_4E_0$</td><td>tétraédrique</td><td>tétraédrique (109,5°)</td><td>$\ce{CH4}$, $\ce{NH4+}$</td></tr>
+<tr><td>$AX_3E_1$</td><td>tétraédrique</td><td>pyramide trigonale (~107°)</td><td>$\ce{NH3}$</td></tr>
+<tr><td>$AX_2E_2$</td><td>tétraédrique</td><td>coudée (~105°)</td><td>$\ce{H2O}$</td></tr>
+<tr><td>$AX_5E_0$</td><td>bipyramide</td><td>bipyramide trigonale</td><td>$\ce{PCl5}$</td></tr>
+<tr><td>$AX_4E_1$</td><td>bipyramide</td><td>balançoire</td><td>$\ce{SF4}$</td></tr>
+<tr><td>$AX_3E_2$</td><td>bipyramide</td><td>en T</td><td>$\ce{ClF3}$</td></tr>
+<tr><td>$AX_2E_3$</td><td>bipyramide</td><td>linéaire</td><td>$\ce{XeF2}$</td></tr>
+<tr><td>$AX_6E_0$</td><td>octaédrique</td><td>octaédrique (90°)</td><td>$\ce{SF6}$</td></tr>
+<tr><td>$AX_5E_1$</td><td>octaédrique</td><td>pyramide à base carrée</td><td>$\ce{BrF5}$</td></tr>
+<tr><td>$AX_4E_2$</td><td>octaédrique</td><td>plan carré (90°)</td><td>$\ce{XeF4}$</td></tr>
+</table></div>
+
+<h3>10.4 Déformation de la géométrie</h3>
+<div class="box key">
+<div class="box-title">Répulsions des doublets non liants</div>
+Les doublets non liants sont plus proches du noyau central et occupent donc plus de place : ils <b>repoussent plus</b> que les doublets liants. Conséquence : les angles entre liaisons sont <b>plus petits</b> que la valeur idéale.
+</div>
+<div class="table-wrap"><table>
+<tr><th>Molécule</th><th>Idéal</th><th>Réel</th><th>Écart</th></tr>
+<tr><td>$\ce{CH4}$ ($AX_4E_0$)</td><td>109,5°</td><td>109,5°</td><td>aucun</td></tr>
+<tr><td>$\ce{NH3}$ ($AX_3E_1$)</td><td>109,5°</td><td>107°</td><td>−2,5°</td></tr>
+<tr><td>$\ce{H2O}$ ($AX_2E_2$)</td><td>109,5°</td><td>105°</td><td>−4,5°</td></tr>
+<tr><td>$\ce{NO3-}$ ($AX_3E_0$)</td><td>120°</td><td>120°</td><td>aucun</td></tr>
+<tr><td>$\ce{NO2-}$ ($AX_2E_1$)</td><td>120°</td><td>115°</td><td>−5°</td></tr>
+</table></div>
+<p>L'effet dépend du <b>nombre de doublets non liants</b> : plus il y en a, plus la déformation est grande.</p>
+<h4>Effet de la taille des substituants</h4>
+<p>Quand les substituants sont de tailles différentes, les angles sont aussi modifiés : un substituant plus « gros » (triple liaison > double > simple) repousse davantage.</p>
+
+<h3>10.5 Méthode complète</h3>
+<div class="box met">
+<div class="box-title">En 5 étapes</div>
+<ol>
+<li>Écrire la structure de Lewis.</li>
+<li>Identifier l'atome central (le moins électronégatif, hors H).</li>
+<li>Compter les <b>domaines électroniques</b> autour du centre : une liaison multiple compte pour 1 domaine, un doublet non liant pour 1 domaine, un électron célibataire pour 1 domaine.</li>
+<li>En déduire $m+n$, puis la figure de répulsion.</li>
+<li>Effacer les doublets non liants → géométrie. Prévoir les déformations.</li>
+</ol>
+</div>
+<div class="box ex">
+<div class="box-title">Exemple : $\ce{SO2}$ (S central)</div>
+Lewis : O=S=O avec un doublet non liant sur S. <br>
+Domaines : 2 liaisons doubles (2 domaines) + 1 doublet non liant = 3 domaines. Type $AX_2E_1$, figure de répulsion triangulaire, géométrie coudée, angle < 120° (mesuré 119°).
+</div>
+<div class="box warn">
+<div class="box-title">Piège</div>
+Une liaison multiple compte pour <b>un seul</b> domaine électronique. Ne pas compter les liaisons π comme des domaines supplémentaires.
+</div>
+`
+  },
+
+  /* ============================= CHAPITRE 11 =========================== */
+  {
+    id: 'atom_ch11',
+    th: 'atom_polarite',
+    exam: ['cc1', 'cc2', 'ct'],
+    title: 'Atomistique 11 — Polarité et moment dipolaire',
+    html: R`
+<p class="lead">Deux atomes d'électronégativité différente ne partagent pas équitablement leurs électrons. La liaison devient <b>polarisée</b>, et la molécule peut posséder un <b>moment dipolaire permanent</b>.</p>
+
+<h3>11.1 Électronégativité</h3>
+<div class="box def">
+<div class="box-title">Définition</div>
+L'électronégativité $\chi$ est la capacité d'un atome à attirer les électrons d'une liaison chimique. Le fluor est le plus électronégatif ($\chi = 4{,}0$ dans l'échelle de Pauling), suivi de l'oxygène (3,44), du chlore (3,16), de l'azote (3,04) et du carbone (2,55). L'hydrogène vaut 2,20.
+</div>
+<p>Évolution : augmente de gauche à droite et de bas en haut. Le rayon atomique évolue en sens inverse.</p>
+
+<h3>11.2 Liaison polarisée</h3>
+<p>Quand $\Delta\chi \neq 0$, les électrons sont déplacés vers l'atome le plus électronégatif. On note les charges partielles :</p>
+$$\ce{\delta+ \ - \ \delta-}$$
+Par exemple, dans HCl : $\ce{H^{\delta+}-Cl^{\delta-}}$. Si $\Delta\chi$ est très grand (> 1,7), la liaison devient <b>ionique</b>.</p>
+<div class="box key">
+<div class="box-title">Convention d'orientation</div>
+En chimie, on note généralement $\delta^+$ sur l'atome le moins électronégatif et $\delta^-$ sur le plus électronégatif. En physique, le vecteur moment dipolaire pointe du pôle négatif vers le pôle positif. <b>Toujours préciser la convention</b> utilisée.
+</div>
+
+<h3>11.3 Moment dipolaire d'une liaison</h3>
+<div class="box def">
+<div class="box-title">Définition</div>
+$$\boxed{\mu = \delta\,e\,d}$$
+où $\delta$ est la fraction de charge transférée (entre 0 et 1), $e = 1{,}602\times10^{-19}$ C, et $d$ la longueur de la liaison (en m). Unité : le coulomb-mètre (C·m) ou le debye (1 D = $3{,}33\times10^{-30}$ C·m).
+</div>
+<div class="box ex">
+<div class="box-title">Exemple : HF</div>
+$\mu_{\ce{HF}} = 1{,}82$ D $= 6{,}06\times10^{-30}$ C·m ; $d = 0{,}092$ nm $= 9{,}2\times10^{-11}$ m.
+$$\delta = \frac{\mu}{ed} = \frac{6{,}06\times10^{-30}}{1{,}602\times10^{-19}\times9{,}2\times10^{-11}} \approx 0{,}41$$
+La liaison HF a un caractère ionique de 41 %.
+</div>
+
+<h3>11.4 Moment dipolaire d'une molécule</h3>
+<p>Le moment dipolaire d'une molécule est la <b>somme vectorielle</b> des moments dipolaires de toutes ses liaisons :</p>
+$$\boxed{\vec\mu_\text{molécule} = \sum_i \vec\mu_i}$$
+<div class="box key">
+<div class="box-title">Cas important : molécules symétriques</div>
+Une molécule dont les moments dipolaires de liaison se compensent exactement (par symétrie) est <b>apolaire</b>, même si ses liaisons sont polarisées. Exemples : $\ce{CO2}$ (linéaire), $\ce{CCl4}$ (tétraédrique), $\ce{BF3}$ (triangulaire).
+</div>
+<div class="table-wrap"><table>
+<tr><th>Molécule</th><th>Géométrie</th><th>$\mu$ (D)</th><th>Polaire ?</th></tr>
+<tr><td>$\ce{CO2}$</td><td>linéaire</td><td>0</td><td>non</td></tr>
+<tr><td>$\ce{H2O}$</td><td>coudée (104,5°)</td><td>1,85</td><td>oui</td></tr>
+<tr><td>$\ce{NH3}$</td><td>pyramide trigonale</td><td>1,47</td><td>oui</td></tr>
+<tr><td>$\ce{CH4}$</td><td>tétraédrique</td><td>0</td><td>non</td></tr>
+<tr><td>$\ce{SO2}$</td><td>coudée (119°)</td><td>1,63</td><td>oui</td></tr>
+</table></div>
+
+<h3>11.5 Méthode : calculer $\mu$ à partir des liaisons</h3>
+<div class="box met">
+<div class="box-title">Pour une molécule coudée $\ce{AB2}$</div>
+Si les deux liaisons A-B ont un moment $\mu_\text{liaison}$ et forment un angle $\alpha$ :
+$$\mu_\text{molécule} = 2\,\mu_\text{liaison}\cos\left(\frac{\alpha}{2}\right)$$
+</div>
+<div class="box ex">
+<div class="box-title">Exemple : H₂O</div>
+$\mu_{\ce{OH}} \approx 1{,}5$ D, $\alpha = 104{,}5°$ :
+$$\mu_{\ce{H2O}} = 2\times1{,}5\times\cos(52{,}25°) \approx 1{,}83\text{ D}$$
+Très proche de la valeur mesurée (1,85 D).
+</div>
+
+<h3>11.6 Lien polarité ↔ solubilité</h3>
+<div class="box key">
+<div class="box-title">Règle empirique</div>
+« Qui se ressemble se dissout » : les molécules polaires se dissolvent bien dans les solvants polaires (eau), les apolaires dans les solvants apolaires (hexane, benzène). C'est pourquoi $\ce{NH3}$ ou $\ce{H2S}$ (polaires) sont solubles dans l'eau, mais $\ce{CO2}$ (apolaire) l'est peu.
+</div>
+
+<h3>11.7 Électronégativité et moments de liaison</h3>
+<p>Une liaison est d'autant plus polarisée que $\Delta\chi$ est grand. Cependant, une molécule peut être polaire avec une faible $\Delta\chi$ si la géométrie ne compense pas les moments. Inversement, une molécule avec de fortes $\Delta\chi$ mais une symétrie parfaite peut être apolaire.</p>
+`
+  },
+
+  /* ============================= CHAPITRE 12 =========================== */
+  {
+    id: 'atom_ch12',
+    th: 'atom_solides',
+    exam: ['cc2', 'ct'],
+    title: 'Atomistique 12 — Structures cristallines',
+    html: R`
+<p class="lead">Un cristal est un assemblage périodique d'atomes, d'ions ou de molécules dans les trois directions de l'espace. La description géométrique de cette répétition s'appelle la <b>maille</b>.</p>
+
+<h3>12.1 Les différents types de cristaux</h3>
+<div class="table-wrap"><table>
+<tr><th>Type</th><th>Cohésion</th><th>Exemples</th></tr>
+<tr><td><b>Métallique</b></td><td>mise en commun d'électrons (gaz d'électrons)</td><td>Fe, Cu, Al, Ni</td></tr>
+<tr><td><b>Ionique</b></td><td>forces électrostatiques (cations/anions)</td><td>NaCl, MgO</td></tr>
+<tr><td><b>Covalent</b></td><td>liaisons covalentes étendues</td><td>diamant C, Si, Ge</td></tr>
+<tr><td><b>Moléculaire</b></td><td>interactions faibles (Van der Waals, H-bond)</td><td>glace H₂O, sucre, CH₄ solide</td></tr>
+</table></div>
+
+<h3>12.2 Caractéristiques d'une maille</h3>
+<ul>
+<li><b>Paramètres de maille</b> : longueurs $a, b, c$ et angles $\alpha, \beta, \gamma$.</li>
+<li><b>Multiplicité</b> $N$ : nombre d'entités (atomes, formules) contenues dans la maille. On la calcule avec les règles : <b>coin = 1/8</b>, <b>arête = 1/4</b>, <b>face = 1/2</b>, <b>centre = 1</b>.</li>
+<li><b>Coordinence</b> : nombre de plus proches voisins d'un atome.</li>
+<li><b>Compacité</b> : fraction de volume occupée par les atomes. $C = \dfrac{N\cdot\frac{4}{3}\pi R^3}{V_\text{maille}}$.</li>
+<li><b>Masse volumique</b> : $\rho = \dfrac{N\,M}{N_A\,V}$.</li>
+</ul>
+
+<h3>12.3 Les trois structures cubiques métalliques</h3>
+<div class="table-wrap"><table>
+<tr><th>Type</th><th>Multiplicité</th><th>Coordinence</th><th>Compacité</th><th>Exemples</th></tr>
+<tr><td><b>Cubique simple (CS)</b></td><td>1</td><td>6</td><td>0,52</td><td>Po-α</td></tr>
+<tr><td><b>Cubique centré (CC)</b></td><td>2</td><td>8</td><td>0,68</td><td>Fe-α, W, Na</td></tr>
+<tr><td><b>Cubique face centrée (CFC)</b></td><td>4</td><td>12</td><td>0,74</td><td>Cu, Ag, Au, Ni</td></tr>
+</table></div>
+<h4>Relations atomes / paramètre de maille</h4>
+<ul>
+<li><b>CS</b> : les atomes sont en contact le long de l'arête, donc $a = 2R$.</li>
+<li><b>CC</b> : contact selon la grande diagonale du cube, donc $4R = a\sqrt3$, soit $a = 4R/\sqrt3$.</li>
+<li><b>CFC</b> : contact selon la diagonale de la face, donc $4R = a\sqrt2$, soit $a = 4R/\sqrt2$.</li>
+</ul>
+<div class="box ex">
+<div class="box-title">Exemple : Cuivre (CFC)</div>
+Si $a = 3{,}61$ Å, alors $R = a\sqrt2/4 \approx 1{,}28$ Å $= 0{,}128$ nm. La masse volumique est :
+$$\rho = \frac{4 \times 63{,}5}{6{,}022\times10^{23}\times(3{,}61\times10^{-10})^3} \approx 8{,}9\ \text{g·cm}^{-3}$$
+</div>
+
+<h3>12.4 Cristaux ioniques</h3>
+<h4>Type NaCl</h4>
+<ul>
+<li>Deux réseaux CFC décalés d'une demi-arête.</li>
+<li>Multiplicité : 4 NaCl par maille.</li>
+<li>Coordinence : 6-6 (chaque Na⁺ a 6 Cl⁻ voisins, et inversement).</li>
+<li>Paramètre de maille : $a = 2(R_+ + R_-)$.</li>
+</ul>
+<h4>Type CsCl</h4>
+<ul>
+<li>Un réseau cubique simple de Cs⁺, avec Cl⁻ au centre (ou l'inverse).</li>
+<li>Multiplicité : 1 CsCl par maille.</li>
+<li>Coordinence : 8-8.</li>
+<li>Paramètre de maille : $a = \dfrac{2(R_+ + R_-)}{\sqrt3}$.</li>
+</ul>
+<div class="box ex">
+<div class="box-title">Exemple : MgO (type NaCl)</div>
+$R_{\ce{Mg^{2+}}} = 0{,}086$ nm, $R_{\ce{O^{2-}}} = 0{,}126$ nm. Donc $a = 2(0{,}086+0{,}126) = 0{,}424$ nm.
+$$\rho = \frac{4 \times 40{,}3}{6{,}022\times10^{23}\times(4{,}24\times10^{-10})^3} \approx 3{,}52\ \text{g·cm}^{-3}$$
+</div>
+
+<h3>12.5 Méthode pour résoudre un exo de cristallographie</h3>
+<div class="box met">
+<div class="box-title">Récapitulatif</div>
+<ol>
+<li>Identifier la structure (CS, CC, CFC, NaCl, CsCl).</li>
+<li>Calculer la multiplicité $N$ (règles des coins/faces/arêtes/centre).</li>
+<li>Utiliser la relation atome/paramètre : $a = 2R$, $a = 4R/\sqrt3$ ou $a = 4R/\sqrt2$.</li>
+<li>Calculer la compacité $C$ ou la masse volumique $\rho$.</li>
+<li>Vérifier la cohérence des unités (convertir Å en cm pour $\rho$).</li>
+</ol>
+</div>
+<div class="box warn">
+<div class="box-title">Pièges classiques</div>
+<ul>
+<li>Oublier les fractions de multiplicité (coin = 1/8, face = 1/2).</li>
+<li>Confondre CC (centré) et CFC (faces centrées).</li>
+<li>Utiliser $a = 2R$ pour une structure CC.</li>
+<li>Oublier que CsCl a une multiplicité de <b>1</b> (pas 2).</li>
+</ul>
+</div>
+`
+  },
+
+  /* ============================= CHAPITRE 13 =========================== */
+  {
+    id: 'atom_ch13',
+    th: 'atom_methodes',
+    exam: ['cc1', 'cc2', 'ct'],
+    title: 'Atomistique 13 — Méthodes, pièges et check-list DS',
+    html: R`
+<p class="lead">Ce chapitre est un condensé de tout ce qui fait perdre des points en DS. À relire la veille de chaque épreuve.</p>
+
+<h3>13.1 Les 12 erreurs qui coûtent le plus de points</h3>
+<ol>
+<li><b>Confondre $A$ (nombre de masse) et $M$ (masse molaire)</b> : ce sont deux grandeurs différentes, même si leurs valeurs sont proches.</li>
+<li><b>Utiliser $\lambda = hc/E$ avec $E$ en eV</b> : convertir en J d'abord, ou utiliser $E(\text{eV}) = 1240/\lambda(\text{nm})$.</li>
+<li><b>Prendre $n_f > n_i$</b> pour une émission : pour une émission, $n_i > n_f$.</li>
+<li><b>Oublier le facteur $Z^2$</b> pour les hydrogénoïdes dans les formules d'énergie.</li>
+<li><b>Confondre $4s$ et $3d$</b> dans l'ordre de Klechkovsky : $4s$ est rempli <b>avant</b> $3d$.</li>
+<li><b>Retirer les mauvais électrons pour un cation</b> : on retire d'abord ceux de $ns$, pas ceux de $(n-1)d$.</li>
+<li><b>Oublier les exceptions Cr, Cu, Mo, Ag, Au</b>.</li>
+<li><b>Mauvais calcul de $Z^*$</b> : oublier l'électron lui-même (écrantage 0,35), ou confondre 0,85 et 1,00.</li>
+<li><b>Compter les liaisons multiples comme des domaines séparés en VSEPR</b> : une double liaison = 1 domaine.</li>
+<li><b>Oublier d'additionner vectoriellement</b> les moments dipolaires : une molécule symétrique peut être apolaire malgré des liaisons polaires.</li>
+<li><b>Confondre multiplicité et coordinence</b> : CC a multiplicité 2 et coordinence 8.</li>
+<li><b>Oublier de convertir Å en cm</b> pour le calcul de $\rho$.</li>
+</ol>
+
+<h3>13.2 Check-list de révision</h3>
+<div class="box met">
+<div class="box-title">Avant un DS</div>
+<ul>
+<li>Je sais passer de $A$ à $Z$ et $N$, et calculer une charge d'ion.</li>
+<li>Je connais la formule de la mole et la conversion u.m.a. ↔ g·mol⁻¹.</li>
+<li>Je sais utiliser $E = h\nu = hc/\lambda$ et $E(\text{eV}) = 1240/\lambda(\text{nm})$.</li>
+<li>Je connais les 4 séries (Lyman, Balmer, Paschen, Brackett) et leurs domaines.</li>
+<li>Je maîtrise $E_n = -13{,}6\,Z^2/n^2$ et $\Delta E = 13{,}6\,Z^2(1/n_f^2 - 1/n_i^2)$.</li>
+<li>Je sais écrire une configuration électronique, et je connais les exceptions.</li>
+<li>Je sais positionner un élément (période / groupe).</li>
+<li>Je sais calculer $Z^*$ par Slater et estimer rayon/énergie.</li>
+<li>Je sais construire une structure de Lewis et calculer les charges formelles.</li>
+<li>Je maîtrise la table VSEPR $AX_mE_n$ et les déformations.</li>
+<li>Je sais calculer un moment dipolaire ($\mu = \delta e d$, somme vectorielle).</li>
+<li>Je connais les structures CS, CC, CFC, NaCl, CsCl.</li>
+</ul>
+</div>
+
+<h3>13.3 Erreurs signalées dans les sources</h3>
+<div class="box warn">
+<div class="box-title">Corrections à retenir</div>
+<ul>
+<li><b>Rayon de Bohr</b> : $a_0 = 0{,}0529$ nm, pas 0,054 nm.</li>
+<li><b>Constante de Rydberg</b> : $R_H = 1{,}09737\times10^7$ m⁻¹ pour les longueurs d'onde, ou $cR_H = 3{,}29\times10^{15}$ s⁻¹ pour les fréquences.</li>
+<li><b>Énergie d'ionisation</b> : $E_\text{ion} = +13{,}6\,Z^2$ eV (énergie à fournir).</li>
+<li><b>Règle de Hund</b> : les électrons d'une sous-couche dégénérée occupent d'abord des orbitales séparées avec des spins parallèles, avant appariement.</li>
+<li><b>Mole</b> : définition SI actuelle = nombre d'Avogadro exact = 6,02214076×10²³ entités.</li>
+</ul>
+</div>
+
+<h3>13.4 Stratégie de révision</h3>
+<div class="box met">
+<div class="box-title">Répartition suggérée</div>
+<ol>
+<li><b>Chapitre 1-2</b> (structure, mole, isotopes) : relire + flashcards.</li>
+<li><b>Chapitre 3-4</b> (spectres, hydrogénoïdes) : refaire 2 exercices complets + flashcards.</li>
+<li><b>Chapitre 5-8</b> (quantique, configurations, tableau, Slater) : méthode + exercices d'entraînement.</li>
+<li><b>Chapitre 9-11</b> (Lewis, VSEPR, polarité) : beaucoup d'exemples + QCM.</li>
+<li><b>Chapitre 12</b> (cristallo) : formules + un exercice complet.</li>
+<li><b>Chapitre 13</b> (pièges) : relire la veille.</li>
+<li><b>Annales</b> : refaire 1 ou 2 sujets blancs chronométrés (30 min).</li>
+</ol>
+</div>
+`
+  }
+  ]);
+
+  /* ==================================================================
+     FICHES DE RÉVISION (12 fiches)
+     ================================================================== */
+  addUnique(P.fiches, [
+
+  { id: 'atom_fiche_01', title: 'Constantes et conversions utiles', th: 'atom_methodes', exam: ['cc1','cc2','ct'], html: R`
+<div class="table-wrap"><table>
+<tr><th>Constante</th><th>Symbole</th><th>Valeur</th></tr>
+<tr><td>Vitesse de la lumière</td><td>$c$</td><td>$2{,}998\times10^8$ m·s⁻¹</td></tr>
+<tr><td>Constante de Planck</td><td>$h$</td><td>$6{,}626\times10^{-34}$ J·s</td></tr>
+<tr><td>Charge élémentaire</td><td>$e$</td><td>$1{,}602\times10^{-19}$ C</td></tr>
+<tr><td>Constante d'Avogadro</td><td>$N_A$</td><td>$6{,}022\times10^{23}$ mol⁻¹</td></tr>
+<tr><td>Masse atomique (u)</td><td>$m_u$</td><td>$1{,}660\,540\times10^{-27}$ kg</td></tr>
+<tr><td>Masse de l'électron</td><td>$m_e$</td><td>$9{,}109\times10^{-31}$ kg</td></tr>
+<tr><td>Masse du proton</td><td>$m_p$</td><td>$1{,}673\times10^{-27}$ kg</td></tr>
+<tr><td>Masse du neutron</td><td>$m_n$</td><td>$1{,}675\times10^{-27}$ kg</td></tr>
+<tr><td>Rayon de Bohr</td><td>$a_0$</td><td>$0{,}0529$ nm</td></tr>
+<tr><td>Rydberg (nombre d'onde)</td><td>$R_H$</td><td>$1{,}09737\times10^7$ m⁻¹</td></tr>
+<tr><td>Rydberg (fréquence)</td><td>$cR_H$</td><td>$3{,}29\times10^{15}$ s⁻¹</td></tr>
+<tr><td>Rydberg (énergie)</td><td>$hcR_H$</td><td>$13{,}6$ eV</td></tr>
+</table></div>
+<div class="box key">
+<div class="box-title">Conversions utiles</div>
+<ul>
+<li>$1\ \text{eV} = 1{,}602\times10^{-19}$ J</li>
+<li>$1\ \text{u} = 1/N_A\ \text{g} = 1{,}661\times10^{-24}$ g</li>
+<li>$1\ \text{D} = 3{,}33\times10^{-30}$ C·m</li>
+<li>$1\ \text{nm} = 10^{-9}$ m ; $1\ \text{Å} = 10^{-10}$ m</li>
+<li>$1\ \text{Wh} = 3600$ J</li>
+</ul>
+</div>
+<div class="box warn">
+<div class="box-title">Formule « du fainéant »</div>
+$$E(\text{eV}) = \frac{1240}{\lambda(\text{nm})}$$
+</div>
+` },
+
+  { id: 'atom_fiche_02', title: 'Mole et isotopes', th: 'atom_mole', exam: ['cc1','cc2','ct'], html: R`
+<h3>Relations essentielles</h3>
+<ul>
+<li>Nombre de moles : $n = m/M$ (g / g·mol⁻¹).</li>
+<li>Nombre d'entités : $N = n\times N_A$.</li>
+<li>Masse d'une entité : $m = M/N_A$.</li>
+<li>Notation : $\ce{^A_Z X^{m\pm}}$ avec $A = Z + N$, $m = Z - N_e$.</li>
+</ul>
+<h3>Masse naturelle</h3>
+$$M_\text{nat} = \sum_i x_i\,m_i$$
+avec $x_i$ = abondance (fractionnaire) et $m_i$ = masse de l'isotope $i$.</p>
+<div class="box ex">
+<div class="box-title">Méthode : trouver une abondance inconnue</div>
+Deux isotopes, $x$ et $1-x$ : $x\,m_1 + (1-x)m_2 = M_\text{nat}$ ; résoudre pour $x$.
+</div>
+` },
+
+  { id: 'atom_fiche_03', title: 'Spectres et modèle de Bohr', th: 'atom_spectres', exam: ['cc1','cc2','ct'], html: R`
+<h3>Les trois types de spectres</h3>
+<ul>
+<li><b>Continu</b> (corps chaud) ; <b>de bandes</b> (molécules) ; <b>de raies</b> (atomes).</li>
+</ul>
+<h3>Formules</h3>
+<ul>
+<li>$E = h\nu = hc/\lambda$, avec $E(\text{eV}) = 1240/\lambda(\text{nm})$.</li>
+<li>Énergie des niveaux de H : $E_n = -13{,}6/n^2$ eV.</li>
+<li>Rydberg : $1/\lambda = R_H(1/n_f^2 - 1/n_i^2)$, $R_H = 1{,}09737\times10^7$ m⁻¹.</li>
+<li>Énergie d'ionisation de H : 13,6 eV.</li>
+</ul>
+<h3>Les séries</h3>
+<div class="table-wrap"><table>
+<tr><th>Série</th><th>$n_f$</th><th>Domaine</th></tr>
+<tr><td>Lyman</td><td>1</td><td>UV</td></tr>
+<tr><td>Balmer</td><td>2</td><td>visible</td></tr>
+<tr><td>Paschen</td><td>3</td><td>IR</td></tr>
+<tr><td>Brackett</td><td>4</td><td>IR</td></tr>
+<tr><td>Pfund</td><td>5</td><td>IR</td></tr>
+</table></div>
+` },
+
+  { id: 'atom_fiche_04', title: 'Hydrogénoïdes', th: 'atom_hydro', exam: ['cc1','cc2','ct'], html: R`
+<h3>Définition</h3>
+<p>Ion ou atome à <b>un seul électron</b>, noyau de charge $+Ze$. Exemples : H, He⁺, Li²⁺, Be³⁺, B⁴⁺, N⁶⁺, K¹⁸⁺.</p>
+<h3>Formules généralisées</h3>
+<ul>
+<li>Énergie : $E_n = -13{,}6\,Z^2/n^2$ eV.</li>
+<li>Rayon : $r_n = a_0\,n^2/Z$, avec $a_0 = 0{,}0529$ nm.</li>
+<li>Énergie d'ionisation : $E_\text{ion} = +13{,}6\,Z^2$ eV.</li>
+<li>Transition : $\Delta E = 13{,}6\,Z^2(1/n_f^2 - 1/n_i^2)$ eV.</li>
+<li>Longueur d'onde : $1/\lambda = Z^2 R_H(1/n_f^2 - 1/n_i^2)$.</li>
+</ul>
+<div class="box key">
+<div class="box-title">À retenir</div>
+Le facteur $Z^2$ multiplie les énergies, divise les longueurs d'onde. Pour une même transition, He⁺ émet à $\lambda_{\ce{H}}/4$, Li²⁺ à $\lambda_{\ce{H}}/9$.
+</div>
+` },
+
+  { id: 'atom_fiche_05', title: 'Nombres quantiques et configurations', th: 'atom_config', exam: ['cc1','cc2','ct'], html: R`
+<h3>Les quatre nombres quantiques</h3>
+<ul>
+<li>$n = 1, 2, 3, \ldots$ (couche).</li>
+<li>$l = 0, 1, \ldots, n-1$ (s, p, d, f).</li>
+<li>$m_l = -l, \ldots, +l$ (orientation, $2l+1$ valeurs).</li>
+<li>$m_s = \pm1/2$ (spin).</li>
+</ul>
+<h3>Capacités</h3>
+<ul>
+<li>Une orbitale (un triplet $n, l, m_l$) : 2 électrons max.</li>
+<li>Sous-couche $l$ : $4l+2$ électrons.</li>
+<li>Couche $n$ : $2n^2$ électrons.</li>
+</ul>
+<h3>Les trois règles</h3>
+<ol>
+<li><b>Pauli</b> : 4 nombres quantiques distincts.</li>
+<li><b>Klechkovsky</b> : $n+l$ croissant, puis $n$ croissant. Ordre : $1s\,2s\,2p\,3s\,3p\,4s\,3d\,4p\,5s\ldots$</li>
+<li><b>Hund</b> : spins parallèles avant appariement dans une sous-couche dégénérée.</li>
+</ol>
+<h3>Exceptions à connaître</h3>
+<p>Cr : $4s^1\,3d^5$ ; Cu : $4s^1\,3d^{10}$ ; Mo : $5s^1\,4d^5$ ; Ag : $5s^1\,4d^{10}$ ; Au : $6s^1\,5d^{10}$.</p>
+` },
+
+  { id: 'atom_fiche_06', title: 'Tableau périodique', th: 'atom_tableau', exam: ['cc1','cc2','ct'], html: R`
+<h3>Structure</h3>
+<ul>
+<li><b>Période</b> = plus grand $n$ occupé.</li>
+<li><b>Groupe</b> = configuration de valence.</li>
+<li><b>Bloc</b> = type de sous-couche remplie (s, p, d, f).</li>
+</ul>
+<h3>Blocs</h3>
+<div class="table-wrap"><table>
+<tr><th>Bloc</th><th>Colonnes</th><th>Config. valence</th></tr>
+<tr><td>s</td><td>1, 2 (+ He)</td><td>$ns^{1-2}$</td></tr>
+<tr><td>p</td><td>13–18</td><td>$ns^2\,np^{1-6}$</td></tr>
+<tr><td>d</td><td>3–12</td><td>$(n-1)d^{1-10}\,ns^{1-2}$</td></tr>
+<tr><td>f</td><td>lanthanides/actinides</td><td>$(n-2)f^{1-14}$</td></tr>
+</table></div>
+<h3>Tendances</h3>
+<ul>
+<li>Rayon : diminue de gauche à droite, augmente de haut en bas.</li>
+<li>Énergie d'ionisation : augmente de gauche à droite, diminue de haut en bas.</li>
+<li>Électronégativité : même sens que $I_1$.</li>
+</ul>
+` },
+
+  { id: 'atom_fiche_07', title: 'Slater et propriétés périodiques', th: 'atom_slater', exam: ['cc1','cc2','ct'], html: R`
+<h3>Charge effective</h3>
+$$Z^* = Z - \sigma$$
+<h3>Coefficients d'écran</h3>
+<div class="table-wrap"><table>
+<tr><th>Électron étudié</th><th>$n-2$</th><th>$n-1$</th><th>Autres groupes $n$</th><th>Même groupe</th></tr>
+<tr><td>$1s$</td><td colspan="3">—</td><td>0,31</td></tr>
+<tr><td>$ns/np$</td><td>1,00</td><td>0,85</td><td>1,00</td><td>0,35</td></tr>
+<tr><td>$nd/nf$</td><td colspan="2">1,00</td><td>1,00</td><td>0,35</td></tr>
+</table></div>
+<h3>Applications</h3>
+<ul>
+<li>Rayon : $R \approx a_0\,n^2/Z^*$.</li>
+<li>Énergie : $E_n = -13{,}6\,Z^{*2}/n^2$ eV.</li>
+<li>Ionisation : $E_\text{ion} \approx 13{,}6\,Z^{*2}/n^2$.</li>
+<li>Électronégativité : augmente avec $Z^*$.</li>
+</ul>
+<div class="box ex">
+<div class="box-title">Exemple : Mg (Z=12), électron 3s</div>
+$1s^2$ : 2×1,00 = 2,00 ; $2s^2 2p^6$ : 8×0,85 = 6,80 ; $3s^1$ : 1×0,35 = 0,35.<br>
+$\sigma = 9{,}15$ ; $Z^* = 2{,}85$.
+</div>
+` },
+
+  { id: 'atom_fiche_08', title: 'Modèle de Lewis', th: 'atom_lewis', exam: ['cc1','cc2','ct'], html: R`
+<h3>Règles</h3>
+<ul>
+<li>H : duet (2 e⁻).</li>
+<li>C, N, O, F (2e période) : octet (8 e⁻).</li>
+<li>Éléments de 3e période et au-delà : peuvent dépasser 8 (hypervalence).</li>
+</ul>
+<h3>Méthode en 5 étapes</h3>
+<ol>
+<li>Compter les électrons de valence totaux (somme + charge).</li>
+<li>Placer l'atome le moins électronégatif au centre (H jamais central).</li>
+<li>Former les liaisons simples (2 e⁻ par liaison).</li>
+<li>Compléter les octets/duets, puis mettre les doublets restants sur le centre.</li>
+<li>Calculer les charges formelles : $q = N_{e,\text{isolé}} - N_{e,\text{molécule}}$, avec les électrons des liaisons partagés par moitié.</li>
+</ol>
+<h3>Mésomérie</h3>
+<p>Plusieurs structures possibles → hybride de résonance. On privilégie les formes qui minimisent les charges formelles et placent les charges négatives sur les atomes les plus électronégatifs.</p>
+<h3>Acide/base de Lewis</h3>
+<ul>
+<li><b>Base</b> : donneur de doublet non liant.</li>
+<li><b>Acide</b> : accepteur (case vide).</li>
+</ul>
+` },
+
+  { id: 'atom_fiche_09', title: 'VSEPR (Gillespie)', th: 'atom_vsepr', exam: ['cc1','cc2','ct'], html: R`
+<h3>Type structural $AX_mE_n$</h3>
+<ul>
+<li>$m$ = nombre d'atomes liés.</li>
+<li>$n$ = nombre de doublets non liants.</li>
+<li>$m+n$ = nombre de domaines électroniques.</li>
+</ul>
+<h3>Figures de répulsion</h3>
+<div class="table-wrap"><table>
+<tr><th>$m+n$</th><th>Figure</th><th>Angles</th></tr>
+<tr><td>2</td><td>linéaire</td><td>180°</td></tr>
+<tr><td>3</td><td>triangulaire</td><td>120°</td></tr>
+<tr><td>4</td><td>tétraédrique</td><td>109,5°</td></tr>
+<tr><td>5</td><td>bipyramide</td><td>120°, 90°</td></tr>
+<tr><td>6</td><td>octaédrique</td><td>90°</td></tr>
+</table></div>
+<h3>Géométries résultantes (extrait)</h3>
+<ul>
+<li>$AX_2E_0$ : linéaire (CO₂).</li>
+<li>$AX_3E_0$ : triangulaire (NO₃⁻, BF₃).</li>
+<li>$AX_2E_1$ : coudée (SO₂).</li>
+<li>$AX_4E_0$ : tétraédrique (CH₄).</li>
+<li>$AX_3E_1$ : pyramide (NH₃).</li>
+<li>$AX_2E_2$ : coudée (H₂O).</li>
+</ul>
+<h3>Déformations</h3>
+<p>Doublet non liant > liaison multiple > liaison simple. Les angles diminuent avec le nombre de doublets non liants : CH₄ (109,5°) → NH₃ (107°) → H₂O (105°).</p>
+` },
+
+  { id: 'atom_fiche_10', title: 'Polarité et moment dipolaire', th: 'atom_polarite', exam: ['cc1','cc2','ct'], html: R`
+<h3>Électronégativité</h3>
+<p>Échelle de Pauling : F (4,0) > O (3,44) > Cl (3,16) > N (3,04) > C (2,55) > H (2,20).</p>
+<h3>Moment dipolaire d'une liaison</h3>
+$$\mu = \delta\,e\,d\quad(\text{C·m})$$
+<ul>
+<li>$\delta$ : fraction de charge (0 à 1).</li>
+<li>$e = 1{,}602\times10^{-19}$ C.</li>
+<li>$d$ : longueur de la liaison en m.</li>
+<li>1 D = $3{,}33\times10^{-30}$ C·m.</li>
+</ul>
+<h3>Moment dipolaire d'une molécule</h3>
+$$\vec\mu_\text{mol} = \sum_i \vec\mu_i$$
+Somme <b>vectorielle</b>. Une molécule symétrique peut être apolaire.
+<div class="table-wrap"><table>
+<tr><th>Molécule</th><th>$\mu$ (D)</th><th>Polaire ?</th></tr>
+<tr><td>CO₂</td><td>0</td><td>non (linéaire)</td></tr>
+<tr><td>H₂O</td><td>1,85</td><td>oui (coudée)</td></tr>
+<tr><td>NH₃</td><td>1,47</td><td>oui (pyramide)</td></tr>
+<tr><td>CH₄</td><td>0</td><td>non (tétraédrique)</td></tr>
+</table></div>
+<h3>Molécule coudée</h3>
+$$\mu_\text{mol} = 2\mu_\text{liaison}\cos(\alpha/2)$$
+` },
+
+  { id: 'atom_fiche_11', title: 'Structures cristallines', th: 'atom_solides', exam: ['cc2','ct'], html: R`
+<h3>Multiplicité (règles)</h3>
+<ul>
+<li>Coin = 1/8 ; arête = 1/4 ; face = 1/2 ; centre = 1.</li>
+</ul>
+<h3>Trois structures cubiques</h3>
+<div class="table-wrap"><table>
+<tr><th>Structure</th><th>$N$</th><th>Coordinence</th><th>Compacité</th><th>Relation $a/R$</th></tr>
+<tr><td>CS</td><td>1</td><td>6</td><td>0,52</td><td>$a = 2R$</td></tr>
+<tr><td>CC</td><td>2</td><td>8</td><td>0,68</td><td>$a = 4R/\sqrt3$</td></tr>
+<tr><td>CFC</td><td>4</td><td>12</td><td>0,74</td><td>$a = 4R/\sqrt2$</td></tr>
+</table></div>
+<h3>Cristaux ioniques</h3>
+<ul>
+<li><b>NaCl</b> : 4 NaCl/maille, coordinence 6-6, $a = 2(R_+ + R_-)$.</li>
+<li><b>CsCl</b> : 1 CsCl/maille, coordinence 8-8, $a = 2(R_+ + R_-)/\sqrt3$.</li>
+</ul>
+<h3>Masse volumique</h3>
+$$\rho = \frac{N\,M}{N_A\,V}$$
+Attention aux unités : cm pour $\rho$ en g·cm⁻³.
+` },
+
+  { id: 'atom_fiche_12', title: 'Check-list DS', th: 'atom_methodes', exam: ['cc1','cc2','ct'], html: R`
+<h3>Avant de commencer</h3>
+<ul>
+<li>Relire l'énoncé en entier.</li>
+<li>Repérer les données utiles.</li>
+<li>Vérifier les unités (eV, nm, Å, etc.).</li>
+</ul>
+<h3>Erreurs fréquentes</h3>
+<ul>
+<li>Confondre $A$ et $M$.</li>
+<li>Prendre $n_f > n_i$ pour une émission.</li>
+<li>Oublier le facteur $Z^2$ (hydrogénoïdes).</li>
+<li>Inverser $4s$ et $3d$.</li>
+<li>Retirer les mauvais électrons pour un cation.</li>
+<li>Oublier les exceptions Cr, Cu, Mo, Ag, Au.</li>
+<li>Compter les liaisons multiples comme plusieurs domaines VSEPR.</li>
+<li>Additionner les moments dipolaires comme des scalaires.</li>
+<li>Oublier la fraction de multiplicité (coin = 1/8).</li>
+</ul>
+<h3>Formules à connaître par cœur</h3>
+<ul>
+<li>$n = m/M$.</li>
+<li>$E = hc/\lambda = 1240/\lambda(\text{nm})$ en eV.</li>
+<li>$E_n = -13{,}6\,Z^2/n^2$ eV.</li>
+<li>$1/\lambda = Z^2 R_H(1/n_f^2 - 1/n_i^2)$.</li>
+<li>$Z^* = Z - \sigma$.</li>
+<li>$R \approx a_0\,n^2/Z^*$.</li>
+<li>$\mu = \delta e d$.</li>
+<li>$\rho = NM/(N_A V)$.</li>
+</ul>
+` }
+
+  ]);
+
+  /* ==================================================================
+     FLASHCARDS (48)
+     ================================================================== */
+  const CARDS = [
+    // ---- atom_hist (4)
+    ['atom_hist', "Quels sont les deux courants philosophiques grecs opposés sur la nature de la matière ?", "Démocrite (matière discontinue, atomes insécables) contre Platon et Aristote (matière continue, quatre éléments : terre, eau, air, feu)."],
+    ['atom_hist', "Quel savant a établi la loi de conservation de la matière ?", "Antoine Lavoisier (1743–1794) : « Rien ne se perd, rien ne se crée, tout se transforme. »"],
+    ['atom_hist', "Quelle est la chronologie des modèles atomiques de 1897 à 1932 ?", "Thomson (1897, électron) → Rutherford (1910, noyau) → Bohr (1913, niveaux quantifiés) → Chadwick (1932, neutron)."],
+    ['atom_hist', "Quelles techniques modernes permettent de visualiser des atomes ?", "STM (effet tunnel), AFM (force atomique), MET (microscope électronique en transmission)."],
+
+    // ---- atom_mole (5)
+    ['atom_mole', "Valeur du nombre d'Avogadro ?", "$N_A = 6{,}022\\times10^{23}\\ \\text{mol}^{-1}$."],
+    ['atom_mole', "Lien entre masse atomique (u) et masse molaire (g·mol⁻¹) ?", "Numériquement égales : $^{16}\\ce{O}$ a une masse atomique de 16 u et une masse molaire de 16 g·mol⁻¹."],
+    ['atom_mole', "Comment calculer la masse atomique naturelle d'un élément ?", "$M_{\\text{nat}} = \\sum_i x_i\\,m_i$, avec $x_i$ abondances (fractionnaires) et $m_i$ masses des isotopes."],
+    ['atom_mole', "Que signifie la notation $\\ce{^{56}_{26}Fe^{2+}}$ ?", "26 protons, 56 − 26 = 30 neutrons, 26 − 2 = 24 électrons, charge +2."],
+    ['atom_mole', "Conversion entre u.m.a. et gramme ?", "$1\\ \\text{u} = 1/N_A\\ \\text{g} \\approx 1{,}661\\times10^{-24}\\ \\text{g}$."],
+
+    // ---- atom_spectres (5)
+    ['atom_spectres', "Quelle est la différence entre spectre continu, de bandes, de raies ?", "Continu : corps chaud ; de bandes : molécules ; de raies : atomes (transitions électroniques discrètes)."],
+    ['atom_spectres', "Formule « du fainéant » ?", "$E(\\text{eV}) = 1240/\\lambda(\\text{nm})$."],
+    ['atom_spectres', "Énergie des niveaux de l'hydrogène ?", "$E_n = -13{,}6/n^2\\ \\text{eV}$, avec $E_1 = -13{,}6$ eV."],
+    ['atom_spectres', "Formule de Rydberg pour les longueurs d'onde ?", "$1/\\lambda = R_H(1/n_f^2 - 1/n_i^2)$ avec $R_H = 1{,}09737\\times10^7\\ \\text{m}^{-1}$, et $n_i > n_f$."],
+    ['atom_spectres', "Les quatre séries principales de H et leurs domaines ?", "Lyman ($n_f=1$, UV), Balmer ($n_f=2$, visible), Paschen ($n_f=3$, IR), Brackett ($n_f=4$, IR)."],
+
+    // ---- atom_hydro (5)
+    ['atom_hydro', "Qu'est-ce qu'un hydrogénoïde ?", "Atome ou ion à un seul électron, noyau de charge $+Ze$. Exemples : H, He⁺, Li²⁺, B⁴⁺."],
+    ['atom_hydro', "Formule de l'énergie d'un hydrogénoïde ?", "$E_n = -13{,}6\\,Z^2/n^2\\ \\text{eV}$."],
+    ['atom_hydro', "Énergie d'ionisation d'un hydrogénoïde ?", "$E_{\\text{ion}} = +13{,}6\\,Z^2\\ \\text{eV}$ (énergie à fournir)."],
+    ['atom_hydro', "Rayon des orbites de Bohr ?", "$r_n = a_0\\,n^2/Z$, avec $a_0 = 0{,}0529$ nm."],
+    ['atom_hydro', "Pour une même transition, comment varie $\\lambda$ avec Z ?", "Elle est divisée par $Z^2$ : He⁺ émet à $\\lambda_{\\ce{H}}/4$, Li²⁺ à $\\lambda_{\\ce{H}}/9$."],
+
+    // ---- atom_quant (5)
+    ['atom_quant', "Valeurs autorisées pour les quatre nombres quantiques ?", "$n \\geq 1$ ; $l = 0$ à $n-1$ ; $m_l = -l$ à $+l$ (entier) ; $m_s = \\pm 1/2$."],
+    ['atom_quant', "Combien d'électrons dans une sous-couche $l$ ?", "$4l + 2$ (s : 2, p : 6, d : 10, f : 14)."],
+    ['atom_quant', "Combien d'électrons dans une couche $n$ ?", "$2n^2$."],
+    ['atom_quant', "Correspondance entre $l$ et les lettres s, p, d, f ?", "$l = 0$ → s ; $l = 1$ → p ; $l = 2$ → d ; $l = 3$ → f."],
+    ['atom_quant', "Combien d'orbitales dans une couche $n$ ?", "$n^2$ orbitales (1 pour $n=1$, 4 pour $n=2$, 9 pour $n=3$…)."],
+
+    // ---- atom_config (6)
+    ['atom_config', "Énoncé du principe d'exclusion de Pauli ?", "Deux électrons d'un même atome ne peuvent pas avoir les quatre mêmes nombres quantiques (donc 2 électrons max par orbitale, spins opposés)."],
+    ['atom_config', "Règle de Klechkovsky ?", "Remplissage par $n+l$ croissant ; à $n+l$ égal, $n$ croissant l'emporte. Ordre : 1s 2s 2p 3s 3p 4s 3d 4p 5s…"],
+    ['atom_config', "Règle de Hund ?", "Dans une sous-couche dégénérée, on place d'abord un électron par orbitale avec des spins parallèles, puis on apparie."],
+    ['atom_config', "Configuration électronique du chrome et du cuivre ?", "Cr ($Z=24$) : $4s^1\\,3d^5$. Cu ($Z=29$) : $4s^1\\,3d^{10}$. Stabilité des sous-couches à moitié remplies et pleines."],
+    ['atom_config', "Configuration de Fe²⁺ ?", "$1s^2\\,2s^2\\,2p^6\\,3s^2\\,3p^6\\,3d^6$. On retire d'abord les électrons $4s$, pas ceux de $3d$."],
+    ['atom_config', "Comment identifier un atome à partir d'une configuration impossible ?", "Vérifier les règles : Pauli (cases pleines), Klechkovsky (ordre d'énergie), $l \\leq n-1$."],
+
+    // ---- atom_tableau (4)
+    ['atom_tableau', "Comment déduire la période et la colonne d'un élément ?", "Période = plus grand $n$ occupé. Colonne : à partir des électrons de valence et du bloc (s, p, d)."],
+    ['atom_tableau', "Quatre blocs du tableau périodique ?", "Bloc s (col. 1, 2), bloc p (col. 13–18), bloc d (col. 3–12), bloc f (lanthanides/actinides)."],
+    ['atom_tableau', "Évolution du rayon atomique dans le tableau périodique ?", "Diminue de gauche à droite (Z* augmente) et augmente de haut en bas (n augmente)."],
+    ['atom_tableau', "Pourquoi un cation est-il plus petit que l'atome neutre ?", "Il a perdu des électrons → moins de répulsion inter-électronique → le nuage se contracte."],
+
+    // ---- atom_slater (4)
+    ['atom_slater', "Définition de $Z^*$ (Slater) ?", "$Z^* = Z - \\sigma$, où $\\sigma$ est la constante d'écran (contribution des autres électrons)."],
+    ['atom_slater', "Coefficients de Slater pour un électron $ns$ ou $np$ ?", "Couche $n-1$ : 0,85 ; couches internes ($n-2$ et plus) : 1,00 ; même couche : 0,35 (sauf 1s : 0,31)."],
+    ['atom_slater', "Formule du rayon atomique de Slater ?", "$R \\approx a_0\\,n^2/Z^*$, avec $a_0 = 0{,}0529$ nm et $n$ le nombre quantique de valence."],
+    ['atom_slater', "Comment évolue $Z^*$ de Mg à Cl ?", "Il augmente ($Z$ augmente, $\\sigma$ varie peu), donc le rayon diminue."],
+
+    // ---- atom_lewis (5)
+    ['atom_lewis', "Règles du duet et de l'octet ?", "H : entouré de 2 e⁻. C, N, O, F : 8 e⁻. Au-delà de la 2e période : hypervalence possible (> 8 e⁻)."],
+    ['atom_lewis', "Méthode pour construire une structure de Lewis ?", "1. Compter les e⁻ de valence totaux. 2. Atome le moins électronégatif au centre. 3. Liaisons simples. 4. Compléter les octets. 5. Charges formelles."],
+    ['atom_lewis', "Formule de la charge formelle ?", "$q = N_{e,\\text{isolé}} - N_{e,\\text{molécule}}$ ; chaque liaison partage ses e⁻ par moitié."],
+    ['atom_lewis', "Qu'est-ce qu'une forme mésomère ?", "Structure de Lewis alternative, obtenue par déplacement d'électrons (pas d'atomes). La molécule réelle est un hybride de toutes ces formes."],
+    ['atom_lewis', "Hypervalence et hypovalence ?", "Hypervalence : > 8 e⁻ autour du centre (S, P, Cl). Hypovalence : < 8 e⁻ (B, Be), l'espèce est un acide de Lewis."],
+
+    // ---- atom_vsepr (5)
+    ['atom_vsepr', "Principe de la théorie VSEPR ?", "Les paires d'électrons (liantes + non liantes) se repoussent et s'organisent dans l'espace pour minimiser les répulsions."],
+    ['atom_vsepr', "Notation $AX_mE_n$ ?", "$A$ = atome central, $X$ = atome lié, $E$ = doublet non liant. $m+n$ = nombre de domaines électroniques."],
+    ['atom_vsepr', "Géométries pour $m+n = 3$ et $m+n = 4$ ?", "$m+n=3$ : triangulaire (120°). $m+n=4$ : tétraédrique (109,5°)."],
+    ['atom_vsepr', "Quelle est la géométrie de H₂O en VSEPR ?", "$AX_2E_2$ → coudée, angle ~105° (inférieur à 109,5° à cause de deux doublets non liants)."],
+    ['atom_vsepr', "Effet des doublets non liants sur les angles ?", "Ils repoussent plus que les doublets liants → diminution de l'angle : CH₄ (109,5°) > NH₃ (107°) > H₂O (105°)."],
+
+    // ---- atom_polarite (4)
+    ['atom_polarite', "Définition du moment dipolaire d'une liaison ?", "$\\mu = \\delta\\,e\\,d$ (C·m ou D ; 1 D = $3{,}33\\times10^{-30}$ C·m). $\\delta$ = fraction de charge."],
+    ['atom_polarite', "Comment calcule-t-on le moment d'une molécule ?", "Par somme <b>vectorielle</b> : $\\vec\\mu_{\\text{mol}} = \\sum \\vec\\mu_i$. Une molécule symétrique peut être apolaire."],
+    ['atom_polarite', "Pourquoi CO₂ est-il apolaire alors que ses liaisons sont polarisées ?", "La molécule est linéaire (symétrie) : les deux moments de liaison s'annulent vectoriellement."],
+    ['atom_polarite', "Formule du moment d'une molécule coudée $\\ce{AB2}$ ?", "$\\mu = 2\\,\\mu_{\\text{liaison}}\\,\\cos(\\alpha/2)$, avec $\\alpha$ l'angle entre les deux liaisons."],
+
+    // ---- atom_solides (4)
+    ['atom_solides', "Multiplicités des structures CS, CC, CFC ?", "CS : 1 ; CC : 2 ; CFC : 4 (règles : coin = 1/8, face = 1/2, centre = 1)."],
+    ['atom_solides', "Relations entre $a$ et $R$ pour CS, CC, CFC ?", "CS : $a = 2R$. CC : $a = 4R/\\sqrt3$. CFC : $a = 4R/\\sqrt2$."],
+    ['atom_solides', "Compacités des trois structures métalliques ?", "CS : 0,52. CC : 0,68. CFC : 0,74 (structure la plus compacte)."],
+    ['atom_solides', "Coordinences dans NaCl et CsCl ?", "NaCl : 6-6. CsCl : 8-8."]
+
+  ];
+  addUnique(P.cards, CARDS.map((c, i) => ({
+    id: 'atom_card_' + String(i + 1).padStart(3, '0'),
+    th: c[0],
+    q: c[1],
+    a: c[2]
+  })));
+
+  console.log('[Atomo P2] Chargé :',
+    P.chapters.filter(c => String(c.id || '').startsWith('atom_')).length, 'chapitres,',
+    P.fiches.filter(f => String(f.id || '').startsWith('atom_')).length, 'fiches,',
+    P.cards.filter(c => String(c.id || '').startsWith('atom_')).length, 'flashcards.'
+  );
+})();
+</script>
+<!-- ═══════════════════════════════════════════════════════════════════════
+     ⚛️ FIN DE LA PARTIE 2/3 — NE PAS FERMER LE MODULE ICI
+     La partie 3/3 (QCM + exercices + annales + sujets blancs + instructions
+     finales) viendra dans un autre bloc <script> placé APRÈS celui-ci.
+     ═══════════════════════════════════════════════════════════════════════ -->
+<!-- ═══════════════════════════════════════════════════════════════════
+     ⚛️ ATOMISTIQUE — DONNÉES — PARTIE 3/3 (FINALE)
+
+     À coller JUSTE APRÈS le bloc de la partie 2/3.
+
+     Contenu :
+       • QCM (30 questions)
+       • Exercices d'entraînement originaux (10)
+       • Exercices d'annales (11)
+     ═══════════════════════════════════════════════════════════════════ -->
+<script>
+(function () {
+  'use strict';
+  const P = window.PHY;
+  if (!P) { console.error('[Atomo P3] window.PHY introuvable.'); return; }
+  if (P.__atomo_part3_loaded) return;
+  P.__atomo_part3_loaded = true;
+
+  ['chapters','fiches','cards','qcm','exos'].forEach(k => { if (!Array.isArray(P[k])) P[k] = []; });
+  const R = String.raw;
+  const addUnique = (target, items) => {
+    const ids = new Set(target.map(o => o && o.id).filter(Boolean));
+    items.forEach(o => {
+      if (!o || !o.id) return;
+      if (ids.has(o.id)) { console.warn('[Atomo P3] ID double ignoré :', o.id); return; }
+      ids.add(o.id);
+      target.push(o);
+    });
+  };
+
+  /* ==================================================================
+     QCM — 30 questions
+     ================================================================== */
+  const QCM = [
+    // --- atom_hist / mole (5)
+    ['atom_mole','facile', R`Une mole contient combien d'entités élémentaires ?`,
+     [R`$6{,}022\times10^{23}$`, R`$6{,}022\times10^{-23}$`, R`$1{,}602\times10^{-19}$`, R`$3\times10^{8}$`], 0,
+     R`Le nombre d'Avogadro vaut $N_A \approx 6{,}022\times10^{23}$ mol⁻¹ (valeur SI exacte : $6{,}022\,140\,76\times10^{23}$).`],
+    ['atom_mole','facile', R`La masse molaire de l'eau $\ce{H2O}$ vaut (M(H)=1, M(O)=16) :`,
+     [R`18 g·mol⁻¹`, R`20 g·mol⁻¹`, R`17 g·mol⁻¹`, R`1,8 g·mol⁻¹`], 0,
+     R`$M = 2\times1 + 16 = 18$ g·mol⁻¹.`],
+    ['atom_mole','intermediaire', R`Le brome naturel est composé de 50,69 % de $^{79}\ce{Br}$ (78,918 u) et 49,31 % de $^{81}\ce{Br}$ (80,916 u). Sa masse atomique naturelle vaut :`,
+     [R`≈ 79,90 u`, R`79,00 u`, R`80,00 u`, R`80,92 u`], 0,
+     R`Moyenne pondérée : $0{,}5069\times78{,}918 + 0{,}4931\times80{,}916 \approx 79{,}90$ u.`],
+    ['atom_mole','intermediaire', R`Combien de moles y a-t-il dans 68 g de $\ce{H2O2}$ (M=34 g·mol⁻¹) ?`,
+     [R`2 mol`, R`0,5 mol`, R`34 mol`, R`68 mol`], 0,
+     R`$n = m/M = 68/34 = 2{,}0$ mol.`],
+    ['atom_mole','difficile', R`Un cation porte la charge +3. Il possède 21 protons et 18 neutrons. Sa notation est :`,
+     [R`$^{39}_{21}\ce{Sc^{3+}}$`, R`$^{39}_{21}\ce{Sc^{3-}}$`, R`$^{18}_{21}\ce{Sc^{3+}}$`, R`$^{21}_{18}\ce{Sc^{3+}}$`], 0,
+     R`$A = Z + N = 21 + 18 = 39$ ; charge +3 donc perte de 3 électrons (18 électrons restants).`],
+
+    // --- spectres / Bohr / hydro (6)
+    ['atom_spectres','facile', R`Un photon de longueur d'onde 620 nm a une énergie d'environ :`,
+     [R`2,0 eV`, R`0,5 eV`, R`6,2 eV`, R`20 eV`], 0,
+     R`$E(\text{eV}) = 1240/620 \approx 2{,}0$ eV.`],
+    ['atom_spectres','facile', R`L'énergie du niveau fondamental de l'hydrogène vaut :`,
+     [R`−13,6 eV`, R`+13,6 eV`, R`−3,4 eV`, R`0 eV`], 0,
+     R`$E_1 = -13{,}6/1^2 = -13{,}6$ eV. L'énergie est négative car l'état est lié.`],
+    ['atom_spectres','intermediaire', R`La série de Balmer correspond à :`,
+     [R`$n_f = 2$ et $n_i \geq 3$`, R`$n_f = 1$ et $n_i \geq 2$`, R`$n_f = 3$ et $n_i \geq 4$`, R`$n_f = 4$ et $n_i \geq 5$`], 0,
+     R`Balmer ($n_f=2$) est la série visible de l'hydrogène (Hα, Hβ, Hγ, Hδ).`],
+    ['atom_spectres','difficile', R`La transition 4 → 2 de l'hydrogène émet un photon d'énergie :`,
+     [R`2,55 eV`, R`10,2 eV`, R`0,85 eV`, R`12,75 eV`], 0,
+     R`$\Delta E = 13{,}6\times(1/4 - 1/16) = 13{,}6\times3/16 = 2{,}55$ eV.`],
+    ['atom_hydro','facile', R`La formule de Bohr pour un hydrogénoïde de numéro atomique Z est :`,
+     [R`$E_n = -13{,}6\,Z^2/n^2$ eV`, R`$E_n = -13{,}6\,Z/n^2$ eV`, R`$E_n = -13{,}6/n^2$ eV (indépendant de Z)`, R`$E_n = -13{,}6\,Z^2\,n^2$ eV`], 0,
+     R`Le facteur $Z^2$ vient de la charge du noyau $+Ze$ : $E_n \propto -Z^2/n^2$.`],
+    ['atom_hydro','intermediaire', R`L'énergie d'ionisation de $\ce{He+}$ vaut :`,
+     [R`54,4 eV`, R`13,6 eV`, R`27,2 eV`, R`6,8 eV`], 0,
+     R`$E_{\text{ion}} = 13{,}6\,Z^2 = 13{,}6\times4 = 54{,}4$ eV.`],
+
+    // --- quant / config / tableau (7)
+    ['atom_quant','facile', R`Les valeurs autorisées de $m_l$ pour $l=2$ sont :`,
+     [R`−2, −1, 0, +1, +2`, R`0, 1, 2`, R`−1, 0, +1`, R`−2 et +2 seulement`], 0,
+     R`$m_l$ prend les $2l+1 = 5$ valeurs entières comprises entre $-l$ et $+l$.`],
+    ['atom_quant','intermediaire', R`Combien d'électrons au maximum dans la sous-couche $4d$ ?`,
+     [R`10`, R`6`, R`14`, R`2`], 0,
+     R`Sous-couche d : $l=2$, donc $4l+2 = 10$ électrons maximum (5 orbitales × 2).`],
+    ['atom_config','facile', R`La configuration électronique du sodium (Z=11) est :`,
+     [R`$1s^2\,2s^2\,2p^6\,3s^1$`, R`$1s^2\,2s^2\,2p^6\,3s^2$`, R`$1s^2\,2s^2\,2p^7$`, R`$1s^2\,2s^2\,2p^6\,2d^1$`], 0,
+     R`On remplit $1s$ (2), $2s$ (2), $2p$ (6), puis $3s$ (1) → 11 électrons.`],
+    ['atom_config','intermediaire', R`La configuration de Cu (Z=29) est :`,
+     [R`$3d^{10}\,4s^1$`, R`$3d^9\,4s^2$`, R`$3d^8\,4s^2\,4p^1$`, R`$3d^{10}\,4s^2$`], 0,
+     R`Exception de Klechkovsky : une sous-couche $d$ pleine (ou $d^5$ à moitié remplie) est particulièrement stable.`],
+    ['atom_config','intermediaire', R`La configuration de Fe²⁺ (Z=26) est :`,
+     [R`$3d^6$`, R`$3d^4\,4s^2$`, R`$3d^8$`, R`$3d^5\,4s^1$`], 0,
+     R`Fe : $[Ar]\,4s^2\,3d^6$. Fe²⁺ : on retire les 2 électrons $4s$ d'abord → $[Ar]\,3d^6$.`],
+    ['atom_tableau','facile', R`Un élément avec $ns^2\,np^3$ comme couche de valence appartient au :`,
+     [R`groupe 15, bloc p`, R`groupe 13, bloc p`, R`groupe 5, bloc d`, R`groupe 17, bloc p`], 0,
+     R`$ns^2\,np^3$ : 5 électrons de valence, bloc p → groupe $12+3 = 15$ (azote, phosphore…).`],
+    ['atom_tableau','intermediaire', R`Le rayon atomique évolue ainsi dans le tableau périodique :`,
+     [R`diminue de gauche à droite et augmente de haut en bas`, R`augmente de gauche à droite et diminue de haut en bas`, R`augmente dans les deux directions`, R`ne varie pas`], 0,
+     R`De gauche à droite, Z augmente (attraction plus forte) ; de haut en bas, n augmente (nuage plus grand).`],
+
+    // --- slater (3)
+    ['atom_slater','facile', R`La charge effective $Z^*$ de Slater se calcule par :`,
+     [R`$Z - \sigma$`, R`$Z + \sigma$`, R`$Z/n$`, R`$Z\cdot\sigma$`], 0,
+     R`$Z^*$ est la charge « ressentie » par l'électron, égale à $Z$ moins la constante d'écran $\sigma$.`],
+    ['atom_slater','intermediaire', R`Pour un électron 2s d'un atome, l'écrantage de chaque électron 1s est de :`,
+     [R`0,85`, R`0,35`, R`1,00`, R`0`], 0,
+     R`Un électron $2s$ subit un écrantage de 0,85 par chaque électron de la couche $n-1 = 1$.`],
+    ['atom_slater','difficile', R`Pour le magnésium (Z=12), $Z^*$ d'un électron 3s vaut environ :`,
+     [R`2,85`, R`3,00`, R`8,00`, R`1,00`], 0,
+     R`$\sigma = 2\times1{,}00 + 8\times0{,}85 + 1\times0{,}35 = 9{,}15$, donc $Z^* = 12 - 9{,}15 = 2{,}85$.`],
+
+    // --- lewis / VSEPR (5)
+    ['atom_lewis','facile', R`Combien d'électrons de valence la molécule $\ce{H2O}$ possède-t-elle ?`,
+     [R`8`, R`10`, R`6`, R`4`], 0,
+     R`O : 6 e⁻, H : 1 e⁻ ×2 = 2 e⁻. Total = 8 e⁻ = 4 doublets.`],
+    ['atom_lewis','intermediaire', R`La charge formelle de l'atome d'azote dans $\ce{NH4+}$ est :`,
+     [R`+1`, R`0`, R`−1`, R`−2`], 0,
+     R`N : 5 e⁻ isolé. Dans $\ce{NH4+}$, N forme 4 liaisons simples (4 e⁻ comptés pour lui). $q = 5 - 4 = +1$.`],
+    ['atom_vsepr','facile', R`La molécule $\ce{CH4}$ a une géométrie :`,
+     [R`tétraédrique`, R`carré plan`, R`pyramidale`, R`linéaire`], 0,
+     R`$AX_4E_0$ : 4 liaisons, 0 doublet non liant → tétraédrique, angle 109,5°.`],
+    ['atom_vsepr','intermediaire', R`La molécule $\ce{NH3}$ est de type :`,
+     [R`$AX_3E_1$, pyramidale`, R`$AX_3E_0$, triangulaire`, R`$AX_4E_0$, tétraédrique`, R`$AX_2E_2$, coudée`], 0,
+     R`N central, 3 liaisons N-H, 1 doublet non liant → $AX_3E_1$, géométrie pyramidale (angle ~107°).`],
+    ['atom_vsepr','difficile', R`Les géométries de $\ce{CO2}$ et $\ce{SO2}$ sont respectivement :`,
+     [R`linéaire et coudée`, R`coudée et linéaire`, R`coudée et coudée`, R`linéaire et linéaire`], 0,
+     R`$\ce{CO2}$ : $AX_2E_0$ linéaire. $\ce{SO2}$ : $AX_2E_1$ coudée (angle ~119°).`],
+
+    // --- polarite / solides (4)
+    ['atom_polarite','facile', R`Le moment dipolaire est exprimé en :`,
+     [R`debye (D) ou coulomb-mètre (C·m)`, R`volt`, R`coulomb`, R`joule`], 0,
+     R`$1\ \text{D} = 3{,}33\times10^{-30}$ C·m. Le moment dipolaire a la dimension d'une charge × longueur.`],
+    ['atom_polarite','intermediaire', R`Pourquoi $\ce{CO2}$ est-il apolaire ?`,
+     [R`Sa géométrie linéaire annule les deux moments de liaison par symétrie`, R`Ses liaisons C=O ne sont pas polarisées`, R`L'atome de carbone est plus électronégatif que l'oxygène`, R`Il n'a pas d'électrons de valence`], 0,
+     R`Les deux moments $\vec\mu_{\ce{C=O}}$ ont même norme et sont opposés : la somme vectorielle est nulle.`],
+    ['atom_solides','facile', R`La multiplicité d'une structure cubique à faces centrées (CFC) est :`,
+     [R`4`, R`2`, R`1`, R`8`], 0,
+     R`CFC : 8 coins × 1/8 + 6 faces × 1/2 = 4 atomes par maille.`],
+    ['atom_solides','intermediaire', R`La relation entre paramètre de maille $a$ et rayon $R$ pour une structure CFC est :`,
+     [R`$a = 4R/\sqrt2$`, R`$a = 2R$`, R`$a = 4R/\sqrt3$`, R`$a = 4R$`], 0,
+     R`Les atomes sont tangents selon la diagonale de la face : $4R = a\sqrt2$, soit $a = 4R/\sqrt2$.`]
+  ];
+  addUnique(P.qcm, QCM.map((q, i) => ({
+    id: 'atom_qcm_' + String(i + 1).padStart(3, '0'),
+    th: q[0], niv: q[1], q: q[2], opts: q[3], ok: q[4], ex: q[5]
+  })));
+
+  /* ==================================================================
+     EXERCICES D'ENTRAÎNEMENT (originaux, inspirés des TD)
+     ================================================================== */
+  addUnique(P.exos, [
+
+  // ---- Entraînement 1 : mole / isotopes
+  {
+    id: 'atom_exo_001', exam: ['cc1','cc2'], th: 'atom_mole', level: 1,
+    title: "Mole, masse molaire et isotopes",
+    source: "Entraînement original (inspiré des exercices 2 et 5 du TD 2026)",
+    duration: 20, points: 5, tags: ['mole','isotopes','abondance'],
+    statement: R`<p><b>Partie A.</b> On dispose de 250 mg d'un composé organique de formule $\ce{C6H12O6}$ (glucose). Données : $M(\ce{C})=12{,}0$, $M(\ce{H})=1{,}0$, $M(\ce{O})=16{,}0$ g·mol⁻¹, $N_A = 6{,}022\times10^{23}$ mol⁻¹.</p>
+<ol>
+<li>Calculer la masse molaire du glucose.</li>
+<li>En déduire le nombre de moles, puis le nombre de molécules.</li>
+<li>Combien y a-t-il d'atomes de carbone dans cet échantillon ?</li>
+</ol>
+<p><b>Partie B.</b> Le cuivre naturel est composé de deux isotopes : $^{63}\ce{Cu}$ (62,930 u, abondance 69,17 %) et $^{65}\ce{Cu}$ (64,928 u).</p>
+<ol start="4">
+<li>Calculer la masse atomique naturelle du cuivre.</li>
+<li>En déduire la masse molaire du cuivre naturel. Comparer avec la valeur du tableau périodique (63,5 g·mol⁻¹).</li>
+</ol>`,
+    hints: [
+      R`$M(\ce{C6H12O6}) = 6M_\ce{C} + 12M_\ce{H} + 6M_\ce{O}$.`,
+      R`$n = m/M$ et $N = n\cdot N_A$.`,
+      R`Abondance naturelle : $M_{\text{nat}} = x_1 m_1 + x_2 m_2$, avec $x_1 + x_2 = 1$.`
+    ],
+    correction: R`<p><b>A1.</b> $M = 6\times12 + 12\times1 + 6\times16 = 72 + 12 + 96 = 180$ g·mol⁻¹.</p>
+<p><b>A2.</b> $n = 0{,}250/180 \approx 1{,}39\times10^{-3}$ mol, soit $N = 1{,}39\times10^{-3}\times6{,}022\times10^{23} \approx 8{,}37\times10^{20}$ molécules.</p>
+<p><b>A3.</b> Chaque molécule contient 6 atomes de C : $N_\ce{C} = 6\times8{,}37\times10^{20} \approx 5{,}02\times10^{21}$ atomes.</p>
+<p><b>B4.</b> $x_1 = 0{,}6917$ ; $x_2 = 1 - 0{,}6917 = 0{,}3083$.<br>
+$M_\text{nat} = 0{,}6917\times62{,}930 + 0{,}3083\times64{,}928 \approx 63{,}55$ u.</p>
+<p><b>B5.</b> $M \approx 63{,}55$ g·mol⁻¹, ce qui est cohérent avec la valeur tabulée (63,5).</p>`
+  },
+
+  // ---- Entraînement 2 : hydrogénoïde
+  {
+    id: 'atom_exo_002', exam: ['cc2','ct'], th: 'atom_hydro', level: 2,
+    title: "Hydrogénoïde : niveaux, transitions, ionisation",
+    source: "Entraînement original (inspiré de l'exercice 7 du TD 2026)",
+    duration: 25, points: 6, tags: ['hydrogénoïde','Bohr','transitions'],
+    statement: R`<p>On considère l'ion hydrogénoïde $\ce{Li^{2+}}$ ($Z=3$). Données : $h = 6{,}626\times10^{-34}$ J·s ; $c = 3{,}00\times10^8$ m·s⁻¹ ; $1\ \text{eV} = 1{,}602\times10^{-19}$ J.</p>
+<ol>
+<li>Rappeler les trois premiers niveaux d'énergie de cet ion (en eV).</li>
+<li>Calculer son énergie d'ionisation (en eV puis en J).</li>
+<li>Quelle est l'énergie du photon émis lors de la transition 3 → 2 ? En déduire sa longueur d'onde et son domaine spectral.</li>
+<li>À quel domaine spectral appartiendrait la transition 4 → 2 ?</li>
+</ol>`,
+    hints: [
+      R`$E_n = -13{,}6\,Z^2/n^2$ eV, ici avec $Z=3$.`,
+      R`$E_\text{ion} = 13{,}6\,Z^2$ eV.`,
+      R`$\Delta E = 13{,}6\,Z^2(1/n_f^2 - 1/n_i^2)$ et $\lambda = 1240/\Delta E(\text{eV})$ nm.`
+    ],
+    correction: R`<p><b>1.</b> $E_n = -13{,}6\times9/n^2 = -122{,}4/n^2$ eV.<br>
+$E_1 = -122{,}4$ eV ; $E_2 = -30{,}6$ eV ; $E_3 = -13{,}6$ eV.</p>
+<p><b>2.</b> $E_\text{ion} = 122{,}4$ eV $= 122{,}4\times1{,}602\times10^{-19} \approx 1{,}96\times10^{-17}$ J.</p>
+<p><b>3.</b> Transition 3 → 2 : $\Delta E = 122{,}4\times(1/4 - 1/9) = 122{,}4\times5/36 \approx 17{,}0$ eV.<br>
+$\lambda = 1240/17{,}0 \approx 73{,}0$ nm → domaine UV lointain (série de Balmer).</p>
+<p><b>4.</b> Transition 4 → 2 : $\Delta E = 122{,}4\times(1/4 - 1/16) = 122{,}4\times3/16 \approx 22{,}95$ eV.<br>
+$\lambda = 1240/22{,}95 \approx 54{,}0$ nm → toujours UV lointain (série de Balmer).</p>`
+  },
+
+  // ---- Entraînement 3 : configuration
+  {
+    id: 'atom_exo_003', exam: ['cc1','cc2','ct'], th: 'atom_config', level: 2,
+    title: "Configurations et position dans le tableau périodique",
+    source: "Entraînement original (inspiré des exercices 13 et 17 du TD 2026)",
+    duration: 20, points: 6, tags: ['configuration','période','groupe'],
+    statement: R`<p>On considère les espèces suivantes : $\ce{_{26}Fe}$, $\ce{_{30}Zn}$, $\ce{_{29}Cu+}$, $\ce{_{17}Cl-}$.</p>
+<ol>
+<li>Écrire la configuration électronique à l'état fondamental de chaque espèce, en distinguant les électrons de cœur et les électrons de valence.</li>
+<li>Indiquer pour chaque atome neutre la période, le groupe et le bloc.</li>
+<li>Justifier que $\ce{Cu+}$, $\ce{Zn^{2+}}$ et $\ce{Cl-}$ sont isoélectroniques (même nombre d'électrons).</li>
+</ol>`,
+    hints: [
+      R`Écrire dans l'ordre de Klechkovsky : 1s 2s 2p 3s 3p 4s 3d 4p…`,
+      R`Pour un cation, retirer d'abord les électrons $4s$ (les plus externes), avant $3d$.`,
+      R`Pour Cl⁻ (Z=17), ajouter 1 électron à la configuration neutre.`
+    ],
+    correction: R`<p><b>1.</b></p>
+<ul>
+<li>Fe (Z=26) : $1s^2\,2s^2\,2p^6\,3s^2\,3p^6\,4s^2\,3d^6$. Valence : $4s^2\,3d^6$ (8 électrons).</li>
+<li>Zn (Z=30) : $1s^2\,2s^2\,2p^6\,3s^2\,3p^6\,4s^2\,3d^{10}$. Valence : $4s^2\,3d^{10}$ (12 électrons, cas particulier des métaux 3d).</li>
+<li>$\ce{Cu+}$ (Z=29, 28 e⁻) : $1s^2\,2s^2\,2p^6\,3s^2\,3p^6\,3d^{10}$ (les $4s$ sont retirés d'abord).</li>
+<li>$\ce{Cl-}$ (Z=17, 18 e⁻) : $1s^2\,2s^2\,2p^6\,3s^2\,3p^6$.</li>
+</ul>
+<p><b>2.</b></p>
+<ul>
+<li>Fe : période 4, bloc d, groupe 8.</li>
+<li>Zn : période 4, bloc d, groupe 12.</li>
+<li>Cu : période 4, bloc d, groupe 11.</li>
+<li>Cl : période 3, bloc p, groupe 17.</li>
+</ul>
+<p><b>3.</b> $\ce{Cu+}$ : 28 e⁻ ; $\ce{Zn^{2+}}$ : $3d^{10}$, 28 e⁻ ; $\ce{Cl-}$ : 18 e⁻. <br>
+Attention : $\ce{Cu+}$ et $\ce{Zn^{2+}}$ sont isoélectroniques (28 e⁻), mais $\ce{Cl-}$ (18 e⁻) ne l'est pas. Il faudrait prendre $\ce{K+}$ (18 e⁻) pour un groupe isoélectronique avec $\ce{Cl-}$.</p>`
+  },
+
+  // ---- Entraînement 4 : Slater
+  {
+    id: 'atom_exo_004', exam: ['cc2','ct'], th: 'atom_slater', level: 2,
+    title: "Calcul de Z* et comparaison des rayons atomiques",
+    source: "Entraînement original (inspiré des exercices 23 et 25 du TD 2026)",
+    duration: 20, points: 6, tags: ['Slater','rayon','Z*'],
+    statement: R`<p>On compare les atomes $\ce{_{11}Na}$ et $\ce{_{17}Cl}$. Données : $a_0 = 0{,}0529$ nm.</p>
+<ol>
+<li>Écrire les configurations électroniques.</li>
+<li>Calculer $Z^*$ pour l'électron de valence de chaque atome (Slater).</li>
+<li>Estimer le rayon atomique de chaque atome par $R \approx a_0\,n^2/Z^*$.</li>
+<li>Le résultat était-il prévisible ? Justifier à partir du tableau périodique.</li>
+</ol>`,
+    hints: [
+      R`Na : $1s^2\,2s^2\,2p^6\,3s^1$. Cl : $1s^2\,2s^2\,2p^6\,3s^2\,3p^5$.`,
+      R`Écrantage : 1s → 1,00 (couche n−2) ; 2s/2p → 0,85 (couche n−1) ; même couche → 0,35.`,
+      R`Na et Cl sont sur la même ligne (période 3).`
+    ],
+    correction: R`<p><b>1.</b> Na : $1s^2\,2s^2\,2p^6\,3s^1$. Cl : $1s^2\,2s^2\,2p^6\,3s^2\,3p^5$.</p>
+<p><b>2.</b> <u>Na</u> : $\sigma = 2\times1{,}00 + 8\times0{,}85 = 8{,}80$ (pas d'autre électron 3s). $Z^*_\text{Na} = 11 - 8{,}80 = 2{,}20$.<br>
+<u>Cl</u> : $\sigma = 2\times1{,}00 + 8\times0{,}85 + 6\times0{,}35 = 10{,}90$. $Z^*_\text{Cl} = 17 - 10{,}90 = 6{,}10$.</p>
+<p><b>3.</b> $R_\text{Na} \approx 0{,}0529\times3^2/2{,}20 \approx 0{,}216$ nm. $R_\text{Cl} \approx 0{,}0529\times3^2/6{,}10 \approx 0{,}078$ nm.</p>
+<p><b>4.</b> Oui, $R_\text{Cl} < R_\text{Na}$ : dans une même période, $Z$ augmente (donc $Z^*$ augmente) mais $n$ reste égal à 3 → le nuage se contracte. Cohérent avec la tendance générale : rayon diminue de gauche à droite.</p>`
+  },
+
+  // ---- Entraînement 5 : Lewis simple
+  {
+    id: 'atom_exo_005', exam: ['cc1','cc2'], th: 'atom_lewis', level: 2,
+    title: "Structures de Lewis : $\ce{HCN}$ et $\ce{CH3Cl}$",
+    source: "Entraînement original (inspiré de l'exercice 29 du TD 2026)",
+    duration: 20, points: 5, tags: ['Lewis','charges formelles'],
+    statement: R`<p>Données : $Z_\ce{H}=1$, $Z_\ce{C}=6$, $Z_\ce{N}=7$, $Z_\ce{Cl}=17$.</p>
+<ol>
+<li>Écrire la structure de Lewis de la molécule de cyanure d'hydrogène $\ce{HCN}$. Vérifier les charges formelles.</li>
+<li>Écrire la structure de Lewis du chlorométhane $\ce{CH3Cl}$. Vérifier les charges formelles.</li>
+<li>Dans $\ce{HCN}$, justifier la présence d'une triple liaison.</li>
+</ol>`,
+    hints: [
+      R`$N_e$ HCN : 1 + 4 + 5 = 10 e⁻ = 5 doublets. C au centre.`,
+      R`Charge formelle : $q = N_e^{\text{isolé}} - N_e^{\text{molécule}}$, liaisons partagées par moitié.`,
+      R`Pour HCN : H—C≡N donne C avec 4 liaisons et N avec 3 liaisons + 1 doublet non liant.`
+    ],
+    correction: R`<p><b>1.</b> HCN : $N_e = 1 + 4 + 5 = 10$ électrons = 5 doublets. C central. Structure : $\ce{H-C # N}$ avec un doublet non liant sur N.<br>
+Charges : H : $1 - 1 = 0$ ; C : $4 - 4 = 0$ ; N : $5 - 5 = 0$. Toutes nulles ✔.</p>
+<p><b>2.</b> $\ce{CH3Cl}$ : $N_e = 4 + 3\times1 + 7 = 14$ électrons = 7 doublets. C central, 3 H et 1 Cl.<br>
+Structure : chaque H lié à C par liaison simple ; Cl lié à C par liaison simple avec 3 doublets non liants.<br>
+Charges : H : $1 - 1 = 0$ ; C : $4 - 4 = 0$ ; Cl : $7 - (6+1) = 0$. Toutes nulles ✔.</p>
+<p><b>3.</b> Sans la triple liaison, on aurait $\ce{H-C=N}$ avec C n'ayant que 3 liaisons et N n'ayant que 2 liaisons + 1 doublet (soit 4 e⁻ comptés). Il faudrait ajouter deux doublets non liants pour compléter N (octet), mais C resterait à 6 e⁻. Pour respecter l'octet partout, on forme une triple liaison (2 liaisons π supplémentaires).</p>`
+  },
+
+  // ---- Entraînement 6 : VSEPR
+  {
+    id: 'atom_exo_006', exam: ['cc2','ct'], th: 'atom_vsepr', level: 2,
+    title: "VSEPR : $\ce{SO2Cl2}$ et $\ce{H2S}$",
+    source: "Entraînement original (inspiré de l'exercice 32 du TD 2026)",
+    duration: 20, points: 6, tags: ['VSEPR','géométrie'],
+    statement: R`<p>Données : $Z_\ce{H}=1$, $Z_\ce{O}=8$, $Z_\ce{S}=16$, $Z_\ce{Cl}=17$.</p>
+<ol>
+<li>Pour $\ce{H2S}$ : écrire la structure de Lewis, déterminer le type $AX_mE_n$, la figure de répulsion et la géométrie. Comparer l'angle H-S-H (~92°) à l'angle idéal.</li>
+<li>Pour $\ce{SO2Cl2}$ (S central, 2 doubles liaisons S=O, 2 Cl) : même démarche.</li>
+</ol>`,
+    hints: [
+      R`$\ce{H2S}$ : 6 + 2 = 8 e⁻ de valence.`,
+      R`$\ce{SO2Cl2}$ : 6 + 2×6 + 2×7 = 32 e⁻.`,
+      R`Pour l'angle, regarder le nombre de doublets non liants et la taille des substituants.`
+    ],
+    correction: R`<p><b>1.</b> $\ce{H2S}$ : 8 e⁻ = 4 doublets. S central (moins électronégatif que H impossible, mais H jamais central) → 2 liaisons S-H + 2 doublets non liants sur S.<br>
+Type : $AX_2E_2$ → figure de répulsion tétraédrique → géométrie <b>coudée</b>.<br>
+Angle idéal : 109,5° ; réel : ~92° (déformation forte due aux 2 doublets non liants et à la taille du soufre).</p>
+<p><b>2.</b> $\ce{SO2Cl2}$ : 32 e⁻. S central, 2 liaisons doubles S=O, 2 liaisons simples S-Cl, aucun doublet non liant sur S.<br>
+Type : $AX_4E_0$ → figure de répulsion tétraédrique → géométrie <b>tétraédrique déformée</b> (2 liaisons doubles S=O repoussent plus que les S-Cl).</p>`
+  },
+
+  // ---- Entraînement 7 : polarité
+  {
+    id: 'atom_exo_007', exam: ['cc2','ct'], th: 'atom_polarite', level: 3,
+    title: "Polarité et moment dipolaire de $\ce{H2O}$",
+    source: "Entraînement original (inspiré de l'exercice 35 du TD 2026)",
+    duration: 20, points: 6, tags: ['moment dipolaire','polarité'],
+    statement: R`<p>La molécule d'eau a un angle H-O-H de 104,5°, une longueur de liaison O-H de $0{,}096$ nm et un moment dipolaire global mesuré de 1,85 D. Données : $e = 1{,}602\times10^{-19}$ C ; 1 D = $3{,}33\times10^{-30}$ C·m.</p>
+<ol>
+<li>Rappeler la géométrie VSEPR de l'eau et justifier qu'elle est polaire.</li>
+<li>En utilisant la formule $\mu_\text{mol} = 2\mu_{\ce{OH}}\cos(\alpha/2)$, calculer le moment de liaison $\mu_{\ce{OH}}$.</li>
+<li>En déduire le pourcentage de caractère ionique de la liaison O-H.</li>
+<li>Interpréter : la liaison O-H est-elle plutôt covalente ou ionique ?</li>
+</ol>`,
+    hints: [
+      R`$\mu_\text{mol} = 2\mu_{\ce{OH}}\cos(\alpha/2)$ avec $\alpha = 104{,}5°$.`,
+      R`$\delta = \mu/(ed)$, avec $d = 0{,}096$ nm.`
+    ],
+    correction: R`<p><b>1.</b> $\ce{H2O}$ : $AX_2E_2$ → coudée (angle 104,5°). Les 2 moments O-H ne se compensent pas → molécule <b>polaire</b>.</p>
+<p><b>2.</b> $\mu_{\ce{OH}} = \dfrac{\mu_\text{mol}}{2\cos(52{,}25°)} = \dfrac{1{,}85}{2\times0{,}612} \approx 1{,}51$ D.</p>
+<p><b>3.</b> $\mu_{\ce{OH}} = 1{,}51\times3{,}33\times10^{-30} \approx 5{,}03\times10^{-30}$ C·m.<br>
+$d = 0{,}096\times10^{-9} = 9{,}6\times10^{-11}$ m.<br>
+$\delta = \dfrac{5{,}03\times10^{-30}}{1{,}602\times10^{-19}\times9{,}6\times10^{-11}} \approx 0{,}33$, soit <b>33 %</b>.</p>
+<p><b>4.</b> La liaison O-H est majoritairement <b>covalente</b> (67 %) : le caractère ionique reste minoritaire, cohérent avec $\Delta\chi \approx 1{,}2$ (modéré).</p>`
+  },
+
+  // ---- Entraînement 8 : cristallo
+  {
+    id: 'atom_exo_008', exam: ['cc2','ct'], th: 'atom_solides', level: 2,
+    title: "Structure cristalline du cuivre (CFC)",
+    source: "Entraînement original (inspiré des exercices 37 et 38 du TD 2026)",
+    duration: 20, points: 6, tags: ['cristallographie','CFC'],
+    statement: R`<p>Le cuivre cristallise dans une structure cubique à faces centrées (CFC), de paramètre $a = 3{,}615$ Å. Données : $M(\ce{Cu}) = 63{,}5$ g·mol⁻¹ ; $N_A = 6{,}022\times10^{23}$ mol⁻¹.</p>
+<ol>
+<li>Calculer la multiplicité de la maille.</li>
+<li>En déduire le rayon atomique $R$ du cuivre.</li>
+<li>Calculer la compacité de la structure.</li>
+<li>Calculer la masse volumique du cuivre (en g·cm⁻³).</li>
+</ol>`,
+    hints: [
+      R`CFC : 8 coins × 1/8 + 6 faces × 1/2.`,
+      R`CFC : contact selon la diagonale de face, donc $4R = a\sqrt2$.`,
+      R`Compacité : $C = N\cdot\frac{4}{3}\pi R^3/a^3$.`,
+      R`$\rho = NM/(N_A\,a^3)$ avec $a$ en cm.`
+    ],
+    correction: R`<p><b>1.</b> $N = 8\times\frac18 + 6\times\frac12 = 1 + 3 = 4$ atomes par maille.</p>
+<p><b>2.</b> $R = \dfrac{a\sqrt2}{4} = \dfrac{3{,}615\times1{,}414}{4} \approx 1{,}278$ Å $\approx 0{,}128$ nm.</p>
+<p><b>3.</b> $C = \dfrac{4\times\frac{4}{3}\pi (1{,}278)^3}{(3{,}615)^3} \approx 0{,}74$ (74 %, valeur classique du CFC).</p>
+<p><b>4.</b> $a = 3{,}615\times10^{-8}$ cm. $a^3 \approx 4{,}725\times10^{-23}$ cm³.<br>
+$\rho = \dfrac{4\times63{,}5}{6{,}022\times10^{23}\times4{,}725\times10^{-23}} \approx 8{,}93$ g·cm⁻³.</p>`
+  },
+
+  // ---- Entraînement 9 : spectre
+  {
+    id: 'atom_exo_009', exam: ['cc2','ct'], th: 'atom_spectres', level: 2,
+    title: "Identifier une transition dans le spectre de H",
+    source: "Entraînement original (inspiré de l'exercice 8 du TD 2026)",
+    duration: 20, points: 5, tags: ['Rydberg','transitions'],
+    statement: R`<p>Un atome d'hydrogène initialement dans son état fondamental absorbe un photon de longueur d'onde 97,28 nm, puis émet un photon de longueur d'onde 1879 nm.</p>
+<ol>
+<li>Calculer l'énergie du photon absorbé (en eV).</li>
+<li>En déduire le niveau excité atteint.</li>
+<li>Calculer l'énergie du photon émis et identifier le niveau final.</li>
+</ol>`,
+    hints: [
+      R`$E = 1240/\lambda(\text{nm})$ eV.`,
+      R`Pour l'absorption, $n_i = 1$ et $E = -E_{n_f}$ (énergie fournie pour passer du niveau 1 au niveau $n_f$).`,
+      R`Pour l'émission, $E = E_{n_i} - E_{n_f}$.`
+    ],
+    correction: R`<p><b>1.</b> $E_\text{absorbé} = 1240/97{,}28 \approx 12{,}75$ eV.</p>
+<p><b>2.</b> $E_{n_f} = E_1 + 12{,}75 = -13{,}6 + 12{,}75 = -0{,}85$ eV. On a $E_n = -13{,}6/n^2$, donc $-13{,}6/n^2 = -0{,}85$, soit $n^2 = 13{,}6/0{,}85 = 16$, d'où $n_f = 4$.</p>
+<p><b>3.</b> $E_\text{émis} = 1240/1879 \approx 0{,}660$ eV.<br>
+$E_{n_f'} = E_{n_i'} - 0{,}660 = -0{,}85 - 0{,}660 = -1{,}51$ eV.<br>
+$-13{,}6/n^2 = -1{,}51 \Rightarrow n^2 = 9{,}0 \Rightarrow n = 3$.<br>
+La transition est 4 → 3 (série de Paschen).</p>`
+  },
+
+  // ---- Entraînement 10 : ion + ionisation
+  {
+    id: 'atom_exo_010', exam: ['cc2','ct'], th: 'atom_slater', level: 3,
+    title: "Énergie d'ionisation du chlore par Slater",
+    source: "Entraînement original (inspiré des exercices 24 et 26 du TD 2026)",
+    duration: 20, points: 5, tags: ['Slater','ionisation'],
+    statement: R`<p>On considère l'atome de chlore $\ce{_{17}Cl}$ ($1s^2\,2s^2\,2p^6\,3s^2\,3p^5$). Données : $R_H = 13{,}6$ eV.</p>
+<ol>
+<li>Calculer $Z^*$ pour un électron 3p de valence.</li>
+<li>Calculer l'énergie de cet électron 3p (en eV).</li>
+<li>En déduire une estimation de l'énergie de première ionisation du chlore.</li>
+<li>Comparer à la valeur tabulée (13,0 eV). Commenter l'écart.</li>
+</ol>`,
+    hints: [
+      R`Électron étudié : 3p. Écrantage : 1s (couche n−2) → 1,00 ; 2s/2p (couche n−1) → 0,85 ; autres 3s/3p (même groupe) → 0,35.`,
+      R`Pour Cl, la couche de valence 3s²3p⁵ contient 7 électrons ; l'électron étudié voit les 6 autres du même groupe à 0,35.`,
+      R`$E_{3p} = -13{,}6\,Z^{*2}/3^2$.`
+    ],
+    correction: R`<p><b>1.</b> $\sigma = 2\times1{,}00 + 8\times0{,}85 + 6\times0{,}35 = 2{,}00 + 6{,}80 + 2{,}10 = 10{,}90$.<br>
+$Z^* = 17 - 10{,}90 = 6{,}10$.</p>
+<p><b>2.</b> $E_{3p} = -13{,}6\times(6{,}10)^2/9 \approx -13{,}6\times4{,}14 \approx -56{,}3$ eV.</p>
+<p><b>3.</b> $E_\text{ion} \approx 56{,}3$ eV (énergie à fournir pour arracher un électron 3p).</p>
+<p><b>4.</b> La valeur tabulée est 13,0 eV : le modèle de Slater donne une estimation <b>très supérieure</b> (facteur 4). C'est une limite connue du modèle : il traite mal les électrons de valence dans les atomes polyélectroniques (l'écrantage n'est pas assez fort). Le modèle donne un bon ordre de grandeur relatif (comparaison entre éléments) mais pas de valeur absolue.</p>`
+  }
+
+  ]);
+
+  /* ==================================================================
+     EXERCICES D'ANNALES (avec attribution exacte)
+     ================================================================== */
+  addUnique(P.exos, [
+
+  // ---- Annales CC2 2014 (Exercice 2 : ion B⁴⁺)
+  {
+    id: 'atom_exo_2014_cc2_b4', exam: ['cc2'], th: 'atom_hydro', level: 3,
+    title: "CC2 2014 — Ion hydrogénoïde B⁴⁺",
+    source: "CC2 Atomistique 2014 (Université Claude Bernard Lyon 1, 27 octobre 2014, exercice 2 — 4,5 points)",
+    duration: 20, points: 5, tags: ['hydrogénoïde','Bohr','transitions'],
+    statement: R`<p>On considère l'ion hydrogénoïde $\ce{_5B^{4+}}$ à l'état fondamental.</p>
+<ol>
+<li>Représenter sur un diagramme les 4 premiers niveaux d'énergie de $\ce{_5B^{4+}}$ en indiquant les valeurs des énergies.</li>
+<li>Calculer l'énergie d'ionisation de cet ion.</li>
+<li>Quelle énergie minimum faut-il fournir à cet ion dans son état fondamental pour observer une transition électronique correspondant à la raie d'émission de longueur d'onde $\lambda = 26{,}26$ nm ?</li>
+<li>Quel est le domaine de rayonnement (infrarouge, visible, ultraviolet) où se situe cette raie d'émission et à quelle série appartient-elle ?</li>
+</ol>
+<p>Données : $h = 6{,}626\times10^{-34}$ J·s ; $c = 3\times10^8$ m·s⁻¹ ; $1\ \text{eV} = 1{,}602\times10^{-19}$ J.</p>`,
+    hints: [
+      R`$\ce{B^{4+}}$ : Z = 5, un seul électron. $E_n = -13{,}6\,Z^2/n^2 = -340/n^2$ eV.`,
+      R`L'énergie d'ionisation est l'énergie pour passer de $E_1$ à $E_\infty = 0$.`,
+      R`Énergie du photon : $E = hc/\lambda$ ou $E(\text{eV}) = 1240/\lambda(\text{nm})$.`
+    ],
+    correction: R`<p><b>1.</b> $E_n = -13{,}6\times25/n^2 = -340/n^2$ eV.<br>
+$E_1 = -340{,}0$ eV ; $E_2 = -85{,}0$ eV ; $E_3 = -37{,}8$ eV ; $E_4 = -21{,}25$ eV.</p>
+<p><b>2.</b> $E_\text{ion} = 0 - E_1 = 340{,}0$ eV $= 340\times1{,}602\times10^{-19} \approx 5{,}45\times10^{-17}$ J.</p>
+<p><b>3.</b> $E_\text{photon} = 1240/26{,}26 \approx 47{,}22$ eV. On cherche $n_i > n_f$ tels que $340(1/n_f^2 - 1/n_i^2) \approx 47{,}22$, soit $1/n_f^2 - 1/n_i^2 \approx 0{,}1389$.<br>
+Pour $n_f = 2$ : $1/4 - 1/n_i^2 = 0{,}1389 \Rightarrow 1/n_i^2 = 0{,}25 - 0{,}1389 = 0{,}1111 \Rightarrow n_i^2 = 9 \Rightarrow n_i = 3$.<br>
+L'énergie à fournir depuis l'état fondamental est $E_3 - E_1 = -37{,}8 - (-340) = 302{,}2$ eV (passer de 1 à 3).</p>
+<p><b>4.</b> Transition 3 → 2 (série de Balmer) à 26,26 nm : c'est de l'<b>ultraviolet</b> (UV lointain).</p>`
+  },
+
+  // ---- Annales CC2 2014 (Exercice 1 : formule à partir des masses)
+  {
+    id: 'atom_exo_2014_cc2_formule', exam: ['cc2'], th: 'atom_mole', level: 1,
+    title: "CC2 2014 — Identifier une formule à partir des masses",
+    source: "CC2 Atomistique 2014 (27 octobre 2014, exercice 1 — 1,5 point)",
+    duration: 10, points: 2, tags: ['mole','formule'],
+    statement: R`<p>Une mole d'un composé contient $6{,}02\times10^{23}$ atomes d'hydrogène, 35,5 g de chlore et 64,0 g d'oxygène.</p>
+<p>Quelle est sa formule parmi : $\ce{HClO2}$, $\ce{HClO}$, $\ce{HClO3}$, $\ce{H(ClO)2}$ ou $\ce{HClO4}$ ? Justifier.</p>
+<p>Données : $M(\ce{H}) = 1{,}01$ ; $M(\ce{O}) = 16{,}0$ ; $M(\ce{Cl}) = 35{,}45$ g·mol⁻¹ ; $N_A = 6{,}022\times10^{23}$ mol⁻¹.</p>`,
+    hints: [
+      R`$6{,}02\times10^{23}$ atomes d'hydrogène = 1 mole d'atomes H.`,
+      R`$n(\ce{Cl}) = 35{,}5/35{,}45 \approx 1$ mol.`,
+      R`$n(\ce{O}) = 64{,}0/16{,}0 = 4$ mol.`
+    ],
+    correction: R`<p>Une mole du composé contient :</p>
+<ul>
+<li>1 mole d'atomes H (car $6{,}02\times10^{23}$ = 1 mol d'atomes H) → indice H = 1.</li>
+<li>$35{,}5/35{,}45 \approx 1$ mole de Cl → indice Cl = 1.</li>
+<li>$64{,}0/16{,}0 = 4$ moles de O → indice O = 4.</li>
+</ul>
+<p>Formule : $\ce{HClO4}$ (acide perchlorique).</p>`
+  },
+
+  // ---- Annales CT 2015 (Exercice 1 : configurations)
+  {
+    id: 'atom_exo_2015_ct_config', exam: ['ct'], th: 'atom_config', level: 3,
+    title: "CT 2015 — Configurations et positions (P, Ga, Mo, Hg, Ni²⁺, Ag⁺)",
+    source: "CT Atomistique janvier 2015 (Université Claude Bernard Lyon 1, exercice 1 — 4,5 points)",
+    duration: 20, points: 5, tags: ['configuration','position','ions'],
+    statement: R`<p>On considère les atomes et ions suivants : $\ce{_{15}P}$ ; $\ce{_{31}Ga}$ ; $\ce{_{42}Mo}$ ; $\ce{_{80}Hg}$ ; $\ce{_{28}Ni^{2+}}$ ; $\ce{_{47}Ag^{+}}$.</p>
+<ol>
+<li>Écrire les configurations électroniques des différents atomes et ions en spécifiant les électrons de valence.</li>
+<li>Indiquer la position des éléments dans le tableau périodique (période, colonne).</li>
+</ol>`,
+    hints: [
+      R`Ordonner selon Klechkovsky : 1s 2s 2p 3s 3p 4s 3d 4p 5s 4d 5p 6s 4f 5d 6p…`,
+      R`Pour un cation, retirer d'abord les électrons $ns$ (externes) avant $(n-1)d$.`,
+      R`Position : période = n max, groupe selon le bloc et le nombre d'électrons de valence.`
+    ],
+    correction: R`<p><b>1.</b></p>
+<ul>
+<li>P (Z=15) : $1s^2\,2s^2\,2p^6\,3s^2\,3p^3$. Valence : $3s^2\,3p^3$.</li>
+<li>Ga (Z=31) : $1s^2\,2s^2\,2p^6\,3s^2\,3p^6\,4s^2\,3d^{10}\,4p^1$. Valence : $4s^2\,4p^1$.</li>
+<li>Mo (Z=42) : $1s^2\,2s^2\,2p^6\,3s^2\,3p^6\,4s^2\,3d^{10}\,4p^6\,5s^1\,4d^5$ (exception : $d^5$ stable, donc un électron déplacé de 5s vers 4d).</li>
+<li>Hg (Z=80) : $1s^2\,2s^2\,2p^6\,3s^2\,3p^6\,4s^2\,3d^{10}\,4p^6\,5s^2\,4d^{10}\,5p^6\,6s^2\,4f^{14}\,5d^{10}$.</li>
+<li>$\ce{Ni^{2+}}$ (Z=28, 26 e⁻) : $1s^2\,2s^2\,2p^6\,3s^2\,3p^6\,3d^8$ (retirer les 2 électrons 4s).</li>
+<li>$\ce{Ag+}$ (Z=47, 46 e⁻) : $1s^2\,2s^2\,2p^6\,3s^2\,3p^6\,4s^2\,3d^{10}\,4p^6\,4d^{10}$ (l'argent est $4d^{10}\,5s^1$ ; Ag⁺ perd le 5s → $4d^{10}$).</li>
+</ul>
+<p><b>2.</b></p>
+<ul>
+<li>P : période 3, groupe 15, bloc p.</li>
+<li>Ga : période 4, groupe 13, bloc p.</li>
+<li>Mo : période 5, groupe 6, bloc d.</li>
+<li>Hg : période 6, groupe 12, bloc d.</li>
+<li>Ni (et $\ce{Ni^{2+}}$) : période 4, groupe 10, bloc d.</li>
+<li>Ag (et $\ce{Ag+}$) : période 5, groupe 11, bloc d.</li>
+</ul>`
+  },
+
+  // ---- Annales CT 2015 (Exercice 2 : Lewis/VSEPR)
+  {
+    id: 'atom_exo_2015_ct_lewis', exam: ['ct'], th: 'atom_vsepr', level: 3,
+    title: "CT 2015 — Lewis et VSEPR de S₂O et N₃⁻",
+    source: "CT Atomistique janvier 2015 (Université Claude Bernard Lyon 1, exercice 2 — 3 points)",
+    duration: 15, points: 4, tags: ['Lewis','VSEPR'],
+    statement: R`<p>On considère les molécules suivantes : $\ce{S2O}$ et $\ce{N3-}$.</p>
+<ol>
+<li>Donner leur notation de Lewis.</li>
+<li>Préciser le type structural des différentes molécules sous la forme $AX_mE_n$.</li>
+<li>Nommer (sans les représenter) la figure de répulsion et la géométrie de ces molécules.</li>
+</ol>
+<p>Données : $Z_\ce{O}=8$ ; $Z_\ce{S}=16$ ; $Z_\ce{N}=7$.</p>`,
+    hints: [
+      R`$\ce{S2O}$ : 2×6 + 6 = 18 e⁻ de valence.`,
+      R`$\ce{N3-}$ : 3×5 + 1 = 16 e⁻ de valence.`,
+      R`$\ce{S2O}$ : S central, $\ce{S-S}$ et $\ce{S=O}$.`,
+      R`$\ce{N3-}$ : structure linéaire $\ce{N=N=N-}$.`
+    ],
+    correction: R`<p><b>1.</b></p>
+<ul>
+<li>$\ce{S2O}$ : 18 e⁻. S central (moins électronégatif que O). Structure : $\ce{S=S=O}$ avec un doublet non liant sur le S terminal et deux doublets non liants sur O. Ou bien $\ce{S-S=O}$ avec plusieurs doublets non liants sur S. La forme la plus stable minimise les charges formelles : $\ce{S=S=O}$ avec S central portant un doublet non liant, O portant 2 doublets, S terminal 2 doublets.</li>
+<li>$\ce{N3-}$ : 16 e⁻. Structure linéaire $\ce{N=N=N-}$, avec charges formelles minimisées : le N central est neutre, les deux N terminaux portent -1 chacun (total -2) et un N terminal... attention, la somme doit être -1. Forme correcte : $\ce{[:N=N=N:]^-}$ (un N terminal neutre, un N terminal -1, et N central +1, total -1 ; ou bien doublets appropriés).</li>
+</ul>
+<p><b>2.</b></p>
+<ul>
+<li>$\ce{S2O}$ : type $AX_2E_1$ (2 liaisons, 1 doublet non liant sur S central).</li>
+<li>$\ce{N3-}$ : type $AX_2E_0$ (2 liaisons doubles, 0 doublet non liant sur N central).</li>
+</ul>
+<p><b>3.</b></p>
+<ul>
+<li>$\ce{S2O}$ : figure de répulsion triangulaire (3 domaines), géométrie coudée.</li>
+<li>$\ce{N3-}$ : figure de répulsion linéaire (2 domaines), géométrie linéaire.</li>
+</ul>`
+  },
+
+  // ---- Annales CT 2015 (Exercice 3 : Slater Mg/Cl)
+  {
+    id: 'atom_exo_2015_ct_slater', exam: ['ct'], th: 'atom_slater', level: 2,
+    title: "CT 2015 — Slater : comparaison Mg et Cl",
+    source: "CT Atomistique janvier 2015 (Université Claude Bernard Lyon 1, exercice 3)",
+    duration: 15, points: 4, tags: ['Slater','rayon'],
+    statement: R`<p>Données : $a_0 = 0{,}0529$ nm. Tables de Slater fournies avec le sujet.</p>
+<ol>
+<li>À l'aide des règles de Slater, calculer la charge nucléaire effective $Z^*$ pour un électron de valence, dans le cas des deux atomes $\ce{_{12}Mg}$ et $\ce{_{17}Cl}$.</li>
+<li>Calculer (en unité $a_0$) puis comparer les rayons de covalence des atomes de Mg et Cl.</li>
+<li>Ce résultat était-il prévisible ? Justifier.</li>
+</ol>`,
+    hints: [
+      R`Mg : $\sigma = 2\times1{,}00 + 8\times0{,}85 + 1\times0{,}35$ (les électrons 3s de Mg sont 2, mais l'électron étudié voit seulement l'autre 3s).`,
+      R`Cl : $\sigma = 2\times1{,}00 + 8\times0{,}85 + 6\times0{,}35$.`,
+      R`Les rayons se comparent via $R = a_0\,n^2/Z^*$ (même $n$ = 3).`
+    ],
+    correction: R`<p><b>1.</b> Mg (Z=12, $1s^2\,2s^2\,2p^6\,3s^2$) : $\sigma = 2\times1{,}00 + 8\times0{,}85 + 1\times0{,}35 = 2{,}00 + 6{,}80 + 0{,}35 = 9{,}15$. $Z^*_\ce{Mg} = 12 - 9{,}15 = 2{,}85$.<br>
+Cl (Z=17, $1s^2\,2s^2\,2p^6\,3s^2\,3p^5$) : $\sigma = 2\times1{,}00 + 8\times0{,}85 + 6\times0{,}35 = 2{,}00 + 6{,}80 + 2{,}10 = 10{,}90$. $Z^*_\ce{Cl} = 17 - 10{,}90 = 6{,}10$.</p>
+<p><b>2.</b> $R_\ce{Mg} \approx 0{,}0529\times9/2{,}85 \approx 0{,}167$ nm. $R_\ce{Cl} \approx 0{,}0529\times9/6{,}10 \approx 0{,}078$ nm. Donc $R_\ce{Mg} \gt R_\ce{Cl}$.</p>
+<p><b>3.</b> Oui : Mg et Cl sont dans la même période (n=3), mais Cl a un $Z^*$ bien plus grand (attraction plus forte), donc son rayon est plus petit. Cohérent avec la tendance « rayon diminue de gauche à droite ».</p>`
+  },
+
+  // ---- Annales CC2 2022 (Magnésium)
+  {
+    id: 'atom_exo_2022_cc2_mg', exam: ['cc2'], th: 'atom_slater', level: 3,
+    title: "CC2 2022 — Autour du magnésium (Slater, ionisation, NO₂/NH₃, NaCl)",
+    source: "CCF Atomistique 2022 (UE CHM1013L, épreuve 30 min)",
+    duration: 25, points: 8, tags: ['Slater','ionisation','VSEPR','cristallographie'],
+    statement: R`<p><b>Autour du magnésium.</b> Le magnésium est un élément de numéro atomique $Z=12$.</p>
+<ol>
+<li>Donner la configuration électronique de son état fondamental et sa structure de Lewis.</li>
+<li>Sur la base de sa configuration électronique, indiquez sa forme ionique la plus stable.</li>
+<li>Calculez avec la méthode de Slater la charge effective ressentie par le ou les électrons 3s du magnésium.</li>
+<li>Calculer l'énergie du ou des électrons 3s du magnésium.</li>
+<li>En déduire l'énergie d'ionisation pour passer de l'état fondamental du magnésium à son état ionique le plus stable.</li>
+</ol>
+<p><b>Lewis & VSEPR.</b> On considère les espèces $\ce{NO2}$ et $\ce{NH3}$.</p>
+<ol start="6">
+<li>Donner la notation de Lewis de chacun des atomes.</li>
+<li>Indiquer le nombre global d'électrons de valence de chaque espèce chimique et donner la représentation de Lewis de chacune d'elles.</li>
+<li>Préciser le type structural $AX_mE_n$ et la figure de répulsion.</li>
+<li>Représenter la géométrie de ces espèces.</li>
+</ol>
+<p><b>Structure cristalline.</b> Le sodium à l'état métallique cristallise avec une structure cubique centrée.</p>
+<ol start="10">
+<li>Son rayon atomique est de 180 pm. Calculez le paramètre de maille du sodium et sa masse volumique.</li>
+</ol>
+<p>Données : $M(\ce{Na}) = 23$ g·mol⁻¹ ; $N_A = 6{,}02\times10^{23}$ mol⁻¹.</p>`,
+    hints: [
+      R`Mg : $1s^2\,2s^2\,2p^6\,3s^2$. Ion stable : perte des 2 électrons 3s → $\ce{Mg^{2+}}$ (structure électronique de Ne).`,
+      R`Slater : $\sigma = 2\times1{,}00 + 8\times0{,}85 + 1\times0{,}35$.`,
+      R`Énergie : $E = -13{,}6\,Z^{*2}/n^2$ eV.`,
+      R`Cubique centré : $N = 2$ ; $4R = a\sqrt3$ ; $\rho = NM/(N_A\,a^3)$.`,
+      R`$\ce{NO2}$ : 5 + 12 = 17 e⁻ (radicalaire).`,
+      R`$\ce{NH3}$ : 5 + 3 = 8 e⁻ (4 doublets : 3 liaisons + 1 non liant).`
+    ],
+    correction: R`<p><b>1.</b> Mg ($1s^2\,2s^2\,2p^6\,3s^2$). Structure de Lewis : Mg avec 2 électrons de valence (notation $\ce{Mg^{. .}}$ ou $\ce{Mg}$ avec 2 points).</p>
+<p><b>2.</b> Ion stable : $\ce{Mg^{2+}}$ (perte des 2 e⁻ de valence → structure de Ne, gaz noble).</p>
+<p><b>3.</b> $\sigma = 2\times1{,}00 + 8\times0{,}85 + 1\times0{,}35 = 9{,}15$. $Z^* = 12 - 9{,}15 = 2{,}85$.</p>
+<p><b>4.</b> $E_{3s} = -13{,}6\times(2{,}85)^2/9 = -13{,}6\times8{,}12/9 \approx -12{,}3$ eV.</p>
+<p><b>5.</b> $E_\text{ion} \approx 2\times12{,}3 = 24{,}5$ eV (les deux électrons 3s sont arrachés). La valeur tabulée de $I_1$ du Mg est 7,65 eV : Slater surestime.</p>
+<p><b>6.</b> N : $1s^2\,2s^2\,2p^3$ (5 e⁻ de valence, 3 célibataires, notation $\ce{\cdot N\cdot}$ avec un doublet non liant et 3 célibataires). H : 1s¹ (1 e⁻ célibataire). O : $1s^2\,2s^2\,2p^4$ (6 e⁻ de valence, 2 célibataires, 2 doublets non liants).</p>
+<p><b>7.</b> $\ce{NO2}$ : 17 e⁻ (espèce radicalaire, 1 électron célibataire). Structure : O=N-O· (ou O=N·-O). <br>
+$\ce{NH3}$ : 8 e⁻. Structure : 3 liaisons N-H + 1 doublet non liant sur N.</p>
+<p><b>8.</b> $\ce{NO2}$ : $AX_2E_1$ (2 liaisons + 1 doublet non liant + 1 électron célibataire sur N ; ce dernier compte comme un domaine). Figure de répulsion : triangulaire. <br>
+$\ce{NH3}$ : $AX_3E_1$. Figure de répulsion : tétraédrique.</p>
+<p><b>9.</b> $\ce{NO2}$ : coudée (angle > 120° ou ~134°, selon les sources). <br>
+$\ce{NH3}$ : pyramidale trigonale (~107°).</p>
+<p><b>10.</b> Cubique centré : $N = 2$, $4R = a\sqrt3 \Rightarrow a = 4R/\sqrt3 = 4\times180/\sqrt3 \approx 415{,}7$ pm $= 4{,}157\times10^{-8}$ cm. $a^3 \approx 7{,}18\times10^{-23}$ cm³.<br>
+$\rho = \dfrac{2\times23}{6{,}02\times10^{23}\times7{,}18\times10^{-23}} \approx 1{,}06$ g·cm⁻³.</p>`
+  },
+
+  // ---- Annales CT 2023 (CO2, BrF5, Mn/S2-/Y3+, SO2, Au)
+  {
+    id: 'atom_exo_2023_ct_all', exam: ['ct'], th: 'atom_vsepr', level: 3,
+    title: "CT 2023 — CO₂/BrF₅, Mn/S²⁻/Y³⁺, SO₂, or CFC",
+    source: "CT Atomistique 2023 (Université Claude Bernard Lyon 1, 4 exercices)",
+    duration: 30, points: 10, tags: ['Lewis','VSEPR','configuration','moment dipolaire','cristallographie'],
+    statement: R`<p><b>Exercice 1.</b> On considère les molécules $\ce{CO2}$ et $\ce{BrF5}$.</p>
+<ol>
+<li>Donner leur notation de Lewis.</li>
+<li>Préciser le type structural $AX_mE_n$.</li>
+<li>Nommer la figure de répulsion et la géométrie.</li>
+</ol>
+<p><b>Exercice 2.</b> On considère $\ce{_{25}Mn}$, $\ce{_{16}S^{2-}}$, $\ce{_{39}Y^{3+}}$.</p>
+<ol start="4">
+<li>Écrire leurs configurations électroniques.</li>
+<li>Indiquer leur position (période, colonne).</li>
+</ol>
+<p><b>Exercice 3.</b> $\ce{SO2}$ possède un moment dipolaire permanent de 1,63 D.</p>
+<ol start="6">
+<li>Donner la notation de Lewis de $\ce{SO2}$.</li>
+<li>Préciser le type $AX_mE_n$ et représenter la géométrie.</li>
+<li>Tracer la direction du moment dipolaire global.</li>
+<li>Relier le moment dipolaire de la molécule au moment de chaque liaison et en déduire le moment de liaison.</li>
+<li>Calculer le pourcentage de caractère ionique de la liaison S-O.</li>
+</ol>
+<p><b>Exercice 4.</b> L'or solide cristallise en CFC, paramètre $a = 4{,}08$ Å.</p>
+<ol start="11">
+<li>Démontrer la relation entre $a$ et $R$, puis calculer $R$.</li>
+</ol>
+<p>Données : $Z_\ce{C}=6$ ; $Z_\ce{O}=8$ ; $Z_\ce{Br}=35$ ; $Z_\ce{F}=9$ ; $Z_\ce{S}=16$ ; $d_{\ce{S-O}} = 0{,}143$ nm ; angle O-S-O = 119° ; $e = 1{,}602\times10^{-19}$ C ; 1 D = $3{,}33\times10^{-30}$ C·m.</p>`,
+    hints: [
+      R`$\ce{CO2}$ : 16 e⁻, C central, 2 doubles liaisons.`,
+      R`$\ce{BrF5}$ : Br central (5 liaisons simples + 1 doublet non liant).`,
+      R`$\mu_\text{liaison} = \mu_\text{mol}/(2\cos(\alpha/2))$.`,
+      R`CFC : contact selon la diagonale de face, $4R = a\sqrt2$.`
+    ],
+    correction: R`<p><b>1.</b> $\ce{CO2}$ : $\ce{O=C=O}$ (C central, 2 doubles liaisons, 0 doublet non liant). <br>
+$\ce{BrF5}$ : Br central, 5 liaisons simples Br-F, 1 doublet non liant sur Br.</p>
+<p><b>2.</b> $\ce{CO2}$ : $AX_2E_0$. $\ce{BrF5}$ : $AX_5E_1$.</p>
+<p><b>3.</b> $\ce{CO2}$ : figure de répulsion linéaire, géométrie linéaire (180°). <br>
+$\ce{BrF5}$ : figure de répulsion octaédrique, géométrie <b>pyramide à base carrée</b>.</p>
+<p><b>4.</b> Mn (Z=25) : $1s^2\,2s^2\,2p^6\,3s^2\,3p^6\,4s^2\,3d^5$. <br>
+$\ce{S^{2-}}$ (Z=16, 18 e⁻) : $1s^2\,2s^2\,2p^6\,3s^2\,3p^6$. <br>
+$\ce{Y^{3+}}$ (Z=39, 36 e⁻) : $1s^2\,2s^2\,2p^6\,3s^2\,3p^6\,4s^2\,3d^{10}\,4p^6$ (structure de Kr).</p>
+<p><b>5.</b> Mn : période 4, groupe 7, bloc d. S : période 3, groupe 16, bloc p. Y : période 5, groupe 3, bloc d.</p>
+<p><b>6.</b> $\ce{SO2}$ : S central, O=S=O avec un doublet non liant sur S.</p>
+<p><b>7.</b> $AX_2E_1$ → coudée (angle 119°).</p>
+<p><b>8.</b> Les 2 moments de liaison $\ce{S-O}$ pointent vers les O, la résultante pointe vers le bas (bissectrice externe).</p>
+<p><b>9.</b> $\mu_{\ce{S-O}} = \dfrac{1{,}63}{2\cos(59{,}5°)} \approx \dfrac{1{,}63}{2\times0{,}507} \approx 1{,}61$ D.</p>
+<p><b>10.</b> $d = 0{,}143$ nm. $\delta = \dfrac{1{,}61\times3{,}33\times10^{-30}}{1{,}602\times10^{-19}\times1{,}43\times10^{-10}} \approx 0{,}23$, soit <b>23 %</b>.</p>
+<p><b>11.</b> En CFC, les atomes sont tangents selon la diagonale de face : $4R = a\sqrt2$, donc $R = a\sqrt2/4 = 4{,}08\times1{,}414/4 \approx 1{,}443$ Å $\approx 0{,}144$ nm.</p>`
+  },
+
+  // ---- Annales CT 2025 (H2S)
+  {
+    id: 'atom_exo_2025_ct_h2s', exam: ['ct'], th: 'atom_polarite', level: 3,
+    title: "CT 2025 — Géométrie et polarité de H₂S",
+    source: "CT Atomistique 2025 (exercice 1 — 6 points)",
+    duration: 20, points: 6, tags: ['VSEPR','polarité'],
+    statement: R`<p><b>Géométrie et polarité du sulfure d'hydrogène (H₂S).</b></p>
+<ol>
+<li>Écrire la configuration électronique du soufre $\ce{_{16}S}$.</li>
+<li>Dessiner la structure de Lewis de $\ce{H2S}$.</li>
+<li>Combien d'électrons de valence possède chaque atome (soufre et hydrogène) ?</li>
+<li>Combien de doublets liants et non liants sont présents autour de l'atome central (le soufre) ?</li>
+<li>Quelle est la géométrie et la forme de la molécule $\ce{H2S}$ ?</li>
+<li>La molécule $\ce{H2S}$ est-elle polaire ou apolaire ? Le cas échéant, calculer sa polarité en Debye.</li>
+<li>Compte tenu du résultat de la question 6, la molécule $\ce{H2S}$ sera-t-elle soluble dans l'eau ? (justifier)</li>
+</ol>
+<p>Données : angle H-S-H = 92° ; moment de la liaison S-H : $\mu = 0{,}7$ D.</p>`,
+    hints: [
+      R`S : $1s^2\,2s^2\,2p^6\,3s^2\,3p^4$.`,
+      R`$\ce{H2S}$ : 6 + 2 = 8 e⁻ = 4 doublets.`,
+      R`$\mu_\text{mol} = 2\mu_\text{liaison}\cos(\alpha/2)$.`,
+      R`Règle empirique : polaire ↔ polaire (eau).`
+    ],
+    correction: R`<p><b>1.</b> S : $1s^2\,2s^2\,2p^6\,3s^2\,3p^4$.</p>
+<p><b>2.</b> $\ce{H2S}$ : S central, 2 liaisons simples S-H, 2 doublets non liants sur S.</p>
+<p><b>3.</b> S : 6 e⁻ de valence. H : 1 e⁻ chacun.</p>
+<p><b>4.</b> S : 2 doublets liants (les liaisons S-H) et 2 doublets non liants.</p>
+<p><b>5.</b> Type $AX_2E_2$ → figure de répulsion tétraédrique → géométrie <b>coudée</b>. Angle H-S-H = 92° (fortement déformé par les 2 doublets non liants et la taille du soufre).</p>
+<p><b>6.</b> Polaire : $\mu_\text{mol} = 2\times0{,}7\times\cos(46°) = 1{,}4\times0{,}695 \approx 0{,}97$ D. Molécule <b>polaire</b>.</p>
+<p><b>7.</b> Soluble dans l'eau, car polaire (règle empirique « qui se ressemble se dissout »). De plus, H₂S peut former des liaisons hydrogène faibles avec H₂O via son doublet non liant.</p>`
+  },
+
+  // ---- Annales CT 2025 (Fer α/γ)
+  {
+    id: 'atom_exo_2025_ct_fer', exam: ['ct'], th: 'atom_solides', level: 3,
+    title: "CT 2025 — Phase du fer (ferrite CC / austénite CFC)",
+    source: "CT Atomistique 2025 (exercice 4 — 3 ou 4 points selon l'énoncé)",
+    duration: 20, points: 5, tags: ['cristallographie','CC','CFC'],
+    statement: R`<p>Le fer cristallise sous forme de <b>ferrite</b> (structure cubique centrée) ou d'<b>austénite</b> (structure cubique face centrée) suivant la température.</p>
+<ol>
+<li>Calculez la compacité et la masse volumique de ces deux phases du fer.</li>
+</ol>
+<p>Données : $M_\ce{Fe} = 56$ g·mol⁻¹ ; $R_\ce{Fe} = 0{,}14$ nm ; $N_A = 6{,}022\times10^{23}$ mol⁻¹.</p>`,
+    hints: [
+      R`CC : $N=2$, $a = 4R/\sqrt3$, compacité = 0,68.`,
+      R`CFC : $N=4$, $a = 4R/\sqrt2$, compacité = 0,74.`,
+      R`$\rho = NM/(N_A\,a^3)$ avec $a$ en cm.`
+    ],
+    correction: R`<p><b>Ferrite (CC)</b> : $N=2$ ; $a = 4R/\sqrt3 = 4\times0{,}14/\sqrt3 \approx 0{,}323$ nm $= 3{,}23\times10^{-8}$ cm. $a^3 \approx 3{,}37\times10^{-23}$ cm³.<br>
+Compacité : $C = 2\times\frac{4}{3}\pi R^3/a^3 = \frac{8\pi}{3}\times\frac{(0{,}14)^3}{(0{,}323)^3} \approx 0{,}68$.<br>
+Masse volumique : $\rho = \dfrac{2\times56}{6{,}022\times10^{23}\times3{,}37\times10^{-23}} \approx 7{,}55$ g·cm⁻³.</p>
+<p><b>Austénite (CFC)</b> : $N=4$ ; $a = 4R/\sqrt2 = 4\times0{,}14/\sqrt2 \approx 0{,}396$ nm $= 3{,}96\times10^{-8}$ cm. $a^3 \approx 6{,}20\times10^{-23}$ cm³.<br>
+Compacité : $C \approx 0{,}74$.<br>
+Masse volumique : $\rho = \dfrac{4\times56}{6{,}022\times10^{23}\times6{,}20\times10^{-23}} \approx 7{,}51$ g·cm⁻³.</p>
+<p>Les deux phases ont des masses volumiques très proches (~7,5 g·cm⁻³), ce qui est cohérent avec les valeurs tabulées du fer (7,87 g·cm⁻³ ; l'écart vient des approximations sur le rayon).</p>`
+  },
+
+  // ---- Annales CC2 2023 (Potassium)
+  {
+    id: 'atom_exo_2023_cc2_k', exam: ['cc2'], th: 'atom_slater', level: 3,
+    title: "CC2 2023 — Le potassium (config, Slater, ionisation, isotopes)",
+    source: "CC2 Atomistique 2023 (Université Claude Bernard Lyon 1, épreuve 30 min)",
+    duration: 25, points: 9, tags: ['Slater','isotopes','hydrogénoïde'],
+    statement: R`<p><b>Le potassium.</b></p>
+<ol>
+<li>Écrire la configuration électronique du potassium $\ce{_{19}K}$ et indiquer son nombre d'électrons de valence.</li>
+<li>En déduire sa position dans le tableau périodique (ligne et colonne).</li>
+<li>Indiquer, en le justifiant, la forme la plus stable du potassium sous sa forme ionique.</li>
+<li>Calculer avec les constantes de Slater l'écrantage et la charge effective $Z^*$ d'un électron 4s du potassium.</li>
+<li>Calculer l'énergie d'un électron 4s du potassium à l'état fondamental.</li>
+<li>En déduire l'énergie d'ionisation du potassium.</li>
+<li>À quelle longueur d'excitation cela correspond-il ?</li>
+<li>Quelle est la charge de l'ion hydrogénoïde du potassium ?</li>
+<li>Calculer le niveau d'énergie de l'état fondamental et des 2 premiers états excités de l'ion hydrogénoïde du potassium.</li>
+<li>Le potassium naturel a une masse de 39,0983 u et possède deux isotopes majoritaires. Le premier est $^{39}\ce{K}$ (masse 38,9637 u, abondance 93,27 %). Déterminer la masse atomique du deuxième isotope.</li>
+<li>Déduire son nombre de masse et son nombre de neutrons.</li>
+</ol>`,
+    hints: [
+      R`K : $1s^2\,2s^2\,2p^6\,3s^2\,3p^6\,4s^1$.`,
+      R`Slater : $\sigma = 2\times1{,}00 + 8\times0{,}85 + 8\times0{,}85 + 0\times0{,}35$ pour l'électron 4s (couche n−2 = 2s/2p, couche n−1 = 3s/3p).`,
+      R`Ion stable : perte de l'électron 4s → $\ce{K+}$.`,
+      R`Ion hydrogénoïde : Z électrons arrachés sauf 1 → $\ce{K^{18+}}$.`,
+      R`Deuxième isotope : $x_2 = 1 - 0{,}9327$, et $x_2\cdot m_2 = 39{,}0983 - 0{,}9327\times38{,}9637$.`
+    ],
+    correction: R`<p><b>1.</b> K : $1s^2\,2s^2\,2p^6\,3s^2\,3p^6\,4s^1$. 1 électron de valence.</p>
+<p><b>2.</b> Période 4 (n=4 occupé), groupe 1 (bloc s, 1 e⁻ de valence).</p>
+<p><b>3.</b> $\ce{K+}$ : perte de l'électron 4s → structure de Ar (gaz noble, très stable).</p>
+<p><b>4.</b> $\sigma = 2\times1{,}00 + 8\times0{,}85 + 8\times0{,}85 = 2{,}00 + 6{,}80 + 6{,}80 = 15{,}60$.<br>
+(Pas d'autre électron 4s.) $Z^* = 19 - 15{,}60 = 3{,}40$.</p>
+<p><b>5.</b> $E_{4s} = -13{,}6\times(3{,}40)^2/16 = -13{,}6\times11{,}56/16 \approx -9{,}83$ eV.</p>
+<p><b>6.</b> $E_\text{ion} \approx 9{,}83$ eV. Valeur tabulée : 4,34 eV (Slater surestime).</p>
+<p><b>7.</b> $\lambda = 1240/E = 1240/9{,}83 \approx 126$ nm (UV).</p>
+<p><b>8.</b> Ion hydrogénoïde du potassium : $\ce{K^{18+}}$ (Z = 19, un seul électron restant).</p>
+<p><b>9.</b> $E_n = -13{,}6\times19^2/n^2 = -4910/n^2$ eV.<br>
+$E_1 = -4910{,}0$ eV ; $E_2 = -1227{,}5$ eV ; $E_3 = -545{,}6$ eV.</p>
+<p><b>10.</b> $39{,}0983 = 0{,}9327\times38{,}9637 + 0{,}0673\times m_2$.<br>
+$0{,}0673\,m_2 = 39{,}0983 - 36{,}338 = 2{,}7603$, donc $m_2 \approx 41{,}02$ u.</p>
+<p><b>11.</b> Nombre de masse $A = 41$, nombre de neutrons $= 41 - 19 = 22$.</p>`
+  },
+
+  // ---- Annales CT 2021 (config + SbCl3/F2S + Slater)
+  {
+    id: 'atom_exo_2021_ct_all', exam: ['ct'], th: 'atom_config', level: 3,
+    title: "CT 2021 — Configurations, VSEPR et Slater",
+    source: "3e CC Atomistique 12 janvier 2022 (UE CHM1007L, épreuve 30 min)",
+    duration: 25, points: 10, tags: ['configuration','VSEPR','Slater'],
+    statement: R`<p><b>Exercice 1 (3,5 points).</b> On considère les atomes et ions : $\ce{_{13}Al^{3+}}$, $\ce{_{15}P}$, $\ce{_{29}Cu^{2+}}$, $\ce{_{33}As^{3-}}$, $\ce{_{38}Sr}$, $\ce{_{47}Ag+}$.</p>
+<ol>
+<li>Écrire la configuration électronique des différents atomes et ions.</li>
+<li>Indiquer leur position dans le tableau périodique.</li>
+</ol>
+<p><b>Exercice 2 (4 points).</b> On considère $\ce{SbCl3}$ et $\ce{F2S}$.</p>
+<ol start="3">
+<li>Donner la notation de Lewis de ces molécules.</li>
+<li>Préciser le type $AX_mE_n$ et la figure de répulsion.</li>
+<li>Représenter et nommer la géométrie.</li>
+</ol>
+<p><b>Exercice 3 (2,5 points).</b></p>
+<ol start="6">
+<li>En utilisant la méthode de Slater, calculer $Z^*$ des électrons de valence de $\ce{_9F}$ et $\ce{_{17}Cl}$.</li>
+<li>Calculer (en $a_0$) et comparer les rayons de ces deux atomes.</li>
+<li>Ce résultat était-il prévisible ? Justifier.</li>
+</ol>
+<p>Données : $Z_\ce{O}=8$ ; $Z_\ce{F}=9$ ; $Z_\ce{S}=16$ ; $Z_\ce{Cl}=17$ ; $Z_\ce{Sb}=51$.</p>`,
+    hints: [
+      R`Configurations : utiliser Klechkovsky puis retirer les électrons $ns$ pour les cations, ajouter pour les anions.`,
+      R`$\ce{SbCl3}$ : Sb central, 3 liaisons Sb-Cl + 1 doublet non liant → $AX_3E_1$.`,
+      R`$\ce{F2S}$ (ou $\ce{SF2}$) : S central, 2 liaisons S-F + 2 doublets non liants → $AX_2E_2$.`,
+      R`F : $Z^* = 9 - (2\times0{,}85 + 6\times0{,}35)$. Cl : $Z^* = 17 - (2\times1{,}00 + 8\times0{,}85 + 6\times0{,}35)`.`
+    ],
+    correction: R`<p><b>1.</b></p>
+<ul>
+<li>$\ce{Al^{3+}}$ (Z=13, 10 e⁻) : $1s^2\,2s^2\,2p^6$ (structure de Ne).</li>
+<li>P (Z=15) : $1s^2\,2s^2\,2p^6\,3s^2\,3p^3$.</li>
+<li>$\ce{Cu^{2+}}$ (Z=29, 27 e⁻) : $1s^2\,2s^2\,2p^6\,3s^2\,3p^6\,3d^9$.</li>
+<li>$\ce{As^{3-}}$ (Z=33, 36 e⁻) : $1s^2\,2s^2\,2p^6\,3s^2\,3p^6\,4s^2\,3d^{10}\,4p^6$ (structure de Kr).</li>
+<li>Sr (Z=38) : $1s^2\,2s^2\,2p^6\,3s^2\,3p^6\,4s^2\,3d^{10}\,4p^6\,5s^2$.</li>
+<li>$\ce{Ag+}$ (Z=47, 46 e⁻) : $1s^2\,2s^2\,2p^6\,3s^2\,3p^6\,4s^2\,3d^{10}\,4p^6\,4d^{10}$.</li>
+</ul>
+<p><b>2.</b> Al : période 3, groupe 13 ; P : période 3, groupe 15 ; Cu : période 4, groupe 11 ; As : période 4, groupe 15 ; Sr : période 5, groupe 2 ; Ag : période 5, groupe 11. (Les ions ont la même position que l'atome neutre.)</p>
+<p><b>3.</b> $\ce{SbCl3}$ : Sb central (moins électronégatif), 3 liaisons simples Sb-Cl, 1 doublet non liant sur Sb. <br>
+$\ce{F2S}$ (= $\ce{SF2}$) : S central, 2 liaisons simples S-F, 2 doublets non liants sur S.</p>
+<p><b>4.</b> $\ce{SbCl3}$ : $AX_3E_1$. Figure de répulsion tétraédrique.<br>
+$\ce{F2S}$ : $AX_2E_2$. Figure de répulsion tétraédrique.</p>
+<p><b>5.</b> $\ce{SbCl3}$ : géométrie <b>pyramidale à base trigonale</b>. <br>
+$\ce{F2S}$ : géométrie <b>coudée</b>.</p>
+<p><b>6.</b> F : $\sigma = 2\times0{,}85 + 6\times0{,}35 = 1{,}70 + 2{,}10 = 3{,}80$. $Z^*_\ce{F} = 9 - 3{,}80 = 5{,}20$.<br>
+Cl : $\sigma = 2\times1{,}00 + 8\times0{,}85 + 6\times0{,}35 = 2{,}00 + 6{,}80 + 2{,}10 = 10{,}90$. $Z^*_\ce{Cl} = 17 - 10{,}90 = 6{,}10$.</p>
+<p><b>7.</b> $R_\ce{F} \approx 0{,}0529\times4/5{,}20 \approx 0{,}041$ nm.<br>
+$R_\ce{Cl} \approx 0{,}0529\times9/6{,}10 \approx 0{,}078$ nm.<br>
+$R_\ce{F} \lt R_\ce{Cl}$.</p>
+<p><b>8.</b> Oui : F est au-dessus de Cl dans le tableau périodique, donc $n_\ce{F} = 2 \lt n_\ce{Cl} = 3$. Le rayon augmente de haut en bas.</p>`
+  }
+
+  ]);
+
+  /* ==================================================================
+     SUJETS BLANCS (organisés par épreuve)
+     ================================================================== */
+  if (!Array.isArray(P.sujetsBlancs)) P.sujetsBlancs = [];
+  const sujetsAtomo = [
+    {
+      id: 'atom_sb_cc2_1', title: 'Sujet blanc CC2 n°1 — Hydrogénoïdes et ions',
+      exam: 'cc2', level: 3, duration: 60, points: 15,
+      ids: ['atom_exo_2014_cc2_b4', 'atom_exo_2014_cc2_formule', 'atom_exo_001'],
+      description: 'Hydrogénoïde B⁴⁺, formule à partir des masses, mole et isotopes.'
+    },
+    {
+      id: 'atom_sb_cc2_2', title: 'Sujet blanc CC2 n°2 — Slater et configurations',
+      exam: 'cc2', level: 3, duration: 60, points: 15,
+      ids: ['atom_exo_2022_cc2_mg', 'atom_exo_2023_cc2_k', 'atom_exo_003'],
+      description: 'Magnésium (Slater + NO₂/NH₃ + NaCl), potassium (Slater + isotopes), configurations.'
+    },
+    {
+      id: 'atom_sb_ct_1', title: 'Sujet blanc CT n°1 — Configurations, VSEPR, cristaux',
+      exam: 'ct', level: 3, duration: 60, points: 18,
+      ids: ['atom_exo_2023_ct_all', 'atom_exo_2025_ct_fer', 'atom_exo_2015_ct_slater'],
+      description: 'CO₂/BrF₅, Mn/S²⁻/Y³⁺, SO₂, or CFC, fer CC/CFC, Slater Mg/Cl.'
+    },
+    {
+      id: 'atom_sb_ct_2', title: 'Sujet blanc CT n°2 — Annales variées',
+      exam: 'ct', level: 3, duration: 60, points: 18,
+      ids: ['atom_exo_2015_ct_config', 'atom_exo_2015_ct_lewis', 'atom_exo_2025_ct_h2s', 'atom_exo_2021_ct_all'],
+      description: 'Configurations et ions, Lewis VSEPR, H₂S (polarité), annales 2021 complètes.'
+    }
+  ];
+  const existSubjectIds = new Set(P.sujetsBlancs.map(s => s.id));
+  sujetsAtomo.forEach(sb => { if (!existSubjectIds.has(sb.id)) P.sujetsBlancs.push(sb); });
+
+  console.log('[Atomo P3] Chargé :',
+    P.qcm.filter(q => String(q.id || '').startsWith('atom_')).length, 'QCM,',
+    P.exos.filter(e => String(e.id || '').startsWith('atom_')).length, 'exercices.'
+  );
+})();
+</script>
+<!-- ═══════════════════════════════════════════════════════════════════════
+     ⚛️ FIN DE LA PARTIE 3/3 — MODULE ATOMISTIQUE COMPLET
+     ═══════════════════════════════════════════════════════════════════════ -->

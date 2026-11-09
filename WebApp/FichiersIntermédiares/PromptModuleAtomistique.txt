@@ -1,0 +1,1328 @@
+# MISSION — CRÉATION DU MODULE ATOMISTIQUE
+
+Tu es un développeur expert en HTML, CSS et JavaScript. Ta mission est de créer un module complet de révision d'**Atomistique**, destiné à être intégré dans mon application existante de Physique-Chimie.
+
+Tu ne disposes PAS du code source de l'application principale. Tu disposes uniquement du fichier skill ci-dessous, qui décrit son architecture et ses contraintes techniques, ainsi que des sources pédagogiques.
+
+**RÈGLE ABSOLUE :** je veux un véritable ajout à l'application existante, pas une seconde application, pas une démo et pas une reconstruction de l'interface.
+
+## 1. CONTENU ET ORGANISATION
+
+Le module Atomistique doit disposer de toutes les pages suivantes, sur le même principe que les autres matières :
+
+- **Accueil :** présentation du module, statistiques de progression et conseils de révision.
+- **Cours :** cours intégral, structuré en chapitres, avec explications, formules, exemples, tableaux et schémas utiles.
+- **Fiches :** fiches synthétiques reprenant les définitions, méthodes, formules et pièges importants.
+- **Flashcards :** questions/réponses couvrant l'ensemble du programme.
+- **QCM :** questions de différents niveaux, avec réponses et explications détaillées.
+- **Exos :** exercices originaux, similaires aux TD en difficulté et en méthode, mais sans simple copier-coller des énoncés.
+- **Exos DS / Sujets blancs :** véritables exercices issus des annales fournies, correctement attribués à leur année et leur épreuve.
+- **Outils :** une petite expérience ou visualisation interactive originale, avec un effet visuel soigné, permettant de mieux comprendre une notion ou de vérifier des résultats. Cette page est secondaire : ne lui consacre pas un temps disproportionné.
+
+Les exercices, QCM et sujets blancs doivent proposer des indices consultables, des corrections détaillées et une présentation agréable. Les flashcards doivent être retournables et les QCM doivent fournir un véritable retour pédagogique.
+
+## 2. EXIGENCES PÉDAGOGIQUES
+
+Le cours doit couvrir l'intégralité du programme présent dans les sources, sans oublier les dernières parties.
+
+Les TD servent de référence pour construire des exercices d'entraînement originaux. Les annales servent de référence pour les exercices de DS : conserve leurs énoncés et leurs références fidèlement.
+
+Adapte le niveau à une première année de prépa intégrée Polytech. Les explications doivent être suffisamment détaillées pour apprendre réellement le cours, pas simplement réciter des formules.
+
+Ne remplis pas artificiellement les pages. Privilégie un contenu juste, complet, progressif et bien réparti entre les thèmes.
+
+Ne crée pas de notions ou de corrections en prétendant qu'elles figurent dans les sources. Signale les informations manquantes ou les éventuelles incohérences.
+
+## 3. CONTRAINTES TECHNIQUES
+
+Le fichier skill constitue ta référence technique prioritaire.
+
+Respecte strictement ses structures de données, les conventions d'identifiants, les points d'intégration et les règles de compatibilité.
+
+En particulier :
+- Ajouter Atomistique comme troisième matière réellement indépendante, sans la mélanger à l'optique ou à l'électricité.
+- Préserver intégralement les deux matières existantes.
+- Réutiliser le moteur d'affichage et les fonctionnalités déjà présentes.
+- Ne jamais recréer une interface ou un système de progression concurrent.
+- Prévoir les modifications minimales du moteur nécessaires pour que toutes les pages fonctionnent.
+- Séparer réellement les exercices d'entraînement des exercices d'annales.
+
+Si un détail technique ne peut pas être établi avec les informations fournies, ne l'invente pas : identifie précisément le point bloquant et propose une modification minimale.
+
+## 4. LIVRAISON EN PLUSIEURS PARTIES — TRÈS IMPORTANT
+
+Le code risque d'être volumineux. Je veux donc que tu le livres en **3 réponses successives maximum**, et non trois parties dans une même réponse.
+
+Procède impérativement ainsi :
+
+1. Dans ta première réponse, livre uniquement la **PARTIE 1/3**.
+2. Attends que je t'écrive « suite » ou « partie suivante ».
+3. Livre alors uniquement la **PARTIE 2/3**.
+4. Attends à nouveau ma demande.
+5. Livre enfin la **PARTIE 3/3**, qui termine proprement le code.
+
+Ne livre JAMAIS les trois parties en une seule réponse. Ne prends pas d'initiative pour enchaîner sans mon signal.
+
+Chaque partie doit comporter des commentaires très visibles indiquant :
+- son numéro ;
+- son début et sa fin ;
+- l'endroit exact où coller la partie suivante.
+
+Les trois parties du bloc JavaScript principal doivent être parfaitement compatibles lorsqu'elles sont assemblées dans l'ordre. Ne répète pas du code déjà livré et ne laisse aucun morceau manquant.
+
+Les éventuels patchs qui doivent remplacer des extraits du moteur existant doivent être clairement séparés du bloc JavaScript principal et accompagnés de leurs emplacements précis.
+
+À la fin de la troisième partie, donne uniquement les instructions nécessaires pour intégrer les différents blocs et effectuer les vérifications finales.
+
+## 5. DOCUMENTS DE RÉFÉRENCE
+
+### A — FICHIER SKILL TECHNIQUE
+
+SKILL — INTÉGRATION D’UN MODULE ATOMISTIQUE DANS L’APPLICATION DE RÉVISION
+Version : novembre 2026
+
+OBJECTIF
+Ce document décrit l’architecture réelle de l’application et les contraintes nécessaires pour ajouter une troisième matière, Atomistique. Le cours, le TD et les annales fournis séparément sont les seules références pédagogiques. Il ne faut ni reconstruire l’application ni créer une application imbriquée.
+
+1. ARCHITECTURE EXISTANTE
+- L’application est un fichier HTML autonome avec CSS et JavaScript intégrés.
+- Le moteur de révision de la partie Physique utilise l’objet global `window.PHY`.
+- Les contenus sont stockés dans les tableaux suivants :
+  - `P.chapters` : chapitres du cours ;
+  - `P.fiches` : fiches de révision ;
+  - `P.cards` : flashcards ;
+  - `P.qcm` : questions à choix multiples ;
+  - `P.exos` : exercices et exercices utilisés pour les sujets blancs ;
+  - `P.themes` : dictionnaire des thèmes (clé → nom affiché).
+- Le moteur possède déjà les pages suivantes : `home`, `cours`, `fiches`, `cards`, `qcm`, `exos`, `ds`, `outils`. Il sait déjà afficher les cours, fiches, cartes, QCM, exercices, corrections et sujets blancs chronométrés.
+- Le sélecteur de matière actuel ne reconnaît que `optique` et `elec` (Électricité). Il n’existe PAS encore de matière Atomistique.
+- Le filtrage actuel classe comme électricité les objets dont l’identifiant ou le thème commence par `elec_`. Tout le reste est considéré comme de l’optique. Par conséquent, ajouter des objets `atom_...` dans les tableaux sans modifier le moteur les ferait apparaître avec l’optique : ce n’est pas une intégration correcte.
+
+2. EXTENSION OBLIGATOIRE DU MOTEUR POUR AJOUTER ATOMISTIQUE
+Il faut ajouter la troisième matière `atom` au moteur existant, en ne modifiant que les points nécessaires. Les zones/fonctions concernées dans le moteur actuel sont :
+- Le sélecteur de matière `.ph-subtabs` dans la création de `app.innerHTML` : ajouter un bouton `data-subject="atom"` intitulé « ⚛️ Atomistique ».
+- La normalisation de `st.subject` au chargement : accepter `optique`, `elec` et `atom`, tout en conservant `optique` comme valeur par défaut pour les anciennes sauvegardes.
+- Les fonctions `isElectricItem`, `belongsToSubject`, `subjectItems` et `subjectLabel` : ajouter une détection Atomistique basée sur les préfixes `atom_` des identifiants et/ou des thèmes. Les trois matières doivent être mutuellement exclusives.
+- La fonction `changeSubject` : accepter aussi `atom` et réinitialiser les filtres temporaires comme pour les deux autres matières.
+- Les statistiques QCM `st.qcm.bestBySubject` : ajouter la clé `atom` sans supprimer ni écraser les scores existants.
+- La page d’accueil `viewHome` : afficher un descriptif et un plan de révision cohérents avec l’Atomistique.
+- La fonction `viewDS` : reconnaître `atom` lorsqu’un sujet blanc Atomistique est en cours ou repris.
+- La fonction `viewTools` : ajouter une branche Atomistique avec un outil visuel interactif. Cet outil est secondaire : un seul simulateur clair, fiable et utile suffit.
+
+Ne pas remplacer le moteur complet. Ne pas modifier le comportement des matières Optique et Électricité. Ne pas toucher à leurs contenus ni à leurs identifiants.
+
+3. SÉPARATION EXERCICES DE TD / ANNALES
+Le moteur stocke les deux types dans `P.exos`, mais les deux pages doivent être distinctes :
+- Page « Exos » : ne montrer que les exercices d’entraînement nouveaux, de difficulté comparable aux TD, avec `exam: ['td']`.
+- Page « Exos DS » / « Sujet blanc » : ne proposer que les exercices issus des annales, avec `exam: ['cc2']` pour les sujets identifiés CC2 et `exam: ['ccf']` pour les CCF/contrôles terminaux.
+- Adapter le filtre de la page `viewExos` pour proposer le filtre TD et ne pas mélanger les annales avec les exercices d’entraînement.
+- Conserver dans `source` le nom et l’année exacts de l’annale. Si la nature exacte d’une épreuve est ambiguë dans les documents, ne pas inventer : le signaler et choisir une catégorisation prudente compatible avec le moteur.
+- Les sujets blancs sont générés par le moteur à partir des exercices de `P.exos` associés à `cc2` ou `ccf`. Ne pas inventer une autre structure de stockage pour les sujets blancs.
+
+4. STRUCTURES DE DONNÉES À RESPECTER
+Respecter exactement les propriétés utilisées par le moteur :
+
+Chapitre — `P.chapters` :
+`{ id, th, exam?, title, html }`
+
+Fiche — `P.fiches` :
+`{ id, title, th, exam: [], html }`
+
+Flashcard — `P.cards` :
+`{ id, th, q, a }`
+
+QCM — `P.qcm` :
+`{ id, th, niv, q, opts: [], ok, ex }`
+`niv` vaut exactement `facile`, `intermediaire` ou `difficile`. `ok` est l’indice (à partir de 0) de l’unique bonne réponse dans `opts`.
+
+Exercice — `P.exos` :
+`{ id, exam: [], th, level, title, source?, duration, points, tags: [], statement, hints: [], correction }`
+`level` vaut 1, 2 ou 3. `hints` doit être un tableau de petits indices progressifs (pas la correction découpée en plusieurs morceaux). `statement` contient l’énoncé et `correction` la solution détaillée.
+
+Chaque objet doit avoir un identifiant unique, stable, et un thème `th` déclaré dans `P.themes`. Utiliser exclusivement des préfixes `atom_` pour les identifiants et les clés de thèmes du module Atomistique (ex. `atom_ch01`, `atom_fiche_001`, `atom_card_001`, `atom_qcm_001`, `atom_td_001`, `atom_ccf_001`). Ne pas ajouter de champs de progression : le moteur les gère.
+
+5. CODE ET COMPATIBILITÉ
+- Pour les données, produire une IIFE JavaScript autonome qui récupère `const P = window.PHY`, vérifie que `P` et les tableaux nécessaires existent, ajoute les thèmes sans écraser les clés existantes, puis insère les contenus avec `.push(...)`.
+- Prévoir une garde contre un chargement en double et vérifier les identifiants déjà présents avant insertion.
+- Ne jamais remplacer `window.PHY`, ni réassigner les tableaux existants, ni créer de variables globales.
+- Insérer le bloc de données après l’initialisation de `window.PHY` et après les blocs de données Optique/Électricité, mais avant l’IIFE du moteur de rendu Physique (celle qui initialise la navigation et appelle `initPhysics`).
+- Pour les formules, utiliser `$...$` en ligne et `$$...$$` en affichage. KaTeX et mhchem sont déjà chargés : ne pas les importer à nouveau. Dans le JavaScript, utiliser `String.raw` pour préserver les antislashs LaTeX.
+- Dans `html`, `statement` et `correction`, utiliser du HTML simple et valide. Classes déjà disponibles : `ph-card`, `ph-art`, `ph-grid2`, `ph-bar`, `ph-btn`, `ph-empty`, `box def`, `box key`, `box warn`, `box ex`, `box met`, `table-wrap`, `ph-svg`, `ph-cap`.
+- Ne pas ajouter de bibliothèque externe, de second `#phy-app`, de second `#phy-toggle`, de CSS global redondant, de `<script>` à l’intérieur des contenus HTML, ni de gestionnaires `onclick` inline.
+- L’outil interactif doit être intégré dans la branche Atomistique de `viewTools` du moteur existant ; ne pas insérer du JavaScript dans `chapter.html` en espérant qu’il s’exécute après `innerHTML`.
+
+6. PROGRESSION ET SAUVEGARDE
+- Le moteur sauvegarde déjà la progression dans `localStorage` avec la clé `phy_optique_v1`.
+- Ne jamais renommer, supprimer, réinitialiser ou écraser cette clé ni les données existantes.
+- La progression utilise des identifiants d’objets (`read`, `exos`, `cards`, historique QCM et sujets blancs). Des identifiants `atom_...` uniques permettent de conserver une progression distincte par matière dans la sauvegarde existante.
+- Ajouter uniquement la prise en charge de `atom` aux structures de scores/sujets qui l’exigent, sans remettre à zéro les anciennes données.
+
+7. INTERACTIONS À CONSERVER
+- Flashcards : question au recto, réponse au verso, navigation entre les cartes et suivi de maîtrise.
+- QCM : choix de réponse, correction/explication, score et historique, avec les niveaux et thèmes filtrables.
+- Exercices : affichage de l’énoncé, indices repliables, correction détaillée et possibilité de marquer l’exercice réussi ou à retravailler.
+- Sujets blancs : génération à partir des annales, chronomètre, corrections consultables et historique.
+- Ne pas prétendre qu’un test d’exécution a été réalisé si le code n’a pas réellement été exécuté dans l’application.
+
+PRINCIPE ESSENTIEL
+Le résultat doit être un ajout Atomistique intégré à l’application actuelle, avec une troisième matière réellement filtrée et sauvegardée. Le module ne doit jamais être une seconde application autonome ni un simple ajout de données qui serait affiché dans l’onglet Optique. Le contenu pédagogique doit rester fidèle aux documents fournis ; signaler les informations manquantes, incohérences ou notations incertaines plutôt que les compléter silencieusement.
+
+8. ANCRES DU MOTEUR V4 À MODIFIER DE FAÇON CIBLÉE
+Les extraits ci-dessous décrivent les points d’ancrage connus de la version V4. S’en servir pour produire des remplacements courts et précis, pas pour réécrire les fonctions entières. Respecter exactement les noms et chaînes existants.
+
+A. Sélecteur de matière dans `app.innerHTML`
+Extrait actuel :
+`<button type="button" data-subject="optique">🔭 Optique</button><button type="button" data-subject="elec">⚡ Électricité</button>`
+Ajouter le bouton Atomistique dans ce même sélecteur.
+
+B. Normalisation de la matière au chargement
+Extrait actuel :
+`st.subject = st.subject === 'elec' ? 'elec' : 'optique';`
+Le remplacer par une validation autorisant exactement `optique`, `elec`, `atom`, avec `optique` comme valeur de repli.
+
+C. Détection et filtrage des contenus
+Extrait actuel :
+`const isElectricItem = item => { ... id.startsWith('elec_') || theme.startsWith('elec_'); };`
+`const belongsToSubject = (item, subject = st.subject) => subject === 'elec' ? isElectricItem(item) : !isElectricItem(item);`
+`const subjectLabel = (subject = st.subject) => subject === 'elec' ? 'Électricité' : 'Optique';`
+Ajouter une fonction `isAtomItem` et rendre `belongsToSubject` exclusif : électricité = `elec_`, atomistique = `atom_`, optique = ni `elec_` ni `atom_`. Adapter `subjectLabel`.
+
+D. Changement de matière
+Dans `changeSubject`, extrait actuel :
+`if (subject !== 'elec' && subject !== 'optique') return;`
+Autoriser aussi `atom`, sans changer la remise à zéro des filtres temporaires ni les autres comportements.
+
+E. Scores QCM
+Le chargement et `qcmFinish()` initialisent `st.qcm.bestBySubject` avec les clés `optique` et `elec`. Ajouter `atom` à l’objet par défaut, en conservant les valeurs déjà sauvegardées et sans remettre les scores à zéro.
+
+F. Accueil
+Dans `viewHome`, les variables `intro` et `reviewPlan` ont actuellement un choix entre Électricité et Optique. Ajouter un troisième cas Atomistique ; ne pas modifier les deux textes existants.
+
+G. Sujets blancs en cours
+Dans `viewDS`, extrait actuel :
+`const currentSubject = current.subject === 'elec' ? 'elec' : 'optique';`
+Reconnaître explicitement `atom` et conserver le comportement de reprise/abandon des sujets déjà commencés.
+
+H. Page Outils
+Dans `viewTools`, ajouter le cas `st.subject === 'atom'` avant les branches existantes Électricité/Optique. Le simulateur peut être un visualiseur interactif de niveaux d’énergie hydrogénoïdes ou un visualiseur de configuration électronique. Privilégier une seule visualisation pédagogique correcte, réactive et lisible plutôt qu’un grand ensemble d’outils. Utiliser les événements du conteneur `m` ; aucun `onclick` inline.
+
+I. Page Exos distincte des annales
+Dans `viewExos`, l’extrait actuel commence par :
+`const subjectExos = subjectItems(P.exos);`
+Limiter cette page aux exercices Atomistique dont `exam` contient `td`. Adapter le filtre d’épreuve de cette page pour afficher les exercices TD/entraînement (ou le retirer s’il devient inutile). Les exercices d’annales ne doivent pas apparaître dans cette liste.
+Dans `viewDS`, conserver le filtrage par `cc2` et `ccf` : ce sont les deux catégories attendues par le générateur de sujets blancs existant.
+
+Si un point d’ancrage exact n’est pas retrouvé dans la variante de moteur visée, faire quelque chose de cohérent et indiquer par un commentaire que c'est a vérifier pour l'intégration.
+
+
+
+
+
+
+### B — SOURCES PÉDAGOGIQUES
+
+
+SOURCES :
+
+Cours + TD :
+Voici la transcription complète et structurée des trois documents, optimisée pour une compréhension parfaite par une intelligence artificielle. Les formules mathématiques sont en LaTeX, les tableaux en Markdown, et les descriptions des images sont incluses pour donner tout le contexte nécessaire.
+
+---
+
+# DOCUMENT 1 : CM-Atomistique 2026
+
+## Page 1
+**Chimie et Physique 1 CHM1013L**
+Directeurs de l’UE : 
+- Jérôme Bernard (Physique) : jerome.bernard@univ-lyon1.fr 
+- Mathieu Maillard (Chimie) : mathieu.maillard@univ-lyon1.fr
+*(Images : Image STM d'atomes en surface, et tubes à essai fluorescents sous UV)*
+
+## Page 2 : Structures de l’UE
+UE science de la matière : 
+- Lundi après-midi : Physique
+- Mardi après-midi : Chimie
+**Chimie :**
+- CM en amphithéâtre : Mathieu Maillard (Atomistique), Anne Giroir-Fendler (Cinétique)
+- TD en groupe.
+**Physique :**
+- CM/TD en groupe : Electricité, Optique géométrique.
+
+## Page 3 : Planning
+Mardi après-midi : Chimie.
+- CC1 : Lundi 12 octobre
+- CC2 : Mardi 17 Novembre
+- CT (Contrôle Terminal) : 15 décembre 2026.
+
+**Planning CM-TD CHIMIE :**
+| Date | 14h-15h30 | 15h45-17h15 |
+| :--- | :--- | :--- |
+| mardi 8 septembre 2026 | COURS Atomistique | COURS Cinétique |
+| mardi 15 septembre 2026 | COURS Atomistique | COURS Cinétique |
+| mardi 22 septembre 2026 | COURS Atomistique | COURS Cinétique |
+| mardi 29 septembre 2026 | TD Cinétique | TD Atomistique |
+| mardi 6 octobre 2026 | TD Cinétique | TD Atomistique |
+| mardi 13 octobre 2026 | TD Cinétique | TD Atomistique |
+| mardi 20 octobre 2026 | COURS Atomistique | COURS Cinétique |
+| mardi 27 octobre 2026 | VACANCES | VACANCES |
+| mardi 3 novembre 2026 | COURS Atomistique | COURS Cinétique |
+| mardi 10 novembre 2026 | TD Cinétique | TD Atomistique |
+| mardi 17 novembre 2026 | CC2 | CC2 |
+| mardi 24 novembre 2026 | TD Cinétique | TD Atomistique |
+| mardi 1 décembre 2026 | TD Cinétique | TD Atomistique |
+| mardi 8 décembre 2026 | TD Cinétique | TD Atomistique |
+| mardi 15 décembre 2026 | CT | CT |
+
+**Groupes et enseignants :**
+| Groupes | Atomistique | Cinétique |
+| :--- | :--- | :--- |
+| P1 | | |
+| P2 | DROCKENMULLER ERIC | PROVENDIER HELENE |
+| P3 | DUMONT HERVE | GIL SONIA |
+| P4 | MARTINI MATTEO | MARTINI MATTEO |
+| P5 | POSTOLE GORGE | TADARWICH-OLLAGNIER CHAZA |
+| ... | DROCKENMULLER ERIC | DARWICH-OLLAGNIER CHAZA |
+*Sauf P5 : atomistique à 14h*
+
+## Page 4 : Règles et informations
+- LA PRESENCE aux CC est OBLIGATOIRE (Sinon Défaillant UE).
+- Aucun rattrapage possible.
+- Justification Absence Administration. Si délai dépassé -> ABI.
+- Contrôle Continu : ARRIVER à l’heure et dans la bonne salle.
+- Calculette Non-Programmable Autorisée (Attention: Contrôle du boitier en salle).
+- ATTENTION: Même si la présence aux CC est OBLIGATOIRE,… Si vous êtes MALADE, ne venez pas en CC !!! Allez chez le Médecin !!!
+*(Image : Calculatrice CASIO College New +)*
+- Programme très dense, bien travailler tout le semestre REGULIEREMENT !
+- Suivre la progression du COURS et des TD.
+- TD supplémentaires pour la correction des CC.
+
+## Page 5 : Administration
+- GERER vos absences le plus rapidement possible. SOYEZ Réactifs !!! N’attendez pas 15 jours pour donner votre certificat à l’administration…
+- Si vous avez un problème récurrent (TRAVAIL en dehors de la FAC, …) VENEZ me voir pour en discuter.
+- FRAUDE !!! ATTENTION DANGER (Faux et Usage de Faux…).
+
+## Page 6 : Programme d'Atomistique
+I. Structure de l’atome
+II. Hydrogénoïdes
+III. Configuration électronique & Tableau périodique
+IV. Modèle de Lewis et théorie VSEPR
+V. Moment dipolaire & Structure des solides simples
+*(Images : Modèles atomiques : H, He, Li, H2O, maille cubique)*
+
+## Page 7 : Les intuitions grecques
+Deux grands courants philosophiques :
+- Platon (inspiré de Pythagore)
+- Vs Démocrite (disciple de Leucippe)
+*(Image : Diagramme des 4 éléments : Air, Feu, Eau, Terre avec propriétés chaud/froid/sec/humide)*
+La matière est constituée d’éléments insécables (ἄτομος), appelés ensuite atomes.
+
+## Page 8 : Le Moyen âge
+Plus inspirés par les théories de Pythagore que de Démocrite. L’alchimie reste philosophique et souvent pourchassée par l’église. Grandes étapes (grand œuvre): Œuvre au noir (calciner) au blanc (diluer) au rouge (chauffer à l’incandescence).
+Deux objectifs : transmutation des métaux en or et prolongement de la vie (pierre philosophale).
+Très peu d’avancées (à part purification métaux).
+*(Image : Livre "L'Œuvre au Noir" de Marguerite Yourcenar)*
+
+## Page 9 : (Al)chimie La révolution arabe
+Les pères de l’alchimie puis de la chimie :
+- Jâbir ibn Hayyân (ou Geber) (721-815)
+- Abu Bakr Mohammad Ibn Zakariya al-Razi, (ou Rhasès) (865-925)
+Approche expérimentale: développement de l’instrumentation pour la distillation et sublimation.
+Nombreuses découvertes : acides (sulfurique, chlorhydrique, nitrique), distillation alcool.
+Apport de la chimie du monde arabe : Alambic (al-inbiq), alcali, alcool, aldehyde, alezarine, benzène, élixir…
+*(Image : Schéma ancien d'un alambic)*
+
+## Page 10 : Lavoisier
+2 expériences capitales : la composition de l’air et la décomposition de l’eau.
+Un mauvais départ: la phlogistique.
+Mais apport de Antoine Laurent Lavoisier.
+*(Images : Expériences de Lavoisier sur la composition de l'air et décomposition de l'eau)*
+
+## Page 11 : Lavoisier père de la chimie moderne
+L’approche rationnelle lance la chimie moderne par la notion de conservation de la matière. « rien ne se perd, rien ne se crée, tout se transforme ».
+Exemple: CH4 + 2O2 → CO2 + 2H2O.
+Toute réaction se doit de conserver la matière impliquée → la notion de stœchiométrie est née, même si formalisée par la suite.
+Un vie coupée court par la révolution : « La République n’a pas besoin de savants, ni de chimistes ; le cours de la justice ne peut être suspendu »
+
+## Page 12 : I. Structure de l’atome (Chronologie)
+- IVème av JC : Democrite (Concept d’atome)
+- XIXème ap JC : Dalton (Renouveau du Concept d’atome)
+- 1897 : Thomson (Découverte de l’électron, modèle Plum pudding)
+- 1905 : Einstein - Perrin (Confirmation de l’existence de l’atome)
+- 1910 : Rutherford (Découverte du noyau, modèle planétaire)
+- 1923 : Chadwick (Découverte du neutron)
+*(Images : Portraits des scientifiques et modèles atomiques associés)*
+
+## Page 13 : Peut-on « voir » les atomes ?
+- Microscope a effet tunnel (STM).
+- Microscope à Force Atomique (AFM).
+- Microscope Électronique en Transmission (MET).
+*(Images : Photos des machines et images de résolutions atomiques)*
+
+## Page 14-15 : I. La mole
+Il est parfois plus facile de définir une unité de quantité pour dénombrer des objets.
+On utilise rarement un seul œuf en cuisine… Plus pratique de parler de « douzaine ».
+On utilise rarement un seul atome en laboratoire… Plus pratique de parler de « mole ».
+**Définition de la mole :** La quantité de matière d'un système contenant autant d'entités élémentaires qu'il y a d'atomes dans 0,012 kilogramme (12g) de carbone 12 12C.
+Nombre d’Avogadro : \(N_A = 6,022 \times 10^{23} \text{ mol}^{-1}\).
+\(m_C = 1,99 \times 10^{-26} \text{ kg} = 12 \text{ u.m.a.}\)
+\(m_C = 12 \text{ g/mol}\).
+*(Image : Portrait d'Avogadro)*
+
+## Page 16 : Masse molaire
+Combien pèse une mole de différents composés ?
+- Carbone : 12 g
+- Eau : 18 g
+- Or : 197 g
+On peut en déduire la masse molaire pour une quantité de masse \(m_i\) :
+\(M_i = \frac{m_i}{n_i}\) (Indépendant de T et P).
+Pour une « entité » : \(M_{1\text{entité}} = m_{1\text{entité}} \times N_A\).
+
+## Page 17 : Exercice
+Pour une masse de 68g de H2O2 (eau oxygénée) :
+- combien de moles de H2O2 ?
+- combien de moles de dihydrogène H2 ?
+- quelle masse d’hydrogène H2 ?
+- combien de molécules de dihydrogène H2 ?
+- combien d’atomes d’hydrogène ?
+
+## Page 18 : Notation et isotopes
+Quelle différence entre : électron – proton - nucleon – neutron – nombre de masse – charge – numéro atomique.
+Deux isotopes ont même numéro atomique mais des nombres de masse différents.
+Le nombre de masse (\(A = \text{neutrons} + \text{protons}\)) est variable pour un élément donné: ce sont les isotopes.
+Proton et électrons sont en **nombre égal** pour un élément **neutre**.
+Un ion a une charge \(m\pm = N_{\text{proton}} - N_{\text{électrons}}\).
+*(Image : Symbole \(^A_Z X^{m\pm}\))*
+Symbole de l’élément et numéro atomique (nombre de protons) sont indissociables.
+
+## Page 19 : Masse molaire Vs masse atomique
+Quelle différence ? …pas beaucoup.
+La mole c’est le nombre d’atome dans 12g de carbone 12C. Donc la masse molaire du carbone est 12 g.mol-1.
+L’unité de masse atomique est 1/12 de la masse du carbone 12C. Donc il y a équivalence (numérique) entre u.m.a et masse molaire.
+Exemple : oxygène 16 u.m.a ET 16 g/mol.
+Et 1 u.m.a en g ? \(1/N_a = 1/6,022 \times 10^{23} = 1,66 \times 10^{-24} \text{ g}\).
+
+## Page 20 : Isotopes & abondance naturelle
+Un élément a toujours le même numéro atomique mais un nombre de masse variable.
+Exemple du Brome :
+| Isotope | Nb de masse (A) | Nb protons (Z) | Nb neutrons (A-Z) | Masse (u.a.) | Abondance naturelle (%) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| \(^{79}\text{Br}\) | 79 | 35 | 44 | 78,9183 | 50,69 |
+| \(^{81}\text{Br}\) | 81 | 35 | 46 | 80,9162 | 49,31 |
+\(M_{\text{nat}} = \text{moyenne des masses pondérée par leur abondance}\).
+Questions: 
+- quelles sont les applications des isotopes en général ?
+- quelle est la masse de NatBr ?
+
+## Page 21-22 : Tableau périodique
+*(Image : Tableau périodique standard avec masses atomiques)*
+OK Mais comment on découvre un élément ?
+
+## Page 23-26 : II. Spectres
+**Spectre continu :**
+- Spectre solaire : UV (5%), Vis (54%), IR (41%).
+- Spectre lampe à incandescence : Courbe de corps noir, max dans le visible/IR.
+**Spectre de bandes :** Molécules (ex: colorants fluorescents).
+**Spectre de raies :** Atomes (ex: lampe fluocompacte, Hg, Na).
+*(Images : Graphiques des spectres d'émission et photos des sources)*
+
+## Page 27 : Calculs sur la lumière
+Deux formules et trois constantes :
+\(\lambda = \frac{c}{\nu}\) lie la longueur d’onde (\(\lambda\)) et la fréquence (\(\nu\)) du rayonnement.
+\(E = h\nu = \frac{hc}{\lambda}\) lie l’énergie \(E\) (en J) à la fréquence et la longueur d’onde.
+Plus simple, on écrit les énergies en électron-volt (eV) :
+D’où la formule du fainéant : \(E(\text{eV}) = \frac{1241}{\lambda \text{ (nm)}}\).
+Constantes :
+\(h = 6,62 \times 10^{-34} \text{ J.s}\)
+\(c = 3 \times 10^8 \text{ m.s}^{-1}\)
+\(1 \text{ eV} = 1,602 \times 10^{-19} \text{ J}\)
+*(Image : Max Planck)*
+
+## Page 28 : II. Spectres de raies des éléments
+On excite un nuage de gaz… Par chauffage ; Par décharge électrique ; Par excitation lumineuse.
+Un prisme décompose la lumière.
+*(Images : Principe du prisme, couleurs de feux d'artifice (Sr, Ba, Li, Na, Cu, Ca) et tableau des spectres d'émission de flamme)*
+
+## Page 29 : II. Spectres de l’hydrogène
+*(Image : Spectre d'émission de l'hydrogène avec 4 raies visibles)*
+Les questions que ces spectres ont conduits à poser :
+1- Pourquoi la matière émet-elle à des longueurs d’onde données ?
+2- Pourquoi ces longueurs d’onde changent d’un élément à l’autre ?
+3- Existe-t-il une relation mathématique pour connaitre les longueurs d’onde d’émission ?
+
+## Page 30 : De Rydberg à Bohr
+**Modèle de l’hydrogène :**
+\(\nu = R_H \left( \frac{1}{n_1^2} - \frac{1}{n_2^2} \right)\) avec \(R_H = 3,29 \times 10^{15} \text{ s}^{-1}\).
+\(E = -13,6 \frac{1}{n^2} \text{ eV}\) et \(R_n = a_0 n^2\) avec \(a_0 = 0,054 \text{ nm}\) le rayon de Bohr.
+*(Images : Johannes Rydberg, Niels Bohr, schéma des orbites)*
+Comment calculer l’énergie des deux niveaux n=1 et n=2 ? Quelle différence d’énergie entre ces deux niveaux ?
+
+## Page 31-32 : Récapitulatif & Hydrogénoïde
+- Hydrogène (1 électron, 1 proton)
+- Hydrogénoïde (1 électron, noyau de charge +Z)
+- Polyélectroniques (plusieurs électrons)
+- Molécules
+- Cristaux
+*(Images : Représentations de H, He+, Li2+, H2O, maille)*
+**L’hydrogénoïde :** Si l’on retire tous les électrons sauf 1 à un atome, il devient hydrogénoïde.
+Exemple : \(_2\text{He}^+\) ou \(_{11}\text{Na}^{10+}\).
+La formule de Bohr devient \(E = -13,6 \frac{Z^2}{n^2} \text{ eV}\).
+Quel est l’ion hydrogénoïde de l’azote 14N et ses 5 premiers niveaux d’énergie ?
+
+## Page 33-34 : Programme & Transition
+Programme : Cours/TD jusqu’à la semaine du CC.
+Calculatrices programmables interdites.
+Problème : que fait-on si l’on a plus d’un électron ?
+
+## Page 35 : III. Théorie quantique de l’atome
+Chronologie :
+- 1913 : Bohr (Première explication aux spectres de raies)
+- 1925 : Schrödinger (Equation fondamentale de la physique quantique, orbitales atomiques)
+- 1928 : Dirac (Version relativiste de l’équation de Schrödinger, couleur de l'or)
+- 1935 : Hartree-Fock (Première grande théorie de chimie quantique, orbitale moléculaire de H2)
+- 1964 : Hohenberg - Kohn (Théorie de la fonctionnelle de la densité, orbitale moléculaire d'un électron piégé)
+*(Images : Portraits et illustrations associées)*
+
+## Page 36 : Les configurations atomiques
+- \(n\) : nombre quantique principal \(n=1, 2, 3...\)
+- \(l\) : nombre quantique secondaire \(l=0, 1, 2, ... n-1\)
+- \(m\) : nombre quantique magnétique \(-l \le m \le l\)
+- \(s\) : nombre quantique de spin \(s=1/2\) ou \(-1/2\)
+Orbitales \(l\): 0->s, 1->p, 2->d, 3->f.
+
+## Page 37 : Règles de remplissage
+1. **Principe d’exclusion de Pauli :** 2 électrons ne peuvent avoir les mêmes nombres quantiques.
+2. **Règles de remplissage de Klechkovsky :** Les orbitales sont remplies à énergie croissante (\(n+l\) croissant, en cas d’égalité la plus petite valeur de \(n\) l’emporte).
+3. **Règle de Hund :** Il coûte de l’énergie de placer 2 électrons dans la même case quantique.
+*(Image : Schrödinger au tableau)*
+
+## Page 38 : Détails
+*(Rappel des règles)*
+Exemple \(n=2\).
+Cas du carbone (Z=6).
+Electrons de valence : électrons situé dans l’orbitale non vide de plus grand nombre quantique principal.
+
+## Page 39 : Règle de Klechkovsky
+*(Diagramme : Énergies croissantes 1s < 2s < 2p < 3s < 3p < 4s < 3d < 4p...)*
+Exemple : combien d’électrons dans une orbitale 1s et 3p ?
+
+## Page 40 : Ordre de remplissage
+1s 2s 2p 3s 3p 3d 4s 4p 4d 4f 5s 5p...
+Exemple : \(^{22}\text{Ti}\).
+Avec évidemment des exceptions… : Chrome \(^{24}\text{Cr}\), Cuivre \(^{29}\text{Cu}\), Molybdène \(^{42}\text{Mo}\), Argent \(^{47}\text{Ag}\), Or \(^{79}\text{Au}\).
+
+## Page 41-42 : IV. Le Tableau Périodique
+Groupe = configuration des électrons de valence.
+- **Bloc s** : colonnes 1 et 2 (+ He).
+- **Bloc p** : colonnes 13 à 18.
+- **Bloc d** : colonnes 3 à 12 ($s^2 d^n$, $s^1d^5$, $s^1d^{10}$).
+- **Bloc f** : lanthanides et actinides.
+Période = nombre quantique principal le plus grand.
+
+## Page 43 : Forme des orbitales
+*(Images : Nuages de points et surfaces pour 1s, 2s, 2px, 2py, 2pz)*
+
+## Page 44 : Écrantage (Slater)
+Comment calculer les niveaux d’énergie pour les atomes poly-électroniques ?
+Électrons faisant écran.
+*(Tableau des constantes d'écran de Slater)*
+| Électron étudié | 1s | 2s/2p | 3s/3p | 3d | 4s/4p | 4f |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 1s | 0,31 | 0 | 0 | 0 | 0 | 0 |
+| 2s, 2p | 0,85 | 0,35 | 0 | 0 | 0 | 0 |
+| 3s, 3p | 1 | 0,85 | 0,35 | 0 | 0 | 0 |
+| 3d | 1 | 1 | 1 | 0,35 | 0 | 0 |
+| 4s, 4p | 1 | 1 | 0,85 | 0,85 | 0,35 | 0 |
+| 4f | 1 | 1 | 1 | 1 | 1 | 0,35 |
+
+## Page 45 : Évolution de l’électronégativité
+**Définition :** Capacité qu’a un atome à attirer à lui les électrons d’une liaison chimique.
+**Notation :** \(\chi\).
+En pratique : la densité électronique se concentre sur l’atome le plus électronégatif.
+Origine : le remplissage et l’écrantage des électrons.
+L’électronégativité augmente lorsqu’on se déplace de la gauche vers la droite et du bas vers le haut du tableau périodique. L’élément le plus électronégatif est le fluor, suivi de l’oxygène, du chlore et de l’azote.
+*(Image : Tableau périodique avec les valeurs d'électronégativité de Pauling)*
+
+## Page 46 : Évolution de l’énergie de première ionisation
+**Définition :** énergie à fournir à un atome pour lui arracher un électron.
+**Notation :** \(I_1\).
+En pratique : Comme nous l’avons vu dans le cas des hydrogénoïdes, il faut fournir de l’énergie à un atome pour lui arracher un électron. L’énergie pour retirer un électron d’un atome suit la même évolution que l’électronégativité dans le tableau périodique.
+*(Image : Tableau périodique avec les valeurs d'énergie d'ionisation)*
+
+## Page 47-48 : Évolution du rayon atomique
+**Définition :** Il s’agit de la mesure de la taille de l’atome (de son rayon si on le suppose sphérique). **Notation :** \(R\).
+En pratique : Il existe plusieurs manières de définir la taille d’un atome (cortège électronique évanescent). Mais quelque soit la manière de définir le rayon atomique, celui-ci suit l’évolution inverse de l’électronégativité.
+**Remarques complémentaires :**
+- Le modèle de Slater donne une estimation du rayon atomique. Il s’agit du rayon des électrons de valence :
+\(R = a_0 \frac{n^2}{Z^*}\) avec \(a_0 = 0,054 \text{ nm}\) le rayon de Bohr.
+- Lorsqu’on retire un électron à un atome, la répulsion inter-électronique diminue, le rayon diminue. Un cation est donc toujours plus petit que l’atome neutre.
+- Lorsqu’on ajoute un électron à un atome, la répulsion inter-électronique augmente, le rayon augmente. Un anion est donc toujours plus gros que l’atome neutre.
+Exemple : le fluor \(_9\text{F}\) \(1s^2 2s^2 2p^5\), \(Z^* = Z - \sigma = 9 - (2 \times 0,85 + 5 \times 0,35) = 5,2\).
+L’anion fluorure \(_9\text{F}^-\) \(1s^2 2s^2 2p^6\), \(Z^* = Z - \sigma = 9 - (2 \times 0,85 + 6 \times 0,35) = 4,85\).
+
+## Page 49-50 : V. Structures des molécules : Les types de liaison
+- **Liaison covalente :** Mise en commun d'électrons (ex: H2O). Densité électronique.
+- **Liaison hydrogène :** Interaction forte entre molécules (ex: eau liquide).
+- **Liaison ionique :** Transfert d'électrons (ex: NaCl). \(E(R_{AB}) = \frac{\delta_A \delta_B e^2}{4\pi\varepsilon_r\varepsilon_0 R_{AB}}\).
+- **Liaisons de Van der Waals :** Interactions faibles. \(E(R_{AB}) = \frac{a_{AB}}{R_{AB}^{12}} - \frac{b_{AB}}{R_{AB}^6}\). Répulsion \(\sim 1/R^{12}\), Attraction \(\sim -1/R^6\).
+*(Images : Illustrations des 4 types de liaisons)*
+
+## Page 51 : Récapitulatif
+*(Images : Rappel hydrogène, hydrogénoïde, polyélectronique, molécules, cristaux)*
+
+## Page 52 : V. Structures des molécules : Le modèle de Lewis
+**Introduction :** Proposé en 1916 par Lewis pour représenter les liaisons covalentes et les doublets d’électrons non liant des molécules.
+**Axiome fondamental :**
+1. La règle du duet pour l’atome d’hydrogène = cet atome sera entouré par un doublet d’électron.
+2. La règle de l’octet pour les autres atomes = ces atomes seront entourés par quatre doublets d’électron.
+**Principe :** Les atomes vont former des liaisons covalentes (mise en commun de deux électrons par liaison) :
+1. soit en associant des électrons célibataires (\(A\cdot + \cdot B \rightarrow A-B\))
+2. soit par formation d’un liaison dative entre un atome ayant un doublet d’électron (base de Lewis) et un atome ayant une case quantique vide (acide de Lewis) (\(A| + \square B \rightarrow A-B\)).
+Exemple : \(H^+ + Cl^- \rightarrow HCl\).
+
+## Page 53-56 : Méthodologie pour la notation de Lewis
+1. Ecrire la configuration électronique des différents atomes. En déduire le nombre d’électron de valence de la molécule et le nombre de doublets (\(N_{\text{doublets}} = N_{\text{val}} / 2\)).
+2. Placer l’atome le moins électronégatif au centre de la molécule (remarque: H ne sera jamais au centre). Faire une liaison covalente entre les atomes périphériques et l’atome central.
+3. Ajouter des doublets d’électrons autour des atomes périphériques jusqu’à obtenir la règle de l’octet (ou du duet pour H). Faire un décompte des doublets restant. Les doublets restants sont placés sur l’atome central.
+4. Calculer les charges formelles. Voir si une réorganisation des doublets (=mésomérie) ne permet pas d’enlever (ou faire diminuer) les charges formelles. Les électrons d’un doublet non-liant appartiennent intégralement à l’atome sur lequel ils sont. Les électrons d’une liaison covalente sont répartis équitablement entre les deux atomes de la liaison.
+\(q = N_e^{\text{atome isolé}} - N_e^{\text{atome dans la molécule}}\)
+5. S’assurer que les éléments C, N, O et F respectent la règle de l’octet et H la règle du duet.
+
+**Exemple : AsF3**
+1. As : \(1s^2 2s^2 2p^6 3s^2 3p^6 4s^2 3d^{10} 4p^3\) ; F : \(1s^2 2s^2 2p^5\).
+\(N_{\text{val}} = 5 + 3 \times 7 = 26\). \(N_{\text{doublets}} = 13\).
+2. \(\chi_{As} < \chi_F\), As au centre.
+3. 12 doublets placés sur les 13. Il en reste 1 sur As. \(q_F = 7 - (3\times2 + 1) = 0\) ; \(q_{As} = 5 - (2 + 3\times1) = 0\).
+
+**Exemple : NO3-**
+1. N : \(1s^2 2s^2 2p^3\) ; O : \(1s^2 2s^2 2p^4\).
+\(N_{\text{val}} = 5 + 3 \times 6 + 1 = 24\). \(N_{\text{doublets}} = 12\).
+2. \(\chi_N < \chi_O\), N au centre.
+3. 12 doublets placés. Il en reste 0.
+4. \(q_N = 5 - 3\times1 = +2\) ; \(q_O = 6 - (2\times3 + 1) = -1\) (pour O simple liaison).
+Mésomérie : formation d'une double liaison N=O pour réduire les charges : \(q_N = 5 - 4\times1 = +1\), \(q_O(\text{double}) = 6 - (2\times2 + 2\times1) = 0\).
+5. N et O respectent l’octet.
+
+## Page 57 : Limites du modèle de Lewis
+1. **Les formes mésomères :** plusieurs manières de placer des liaisons multiples et des doublets non-liants. Le système réel est une combinaison de toutes ces structures (hybride de résonance).
+2. **Au-delà de la règle de l’octet : l’hypervalence.** A partir de la 3ème période, les atomes peuvent avoir plus que 4 doublets d’électrons. Nécessite l’existence d’orbitales d. Exemple SO4 2-.
+3. **L’hypovalence :** si l’atome a un déficit en électron pour réaliser 4 liaisons chimique. C’est le cas de BF3. B \(1s^2 2s^2 2p^1\) (3 électrons de valence).
+
+## Page 58-62 : V. Structures des molécules : Théorie VSEPR et règle de Gillespie
+**Principe :** La structure de Lewis est en 2D alors que les molécules sont des édifices 3D. La théorie VSEPR (Valence Shell Electron Pair Repulsion) fut proposée en 1940 et améliorée en 1957 par Gillespie pour estimer la géométrie d’une molécule à partir de sa représentation de Lewis. **Hypothèse :** les paires d’électrons (liaisons covalentes ou doublets non-liants) se repoussent.
+**En pratique :** Par rapport à l’atome central, il faut déterminer le nombre d’atomes qui lui sont liés (noté \(m\)) et le nombre de ses doublets non liants (notés \(n\)). Cela donne la notation \(AX_mE_n\).
+La somme \(m+n\) donne accès à la Figure de Répulsion.
+*(Exemples : AsF3 -> \(AX_3E_1\), \(m+n=4\) -> Tétraédrique. NO3- -> \(AX_3E_0\), \(m+n=3\) -> Triangulaire)*
+Pour obtenir la géométrie de la molécule, il suffit d’effacer sur le dessin de la figure de répulsion les doublets non liants. Le choix du doublet non liant à effacer est fait de façon à optimiser la molécule, c’est-à-dire à placer le doublet non liant le plus loin possible des doublets liants.
+*(Tableau des géométries : m+n=2 Linéaire, 3 Triangulaire, 4 Tétraédrique, 5 Bipyramide à base trigonale, 6 Octaédrique)*
+
+## Page 63-64 : Déformation de la géométrie
+Lorsque les substituants qui entourent l’atome central sont de natures différentes, ils peuvent casser la symétrie de la figure de répulsion et modifier les angles entre les liaisons.
+Les doublets non-liants sont proches de l’atome central et créent une répulsion importante pour les liaisons covalentes.
+Exemple : NO2- (\(AX_2E_1\), coudée, angle < 120°). L'angle est de 120° pour NO3- mais diminue pour NO2-.
+La nature des liaisons peut aussi modifier les angles. Une triple liaison sera « plus grosse » qu’une double et une double sera « plus grosse » qu’une simple.
+Exemples : SiF4 (109,5°), POF3 (FPF = 102°), NSF3 (FSF = 91°).
+
+## Page 65-70 : VI. Polarité des molécules : Liaisons ionocovalentes & Moment dipolaire
+**Principe :** Lorsque des atomes d’électronégativités différentes forment une liaison chimique, on observe un décalage du nuage électronique de la liaison vers l’atome le plus électronégatif. Cet atome peut être vu comme chargé négativement (\(\delta^-\)) et l’atome le moins électronégatif comme chargé positivement (\(\delta^+\)).
+Exemple : HF. \(\delta_H = +0,43\), \(\delta_F = -0,43\).
+Seules les molécules homonucléaires (ex: H2, O2, N2…) ne verront pas de charges partielles apparaître. Pour ces molécules, la liaison est 100% covalente. Si différence d’électronégativité \(\rightarrow\) charges partielles donnant un caractère ionique à la liaison (liaison ionocovalente).
+**Moment dipolaire :** \(\vec{\mu} = \delta e \vec{d}\).
+Unité : Debye (1 D = \(3,33 \times 10^{-30}\) C.m). \(\mu_{HF} = 1,74\) D.
+Pour une molécule, \(\vec{\mu}_{\text{molécule}} = \sum \vec{\mu}_i\) (somme vectorielle).
+Exemple de l'eau : \(\mu_{H2O} \approx 1,85\) D.
+**Exercice :** Sachant que le caractère ionique de la liaison OH dans la molécule d’eau est de 36%, la distance OH est de 0.98 Å et l’angle HOH est de 104,7°, déterminez le moment dipolaire de la liaison OH et de la molécule d’eau.
+\(\mu_{OH} = 0,36 \times 1,602\cdot10^{-19} \times 0,98\cdot10^{-10} = 5,64\cdot10^{-30} \text{ C.m} = 1,695 \text{ D}\).
+**Exercice piège :** Sachant que le moment dipolaire d’une liaison CO est de 0.12 D et que la distance de la liaison C-O dans CO2 est de 116 pm, calculez le moment dipolaire de la molécule de CO2. (Réponse : 0, car molécule linéaire symétrique).
+
+## Page 71-78 : VII. Structures de solides
+**Introduction :** Les solides sont une vision macroscopique d’un assemblage compact d’atomes. Répétition d’un motif (atomes ou molécules) de manière périodique dans les trois directions de l’espace (cristal). Sinon, solide amorphe.
+*René Just Haüy*.
+**Les différentes natures de cristaux :**
+- **Métalliques :** Cohésion par mise en commun des électrons de valence (gaz d’électrons libres). Ex : Fe, Ni, Cu.
+- **Ioniques :** Forces électrostatiques. Ex : NaCl, MgO.
+- **Covalents :** Liaisons covalentes étendues. Ex : Si, C (diamant), Ge.
+- **Moléculaires :** Interaction faible (H-bond, Van der Waals). Ex : glace, CH4 solide, sucre.
+**Propriétés de la maille :**
+- Géométrie : longueurs a, b, c et angles \(\alpha, \beta, \gamma\).
+- Multiplicité (N) : nombre d’atomes ou de groupements chimiques dans la maille.
+- Coordinence : nombre de premiers voisins.
+- Compacité : rapport entre le volume des atomes et le volume de la maille.
+- Masse volumique : \(\rho = \frac{N \cdot M}{N_A \cdot V}\).
+**Réseaux de Bravais :** 14 réseaux, 7 systèmes cristallins (Triclinique, Monoclinique, Trigonal, Orthorhombique, Tétragonal, Hexagonal, Cubique).
+**Cristaux homonucléaires cubiques :**
+- **Cubique à face centrée (CFC ou F) :** Multiplicité = 4, Coordinence = 12, Compacité = 0,74. (Ex: Cu, Ag, Au).
+- **Cubique centré (CC ou I) :** Multiplicité = 2, Coordinence = 8, Compacité = 0,68. (Ex: Fe \(\alpha\), W).
+- **Cubique simple (CS ou P) :** Multiplicité = 1, Coordinence = 6, Compacité = 0,52. (Ex: Po \(\alpha\)).
+**Cristaux ioniques :**
+- **Type NaCl :** 2 cubiques à face centrée imbriqués. Multiplicité = 4, Coordinence = 6.
+- **Type CsCl :** 2 cubiques simples imbriqués. Multiplicité = 1, Coordinence = 8.
+
+## Page 79
+Programme du prochain CC (Mardi 25 Novembre) : Tout jusqu’aux atomes poly-électroniques (inclus).
+
+---
+
+# DOCUMENT 2 : Configurations électroniques (Atomes polyélectroniques)
+
+## Page 1
+**Configuration électronique des atomes polyélectroniques**
+**Les règles de remplissage :** 
+Les niveaux d’énergie sont quantifiés par des nombres :
+- \(n=1,2,3...\) : nombre quantique principal
+- \(l=0,1,2,... n-1\) (orbitales s,p,d,f) : nombre quantique secondaire
+- \(-l < m < l\) donc \(m=-l, -l+1,..., 0,... l-1, l\) : nombre quantique magnétique (\(2l+1\) possibilités pour \(m\))
+- \(s = -1/2, +1/2\) : nombre de spin
+Donc \(2(2l+1) = 4l+2\) possibilités pour placer des électrons pour un couple de nombres quantiques \(n, l\).
+**Notation par case :** pour chaque couple de nombre quantique \(n, l\) on représente l’orbitale par des cases. Le couple \(n, l\) est représenté par \(2l+1\) cases dans lesquelles on va placer les spins \(+1/2\) (\(\uparrow\)) et \(-1/2\) (\(\downarrow\)).
+- \(l=0\) (orbitale s) : \(2l+1 = 1\) case pour 2 électrons.
+- \(l=1\) (orbitale p) : \(2l+1 = 3\) cases pour 6 électrons.
+- \(l=2\) (orbitale d) : \(2l+1 = 5\) cases pour 10 électrons.
+- \(l=3\) (orbitale f) : \(2l+1 = 7\) cases pour 14 électrons.
+**Trois règles :**
+1. Principe d’exclusion de Pauli : 2 électrons ne peuvent avoir les mêmes nombres quantiques.
+2. Règles de remplissage de Klechkovsky : Les orbitales sont remplies à énergie croissante (\(n+l\) croissant, en cas d’égalité la plus petite valeur de \(n\) l’emporte).
+3. Règle de Hund : Il coûte de l’énergie de placer 2 électrons dans la même case quantique.
+**Exemple de remplissage pour le carbone Z=6 :**
+\(n=1\) donc \(l=0\) (orbitale s). \(-l < m < l\) donc \(m=0\) et deux spins possibles. On ne peut donc placer que 2 électrons : \(1s^2\).
+\(n=2\) donc \(l=0,1\) \(\rightarrow\) 2 orbitales : 2s et 2p. Donc \(2s^2\). Il reste \(6-2-2=2\) électrons à caser dans l’orbitale 2p soit \(2p^2\).
+La configuration électronique du carbone est donc \(1s^2 2s^2 2p^2\).
+
+## Page 2
+Combien le carbone a-t-il d’électrons de valence ? Orbitales de plus grand nombre quantique principal, non vide : \(n=2\). Combien d’électrons dans ces orbitales ? \(2+2=4\) électrons de valence.
+**A-t-on respecté les trois règles ?**
+1. Principe d’exclusion de Pauli : OUI car chaque électron a un nombre quantique distinct.
+2. Règles de remplissage de Klechkovsky : OUI car 1s (\(n+l=1\)) \(\rightarrow\) 2s (\(n+l=2\)) \(\rightarrow\) 2p (\(n+l=3\)).
+3. Règle de Hund : Pas tout à fait. Il existe une configuration dans laquelle les électrons sont moins appariés : \(1s^2 2s^1 2p^3\). On parle d’hybridation \(sp^3\). C’est la configuration du carbone qui lui permet d’établir 4 liaisons covalentes sigma, comme dans le méthane CH4.
+*(Image : Cases quantiques du carbone excité)*
+
+## Page 3
+On remplit d’abord la couche 4s PUIS la couche 3d (7 électrons) pour le Cobalt : \(1s^2 2s^2 2p^6 3s^2 3p^6 4s^2 3d^7\). On retrouve cette configuration en regardant le tableau périodique.
+*(Image : Extrait du tableau périodique montrant la configuration du Cobalt)*
+
+---
+
+# DOCUMENT 3 : Fascicule de TD 2026
+
+## Page 1 : Constantes physiques fondamentales
+| Constante | Symbole | Valeur |
+| :--- | :--- | :--- |
+| Vitesse de la lumière dans le vide | \(c\) | \(2,998 \times 10^8 \text{ m/s}\) |
+| Constante de Planck | \(h\) | \(6,626 \times 10^{-34} \text{ J.s}\) |
+| Charge élémentaire | \(e\) | \(1,6022 \times 10^{-19} \text{ C}\) |
+| Constante de Rydberg | \(R_\infty\) | \(109 737,32 \times 10^2 \text{ m}^{-1}\) |
+| Constante de Rydberg pour H | \(R_H\) | \(109 677,58 \times 10^2 \text{ m}^{-1}\) |
+| Énergie de Rydberg | \(I_\infty\) | \(13,606 \text{ eV}\) |
+| Énergie de Rydberg pour H | \(I_H\) | \(13,598 \text{ eV}\) |
+| Relation énergie / longueur d'onde | \(hc/e\) | \(1239,842 \text{ eV.nm}\) |
+| Constante d'Avogadro | \(N_A\) | \(6,022 137 \times 10^{23} \text{ mol}^{-1}\) |
+| Constante de masse atomique | \(m_u = m(^{12}C)/12\) | \(1,660 540 \times 10^{-27} \text{ kg}\) |
+| Masse de l'électron | \(m_e\) | \(9,109 39 \times 10^{-31} \text{ kg}\) |
+| Masse du proton | \(m_p\) | \(1,672 623 \times 10^{-27} \text{ kg}\) (\(1,007 276 \text{ u}\)) |
+| Masse du neutron | \(m_n\) | \(1,674 929 \times 10^{-27} \text{ kg}\) (\(1,008 665 \text{ u}\)) |
+
+## Page 2-3 : Constituants des atomes, masses atomiques relatives, constante d'Avogadro, mole, masses molaires
+
+**Exercice 1**
+Compléter le tableau suivant :
+| nombre de masse | numéro atomique | nombre de neutrons | nombre d'électrons | notation \(^A_Z X\) | charge |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 67 | 64 | | 20 | | |
+| 12 | | 12 | 12 | | |
+| | 26 | 14 | 10 | | |
+| 32 | 16 | | 18 | | |
+| 64 | 30 | | 28 | | |
+| 76 | 32 | | 32 | | |
+| 76 | 42 | | 32 | | |
+| | 17 | 18 | 18 | | |
+| 37 | 20 | | 18 | | |
+
+**Exercice 2**
+Quand on absorbe un médicament, on peut s'étonner qu'une très petite quantité de matière puisse être active. Si vous absorbez 1 mg d'aspirine (M = 180 g.mol\(^{-1}\)), calculer combien de molécules parviennent dans chaque cm\(^3\) de votre sang. (On supposera que le volume de sang est de 7 litres).
+
+**Exercice 3 : Contrôle continu novembre 2012**
+Parmi les échantillons suivants :
+(a) 2 g H2, (b) 0,22 moles de HCl (c) \(120,44 \times 10^{23}\) molécules H2 (d) 500 g N2H4
+Indiquer en justifiant votre réponse quel est celui qui contient :
+1/ le plus grand nombre de moles ?
+2/ le plus grand nombre d'atomes ?
+Données : masses molaires (g.mol\(^{-1}\)) : M(H) = 1 ; M(N) = 14 ; M(Cl) = 35,5. Constante d'Avogadro : \(N_A = 6,022 \times 10^{23} \text{ mol}^{-1}\).
+
+**Exercice 4**
+Parmi les échantillons suivants, quel est celui qui contient la plus grande masse de chlore ?
+10 g de dichlore (Cl2) ; 50 g de chlorate de potassium (KClO3) ; 0,1 mole de dichlore (Cl2) ; 10 g de chlorure de sodium (NaCl).
+Masses atomiques : O = 16,0 ; Na = 23,0 ; Cl = 35,45 ; K = 39,1.
+
+**Exercice 5**
+L'argent est composé de deux isotopes stables dont les masses atomiques et les abondances isotopiques sont les suivantes :
+| isotope | masse (u) | abondance (%) |
+| :--- | :--- | :--- |
+| \(^{107}_{47}\text{Ag}\) | 106,905095 | 51,84 |
+| \(^{109}_{47}\text{Ag}\) | 108,904764 | 48,16 |
+1°) De combien de protons et de neutrons le noyau de chaque isotope est-il constitué ?
+2°) Calculer la masse atomique du mélange isotopique naturel natAg.
+3°) Calculer en grammes, la masse d'une mole d'argent natAg.
+
+**Exercice 6**
+Le silicium naturel 14Si de masse atomique 28,0855 u est un mélange de trois isotopes 28Si, 29Si et 30Si dont les masses atomiques sont respectivement : 27,9769 u, 28,9765 u et 29,9738 u.
+1/ De combien de protons et de neutrons le noyau de chaque isotope est-il constitué ?
+2/ Sachant que l’abondance relative de l’isotope 28 est de 92,23% calculer celles des isotopes 29Si et 30Si.
+Données : constante d’Avogadro: \(N_A = 6,022 \times 10^{23} \text{ mol}^{-1}\).
+
+**Exercice supplémentaire : préparation aux kolles**
+Le chlore natCl de masse molaire 35,453 g.mol\(^{-1}\), est composé de 2 isotopes stables 35Cl et 37Cl. Compléter le tableau suivant :
+| isotope | masse (g.mol\(^{-1}\)) | abondance (%) |
+| :--- | :--- | :--- |
+| \(^{35}\text{Cl}\) | 34,96885 | |
+| \(^{37}\text{Cl}\) | 36,96590 | |
+
+**Exercice supplémentaire : préparation aux kolles**
+Le magnésium naturel 12Mg de masse atomique 24,3050 u est un mélange de trois isotopes 24Mg (79%), 25Mg (10%) et 26Mg.
+1/ De combien de protons et de neutrons le noyau de chaque isotope est-il constitué ?
+2/ Sachant que la masse atomique de l’isotope 24Mg est 23,9850 u et de l’isotope 25Mg est 24,9858 u, calculer celle de l’isotope 26Mg.
+
+**Exercice supplémentaire : CC 2022**
+Le gaz de Néon naturel a pour masse atomique 20.179 u. Il est constitué majoritairement de deux isotopes.
+Le premier isotope identifié est 20Ne (abondance 90.5% ; masse atomique m=19.9924u).
+Calculer la masse atomique du deuxième isotope. En déduire son nombre de masse.
+Données : constante de masse atomique \(m(u) = 1,660540 \times 10^{-27} \text{ kg}\). Constante d’Avogadro: \(N_A = 6,022 \times 10^{23} \text{ mol}^{-1}\).
+
+## Page 4-6 : Systèmes atomiques hydrogénoides
+
+**Exercice 7**
+1°) Donner l'expression littérale de l'énergie En des niveaux électroniques d'un système hydrogénoïde, en fonction du numéro atomique Z, du nombre quantique n et de l'énergie d'ionisation de l'atome d'hydrogène \(I_H = 13,60 \text{ eV}\) (formule de Bohr).
+2°) Calculer et représenter les énergies des quatre premiers niveaux de l'atome d'hydrogène.
+3°) Quelle est la plus petite quantité d'énergie que doit absorber un atome d'hydrogène pour passer de l'état fondamental à l'état excité ?
+4°) Si cette énergie est fournie sous forme lumineuse, quelle est la longueur d'onde de la radiation nécessaire pour produire cette excitation ?
+5°) Quelle énergie faut-il fournir à l'électron de l'atome d'hydrogène pour le porter au 2ème niveau excité à partir du niveau fondamental ?
+6°) Quelle est la manifestation physique qui accompagne le fait qu'un atome dans un état excité revienne à l'état fondamental ?
+7°) Quelle est le nombre de raies émises lors de la désexcitation à partir du 2ème niveau excité ? Représenter ces transitions électroniques sur le schéma des niveaux d'énergie.
+8°) Retrouvez les nombres quantiques (initial et final) de la transition de désexcitation correspondant à l'émission d'un photon de longueur d'onde \(\lambda = 102,6 \text{ nm}\). A quelle série appartient cette raie ?
+9°) Calculez le nombre d'onde (en cm\(^{-1}\)) du photon émis lors de cette transition.
+
+**Exercice 8**
+Un atome d’hydrogène initialement dans l’état fondamental absorbe un photon de longueur d’onde \(\lambda_1 = 97,28 \text{ nm}\), puis émet un photon de longueur d’onde \(\lambda_2\). Dans les deux cas suivants, indiquer sur quel niveau se trouverait l’électron après l’émission.
+a) \(\lambda_2 = 1879,00 \text{ nm}\)
+b) \(\lambda_2 = 486.27 \text{ nm}\)
+
+**Exercice 9**
+Une des raies d'émission de l'atome d'hydrogène dans la série de Balmer (\(n_F = 2\)) a une longueur d'onde de 486,2 nm.
+1°) A quelle transition cette raie correspond-elle ?
+2°) Quelle est la longueur d'onde du rayonnement correspondant à la même transition dans le cas de l'ion hydrogénoïde 2He+.
+Constante de Rydberg : \(R_H = 1,09737 \times 10^7 \text{ m}^{-1}\).
+
+**Exercice 10**
+On considère l'ion hydrogénoïde 2He+ dans l'état excité atteint par absorption d'un photon d'énergie \(h\nu = 51,0 \text{ eV}\).
+1°) Déterminer le nombre quantique n correspondant à ce niveau excité et représenter sur un diagramme d'énergie toutes les transitions possibles pouvant être mises en jeu lorsque l'ion revient à son état fondamental. Classer ces raies par séries dont vous indiquerez les noms.
+2°) Parmi ces raies, calculer en nanomètres les longueurs d'onde de celles qui correspondent à la série de Balmer (\(n_{final} = 2\)). A quel domaine (UV, visible, IR) appartient chacune de ces raies ?
+
+**Exercice 11 (implicite, suite de la page 5)**
+1/ Représenter sur un diagramme les 4 premiers niveaux d’énergie de \(_5\text{B}^{4+}\) en indiquant les valeurs des énergies.
+2/ Calculer l’énergie d’ionisation de cet ion.
+3/ Quelle énergie minimum faut-t-il lui fournir à cet ion dans son état fondamental pour observer une transition électronique correspondant à la raie d’émission de longueur d’onde \(\lambda = 26,26 \text{ nm}\) ?
+4/ Quel est le domaine de rayonnement (infra-rouge, visible, ultra-violet) où se situe cette raie d’émission et à quelle série appartient elle ?
+Données : \(h = 6,626 \times 10^{-34} \text{ J.s}\) ; \(c = 3 \times 10^8 \text{ m.s}^{-1}\) ; \(1 \text{ eV} = 1,602 \times 10^{-19} \text{ J}\).
+
+**Exercice supplémentaire : préparation aux khelles**
+Quelle énergie minimum faut-il fournir à l'ion 2He+ à l'état fondamental pour observer une émission comportant la raie de longueur d'onde \(\lambda = 164,05 \text{ nm}\) ?
+
+**Exercice supplémentaire : préparation aux khelles**
+Lors de l'analyse d'un spectre d'émission de l'hydrogène, on étudie spécialement la série de raies correspondant aux longueurs d'onde suivantes : \(\lambda_1 = 656,5 \text{ nm}\) ; \(\lambda_2 = 539,7 \text{ nm}\) ; \(\lambda_3 = 486,3 \text{ nm}\) ; \(\lambda_4 = 434,2 \text{ nm}\).
+Parmi ces raies, l'une indique la présence d'une impureté.
+1°) Quelle est la valeur de \(n_{final}\) caractérisant cette série ?
+2°) Quelle est la raie due à l'impureté ?
+
+**Exercice supplémentaire : préparation aux khelles**
+1°) Donner la relation permettant de calculer le nombre d'onde (\(1/\lambda\)) des radiations émises par l'hydrogène, en fonction de la constante de Rydberg et des nombres quantiques \(n_f\) et \(n_i\) des niveaux final et initial d'une transition.
+2°) Dans le spectre d'émission de l'atome d'hydrogène, une série de raies a été mise en évidence dont la "raie limite" a une longueur d'onde \(\lambda = 2278 \text{ nm}\). Déterminer la valeur du nombre quantique principal correspondant au niveau final caractérisant cette série de raies d'émission.
+3°) Déterminer la longueur d'onde (en nm) de la "raie de tête" de cette série. Dans quelle gamme de rayonnement (infra-rouge, visible, ultra-violet) se situe l'ensemble des raies de cette série ?
+\(R_H = 109737 \text{ cm}^{-1}\).
+
+**Exercice supplémentaire : préparation aux khelles CC 2022**
+Quel est l’ion hydrogénoïde du Neon ? Calculez les 5 premiers niveaux d’énergie de cet ion. Représentez sur un schéma les différents niveaux d’énergie de cet ion. Cet ion à l’état fondamental absorbe un photon d’énergie \(E=1280 \text{ eV}\), quel sera son état excité ? Partant de cet état excité, cet ion va pouvoir émettre des photons. Indiquez par des flèches sur le schéma la transition correspondant à l’absorption et toutes les transitions possibles correspondant à l’émission. Combien de raies d’émission pourrait-on observer ? Quelle sera dans ces conditions la transition de plus petite énergie observée ? Donnez également sa longueur d’onde.
+
+## Page 7-9 : Configurations électroniques, Tableau périodique, Slater
+
+**Exercice 12**
+On considère les configurations électroniques suivantes :
+(1) \(1s^2 2p^1\)
+(2) \(1s^2 2s^2 2d^1\)
+(3) \(1s^2 2s^3\)
+(4) \(1s^2 2s^2 2p^1\)
+(5) \(1s^2 2s^2 2p^3 3d^1\)
+(6) \(1s^2 2s^2 3s^1\)
+Quelles sont celles qui représentent des atomes à l’état fondamental ou à l’état excité ? Quelles sont celles sans signification ?
+
+**Exercice 13**
+Donner la configuration électronique des éléments suivants et décrire leur couche de valence à l'aide du modèle des "cases quantiques" : bore 5B, arsenic 33As, rubidium 37Rb, xenon 54Xe.
+
+**Exercice 14**
+Ecrire la configuration électronique des éléments suivants (en respectant l'ordre énergétique des niveaux électroniques) et représenter la configuration des électrons de valence à l'aide de cases quantiques : vanadium 23V, chrome 24Cr, nickel 28Ni, cuivre 29Cu.
+
+**Exercice 15**
+Ecrire la configuration électronique et représentez les électrons de valence à l'aide de cases quantiques pour chacun des ions suivants : \(_{12}\text{Mg}^{2+}\) ; \(_{16}\text{S}^{2-}\) ; \(_{24}\text{Cr}^{3+}\) ; \(_{25}\text{Mn}^{2+}\) ; \(_{26}\text{Fe}^{2+}\) ; \(_{26}\text{Fe}^{3+}\) ; \(_{29}\text{Cu}^{+}\).
+
+**Exercice 16**
+Simplement à la lecture du tableau périodique, donner la configuration électronique des éléments suivants : Germanium 32Ge ; Zinc 30Zn ; Iode 53I ; Barium 56Ba ; Neodyme 60Nd.
+
+**Exercice 17 : Contrôle final janvier 2015**
+On considère les atomes et ions suivants : 15P ; 31Ga ; 42Mo ; 80Hg ; 28Ni2+ et 47Ag+.
+1/ Ecrire les configurations électroniques des différents atomes et ions en spécifiant les électrons de valence.
+2/ Indiquer la position des éléments, correspondant aux atomes et aux ions, dans le tableau périodique (période, colonne).
+3°) A quel bloc de la classification ces éléments appartiennent-ils ?
+
+**Exercice 18**
+1°) Quelles sont les configurations électroniques à l’état fondamental des ions 11Na+ ; 8O2- ; 9F- ? Que peut-on dire de ces trois ions ? Comment les qualifie-t-on ?
+2°) Quel atome et quel(s) ion(s) possèdent la structure électronique suivante : \(1s^2 2s^2 2p^6 3s^2 3p^6\).
+
+**Exercice 19**
+1°) Ecrire les configurations électroniques des éléments suivants, en distinguant pour chacun d'eux les électrons de valence : soufre 16S, sélénium 34Se, tellure 52Te.
+2°) Donner la notation de Lewis de chacun de ces éléments et les positionner dans la classification périodique (groupe, période).
+3°) Classez ces éléments par ordre d'énergie d'ionisation croissante.
+4°) Définir la notion d'électronégativité et classez ces éléments par ordre d'électronégativités croissante.
+
+**Exercice 20**
+1°) Ecrire la configuration électronique en spécifiant les électrons de valence.
+2°) En déduire la position (période, groupe) dans la classification périodique.
+3°) Attribuer à chaque élément la valeur d'électronégativité qui lui correspond dans l'échelle de Pauling : 3,1 ; 2,0 ; 2,9 ; 1,6.
+
+**Exercice 21**
+On considère les trois éléments suivants : argon 18Ar, potassium 19K, calcium 20Ca.
+1°) Ecrire leur configuration électronique en distinguant clairement les électrons de valence.
+2°) Les positionner (périodes et groupes) les uns par rapport aux autres.
+3°) A l'aide des énergies de 1ère et de 2ème ionisation reportées ci-dessous, identifier chacun des éléments en justifiant votre réponse par l'analyse des configurations électroniques initiales et après l'éjection d'électrons.
+| 1ère ionisation \(I_1\) (eV) | 2ème ionisation \(I_2\) (eV) | nom de l'élément |
+| :--- | :--- | :--- |
+| 4,34 | 31,63 | ? |
+| 6,11 | 11,87 | ? |
+| 15,76 | 27,63 | ? |
+
+**Exercice 22 : Examen 2023**
+On considère les atomes et ions suivants : 25Mn ; 16S2- et 39Y3+.
+1/ Ecrire les configurations électroniques des différents atomes et ions.
+2/ Indiquer la position des éléments, correspondant aux atomes et aux ions, dans le tableau périodique (période, colonne).
+
+**Exercice supplémentaire : préparation aux khelles**
+On considère la configuration électronique suivante : \(1s^2 2s^2 2p^6 3s^2 3p^6 3d^{10} 4s^2 4p^1\).
+a) Quel est le numéro atomique de l’atome correspondant ? Cette configuration électronique correspond-elle à l'état fondamental ?
+b) Combien d’électrons de cœur et d’électrons de valence l’atome correspondant possède-t-il ?
+c) Combien d’électrons de nombre quantique n = 3 la configuration électronique contient-elle ?
+d) Combien d’électrons de nombre quantique l = 0 la configuration électronique contient-elle ?
+e) Combien d’électrons de nombre quantique l = 1 la configuration électronique contient-elle ?
+f) Combien d’électrons non appariés la configuration électronique contient-elle ?
+g) Combien d’électrons de nombre quantique m = +1 la configuration électronique contient-elle ?
+h) Combien d’électrons de nombre quantique s = -1/2 la configuration électronique contient-elle ?
+
+**Exercice 23 (Règles de Slater)**
+1/ A l'aide des règles de Slater, calculer la charge nucléaire effective \(Z^*\) pour un électron de valence, dans le cas des deux atomes 12Mg et 17Cl.
+2/ Calculer (en unité \(a_0\)) puis comparer les rayons de covalence des atomes de 12Mg et 17Cl.
+3/ Ce résultat était-t-il prévisible ? Justifier votre réponse.
+
+**Tables de Slater :**
+| Électron faisant écran \ Électron étudié | 1s | 2s/2p | 3s/3p | 3d | 4s/4p |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1s | 0,31 | 0 | 0 | 0 | 0 |
+| 2s, 2p | 0,85 | 0,35 | 0 | 0 | 0 |
+| 3s, 3p | 1 | 0,85 | 0,35 | 0 | 0 |
+| 3d | 1 | 1 | 1 | 0,35 | 0 |
+| 4s, 4p | 1 | 1 | 0,85 | 0,85 | 0,35 |
+
+**Exercice 24 : Contrôle final janvier 2015**
+1/ A l'aide des règles de Slater, calculer la charge nucléaire effective \(Z^*\) pour un électron de valence, dans le cas des deux atomes 12Mg et 17Cl.
+2/ Calculer (en unité \(a_0\)) puis comparer les rayons de covalence des atomes de 12Mg et 17Cl.
+3/ Ce résultat était-t-il prévisible ? Justifier votre réponse.
+
+**Exercice 25**
+Pour chacun des couples suivants, indiquer l'espèce possédant le plus grand rayon (atomique ou ionique) en effectuant, lorsque c'est nécessaire, le calcul à partir de la détermination des charges nucléaires effectives.
+a) 8O, 16S
+b) 8O, 9F
+c) 12Mg, 12Mg2+
+d) 11Na+, 9F-
+e) 17Cl, 17Cl-
+
+**Exercice 26**
+1/ A l'aide du modèle de Slater, calculer l'énergie totale de l'atome de lithium 3Li dans l'état fondamental.
+2/ Calculer l'énergie totale de l'ion Li+ dans son état fondamental et en déduire l'énergie d'ionisation du lithium.
+
+**Exercice supplémentaire : préparation aux kolles**
+On considère l'atome de chlore 17Cl isolé dans son état fondamental. Calculer son énergie de première ionisation à l'aide des règles de Slater.
+
+**Exercice supplémentaire : préparation aux kolles**
+Un élément dont le numéro atomique est inférieur à 18 est caractérisé par deux électrons non appariés, à l'état fondamental.
+a) quelles sont les différentes configurations électroniques possibles ?
+b) sachant que l'élément cherché appartient à la 3ème période de la classification et à la colonne de l'oxygène, donner son numéro atomique, sa configuration électronique et son nom.
+
+## Page 10-14 : Molécules (VSEPR, Lewis, Géométrie)
+
+**Rappel sur le modèle VSEPR et les règles de Gillespie**
+R.J. Gillespie a établi les règles qui prévoient l’orientation des liaisons autour d’un atome donné, appelé "atome central". Tous les doublets liants et non liants, et éventuellement l’électron célibataire de la couche de valence, se repoussent mutuellement et se localisent dans des positions qui minimisent les répulsions électroniques.
+La formulation VSEPR s’exprime par \(AX_mE_n\) où :
+A = atome central, X = symbole d'un atome lié à l'atome central, E = symbole d'un doublet non liant autour de l'atome central.
+\(m\) = nombre de doublets liants = nombre d’atomes X liés à A.
+\(n\) = nombre de doublets non liants autour de A.
+La somme (\(m+n\)) permet de définir la géométrie de l'ensemble des doublets électroniques liants et non liants autour de l’atome central, dite figure de répulsion.
+Figures de répulsion : Linéaire (180°), Triangle équilatéral (120°), Tétraèdre (109,5°), Bipyramide trigonale (120° et 90°), Octaèdre (90°).
+Pour obtenir la géométrie de la molécule, il suffit d’effacer sur le dessin de la figure de répulsion les doublets non liants. Le choix du doublet non liant à effacer est fait de façon à optimiser la molécule, c’est-à-dire à placer le doublet non liant le plus loin possible des doublets liants.
+*(Tableaux des géométries : AX2E0 linéaire, AX3E0 triangulaire, AX2E1 coudée, AX4E0 tétraédrique, AX3E1 pyramide trigonale, AX2E2 coudée, AX5E0 bipyramide, AX4E1 balançoire, AX3E2 en T, AX2E3 linéaire, AX6E0 octaédrique, AX5E1 pyramide à base carrée, AX4E2 plan carré)*
+
+**Exercice 27**
+1°) Classez pour chaque molécule les atomes par ordre d'électronégativité croissante. Quel est l'atome central de chaque molécule ?
+2°) Donnez pour chaque molécule le schéma de Lewis, la figure de répulsion et la géométrie.
+*(Note : Les molécules à étudier sont probablement H2CO, Cl2CO, SOCl2, etc. selon les exercices suivants)*
+
+**Exercice 28**
+1°) Ecrire notation de Lewis de chacun des atomes suivants : 7N, 15P, 9F.
+2°) On considère les molécules NF3 et PF3. Donner pour chaque molécule la notation de Lewis. A partir des règles de Gillespie, déterminer leur géométrie et les représenter de façon claire.
+3°) Les molécules NF5 et PF5 peuvent-elles exister ? Justifier votre réponse.
+
+**Exercice 29**
+1°) Donner le nombre d'électrons de valence et la notation de Lewis des atomes suivants : azote 7N, fluor 9F, aluminium 13Al, chlore 17Cl.
+2°) Pour chacune des molécules (ou ion) suivantes : NH4+, NClO, AlF3 :
+a) écrire la notation de Lewis.
+b) déterminer la figure de répulsion en utilisant la notation \(AX_mE_n\) et la représenter par un schéma clair.
+c) en déduire la géométrie et la représenter.
+
+**Exercice 30**
+Déterminer la géométrie des molécules suivantes. (la valeur expérimentale des angles entre les liaisons est indiquée entre parenthèses).
+H2O (105°), SO2 (117,5°), NH3 (107°).
+Quelle est l'influence des doublets non liants sur les angles de liaison ?
+
+**Exercice 31**
+On considère les espèces chimiques suivantes : NO3- et PO4 3-.
+1°) Donner la notation de Lewis de chacun des atomes.
+2°) Indiquer le nombre global d'électrons de valence de chaque espèce chimique et donner représentation de Lewis de chacune d'elles.
+3°) Préciser le type structural sous la forme \(AX_mE_n\) et la figure de répulsion.
+4°) Représenter la géométrie de ces espèces et comparer la valeur des angles entre les liaisons aux valeurs idéales de la figure de répulsion.
+
+**Exercice 32**
+Pour les quatre molécules ou ions suivants : ICl2-, ICl4-, BrF3, BrF5 composés uniquement à partir d'atomes halogènes (configuration de valence : \(ns^2 np^5\)).
+1°) Donner les schémas de Lewis.
+2°) Déterminer le type structural sous la forme \(AX_mE_n\) et la figure de répulsion.
+3°) Caractériser et représenter la géométrie à l'aide de schémas clairs.
+
+**Exercice supplémentaire : préparation aux khelles**
+1°) Donner la configuration électronique de valence et la notation de Lewis pour les quatre atomes suivants : C (Z=6), N (Z=7), O (Z=8), S (Z=16).
+2°) A partir de la structure de Lewis que vous représenterez pour chacune des molécules ou ions triatomiques suivants : CO2, NO2, NO2+, NO2-, SO2.
+Déterminez quelles espèces ont une géométrie linéaire.
+
+**Exercice supplémentaire (suite)**
+1° Donner la notation de Lewis des atomes suivants : 8O, 16S, 17Cl.
+2° Pour chacune des espèces chimiques suivantes : SOCl2, ClO3- :
+a) Donner la formule de Lewis.
+b) Dessiner la géométrie des doublets liants et non liants autour de l'atome central (figure de répulsion) et donner le nom de cette géométrie.
+c) Dessiner la géométrie de l'espèce chimique et donner le nom de cette géométrie.
+
+**Exercice supplémentaire : Contrôle terminal janvier 2014**
+On considère les molécules suivantes: F2SO et O3.
+1/ Donner leur notation de Lewis.
+2/ Préciser le type structural des différentes molécules sous la forme \(AX_mE_n\).
+3/ Nommer (sans les représenter) la figure de répulsion et la géométrie de ces molécules.
+Données : 8O ; 16S ; 9F.
+
+**Exercice supplémentaire : Contrôle terminal janvier 2013**
+On considère les molécules suivantes: S2O et Cl2SO.
+1/ Donner leur notation de Lewis.
+2/ Préciser le type structural des différentes molécules sous la forme \(AX_mE_n\). Nommer (sans les représenter) la figure de répulsion et la géométrie de ces molécules.
+Données : 8O ; 16S ; 17Cl.
+
+**Exercice 33**
+1°) Pour les deux molécules suivantes H2CO et Cl2CO :
+a) Donner la formule de Lewis.
+b) Caractériser et nommer la géométrie des doublets liants et non liants autour de l'atome central (figure de répulsion). Dessiner la géométrie des molécules.
+c) Tracer sur les schémas (de façon claire...) la direction du moment dipolaire. Sachant que l'une a un moment dipolaire de 1,2 Debye et l'autre un moment de 2,3 Debye, affecter son moment dipolaire à chacune d'elle (justifier).
+2°) Pour la molécule PH3Cl2 :
+a) Donner la formule de Lewis.
+b) Caractériser et nommer la géométrie des doublets liants et non liants autour de l'atome central (figure de répulsion) et donner le nom de cette géométrie.
+c) Montrer que 3 isomères différents peuvent être envisagés : les dessiner. Quel est celui dont le moment dipolaire est nul (justifier).
+Données : 1H, 6C, 8O, 17Cl.
+
+**Exercice 34**
+Les moments dipolaires (exprimés en Debye) et les longueurs de liaison (en nm), pour la série des halogénures d’hydrogène sont les suivants :
+| | HF | HCl | HBr | HI |
+| :--- | :--- | :--- | :--- | :--- |
+| \(\mu\) (D) | 1,82 | 1,08 | 0,80 | 0,40 |
+| \(d\) (nm) | 0,092 | 0,1274 | 0,1414 | 0,1604 |
+Calculer les pourcentages de caractère ionique et covalent pour chaque molécule. Comment expliquez-vous cette évolution ?
+Donnée : 1 D = \(3,33 \times 10^{-30} \text{ C.m}\).
+
+**Exercice 35**
+1/ Donner la notation de Lewis de SeO2.
+2/ Préciser le type structural sous la forme \(AX_mE_n\) et représenter sa géométrie.
+3/ Tracer sur un schéma clair la direction du moment dipolaire électrique global de la molécule SeO2.
+4/ Calculer le pourcentage de caractère ionique \(\delta\) de la liaison Se-O.
+5/ Représenter les charges partielles relatives sur chaque atome.
+Données : 34Se ; 8O ; \(d_{Se-O} = 0,178 \text{ nm}\) ; angle O-Se-O = 98° ; 1 Debye = \(3,33 \times 10^{-30} \text{ C.m}\) ; \(e = 1,602 \times 10^{-19} \text{ C}\).
+
+**Exercice supplémentaire : préparation aux kolles**
+Dans la molécule de SO2, l'expérience montre que les deux liaisons sont identiques et polarisées. La liaison SO de longueur 143,2 pm révèle 23% de caractère ionique. Le moment dipolaire global de la molécule SO2 est 1,62D. Calculer l'angle réel des liaisons dans SO2.
+
+**Exercice supplémentaire : préparation aux kolles**
+Dans la molécule d’eau, l’angle entre les liaisons est \(\alpha = 104,5°\) et la longueur de liaison \(d(O-H) = 0,096 \text{ nm}\). Le moment dipolaire mesuré pour cette molécule est égal à 1,85 D. Calculer la fraction de charge électronique portée par chacun des atomes.
+
+## Page 15-16 : Structures cristallines des métaux et des cristaux ioniques
+
+**Exercice 36**
+Le polonium (M = 208,98 g.mol\(^{-1}\)) existe à l’état solide selon deux structures cristallines. Pour T < 54°C, on observe la variété \(\alpha\) de structure cubique, d’arête \(a = 334,6 \text{ pm}\) et de masse volumique \(9320 \text{ kg.m}^{-3}\).
+a) Calculer le nombre d’atomes par maille.
+b) Préciser alors le type de structure cubique.
+c) Calculer en pm la valeur du rayon de l’atome Po.
+d) Calculer la compacité.
+
+**Exercice 37**
+L’étude aux rayons X d’un cristal de chrome montre que cet élément cristallise dans le système cubique centré. L’arête de la maille est \(a = 0.288 \text{ nm}\).
+a) Quel est le nombre d’atomes de chrome par maille ?
+b) Quelle valeur de rayon atomique peut-on attribuer au chrome ?
+c) Quelle est la compacité de cette structure ?
+d) Déterminer la coordinance du chrome.
+
+**Exercice 38**
+L’élément nickel (M = 58,69 g.mol\(^{-1}\)) cristallise dans le système cubique à faces centrées. L’arête de la maille est \(a = 0.353 \text{ nm}\).
+a) Représenter la maille cristalline de ce système. En déduire la multiplicité.
+b) Exprimer la relation entre le rayon de l’atome de nickel et le paramètre de maille.
+c) Exprimer la masse volumique du nickel en fonction de la masse molaire M, du paramètre de maille et de la multiplicité N puis la calculer en g.cm\(^{-3}\). \(M_{Ni} = 58.7 \text{ g.mol}^{-1}\).
+d) Quelle est la compacité de cette structure ?
+
+**Exercice 39 (examen 2023)**
+L’or à l’état solide a une structure cubique faces centrées. Son paramètre de maille est de \(4.08 \text{ \AA}\). Démontrez que l’on peut en déduire le rayon atomique de l’or et calculez sa valeur.
+
+**Exercice 40**
+L’oxyde de magnésium MgO a une structure de type NaCl. Les rayons du cation et de l’anion sont respectivement 86 pm et 126 pm. (MgO : M = 40,30 g.mol\(^{-1}\)).
+a) Quelle est la multiplicité de la structure MgO ?
+b) Calculer la valeur du paramètre de maille a.
+c) Calculer la masse volumique de MgO.
+
+
+
+
+
+
+Annales :
+
+Pour être totalement transparent : **non, ma première réponse n'était pas 100% mot pour mot.** 
+
+J'avais retiré les phrases de contexte inutiles pour une IA (par exemple l'anecdote sur les flashs photo au magnésium), les en-têtes administratifs (Nom, Prénom, N° étudiant), et j'avais légèrement reformaté la mise en page pour que ce soit plus digeste.
+
+Si votre but est d'avoir **strictement tout, mot pour mot, ligne par ligne**, en excluant *uniquement* les blocs de correction, voici la retranscription textuelle absolue et exhaustive de chaque sujet. 
+
+---
+
+# 1. CT Atomistique 2022 (CCF)
+
+**UNIVERSITE CLAUDE BERNARD LYON 1 2022 – 2023**
+**CCF UE CHM1013L : Chimie et Physique 1 : Atomistique (Durée 30 min)**
+
+**Autour du Magnésium**
+Le magnésium est un élément de numéro atomique Z=12, il se présente sous forme d’un métal léger pouvant s’enflammer en dégageant une très vive lumière. Il était utilisé autrefois pour fabriquer les flashs des appareils photos.
+
+Question 1. Donner la configuration électronique de son état fondamental et sa structure de Lewis.
+Question 2. Sur la base de sa configuration électronique, indiquez sa forme ionique la plus stable.
+Question 3. Calculez avec la méthode de Slater la charge effective ressentie par le ou les électrons 3s du magnésium.
+Question 4. Calculer l’énergie du ou des électrons 3s du magnésium.
+Question 5. En déduire l’énergie d’ionisation pour passer de l’état fondamental du magnésium à son état ionique le plus stable
+
+**Constantes de Slater**
+| Electron étudié | Etat de l'électron faisant écran (1s) | (2s, 2p) | (3s, 3p) | (3d) | (4s, 4p) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1s | 0,31 | 0 | 0 | 0 | 0 |
+| 2s, 2p | 0,85 | 0,35 | 0 | 0 | 0 |
+| 3s, 3p | 1 | 0,85 | 0,35 | 0 | 0 |
+| 3d | 1 | 1 | 1 | 0,35 | 0 |
+| 4s, 4p | 1 | 1 | 0,85 | 0,85 | 0,35 |
+
+**Lewis & VSEPR**
+On considère les espèces chimiques suivantes : NO2 et NH3
+
+Question 6. Donner la notation de Lewis de chacun des atomes.
+Question 7. Indiquer le nombre global d’électrons de valence de chaque espèce chimique et donner la représentation de Lewis de chacune d’elles.
+Question 8. Préciser le type structural sous la forme AXmEn et la figure de répulsion.
+Question 9. Représenter la géométrie de ces espèces.
+
+Numéros atomiques : N (Z=7) O(Z=8) H(Z=1)
+
+**Structure cristalline**
+Le sodium à l’état métallique cristallise avec une structure cubique centrée.
+
+Question 10. Son rayon atomique est de 180pm (10^-12m), calculez le paramètre de maille du sodium et sa masse volumique.
+
+M(Na) : 23g/mol-1 Na=6,02.10^23 mol-1
+
+---
+
+# 2. CT Atomistique 2023
+
+**Exercice 1 : (2 points)**
+On considère les molécules suivantes : CO2 et BrF5
+1/ Donner leur notation de Lewis.
+2/ Préciser le type structural des différentes molécules sous la forme AXmEn.
+3/ Nommer (sans les représenter) la figure de répulsion et la géométrie de ces molécules.
+Données : 6C 8O 35Br 9F
+
+**Exercice 2 : (3 points)**
+On considère les atomes et ions suivants : 25Mn ; 16S2- et 39Y3+
+1/ Ecrire les configurations électroniques des différents atomes et ions.
+2/ Indiquer la position des éléments, correspondant aux atomes et aux ions, dans le tableau périodique (période, colonne).
+
+**Exercice 3 : (3 points)**
+La molécule SO2 possède un moment dipolaire permanent de 1.63 Debye.
+1/ Donner la notation de Lewis de SO2
+2/ Préciser le type structural sous la forme AXmEn et représenter sa géométrie.
+3/ Tracer sur un schéma clair la direction du moment dipolaire électrique global de la molécule SO2.
+4/ Relier le moment dipolaire permanent de la molécule au moment dipolaire de chaque liaison. En déduire le moment dipolaire d’une liaison.
+5/ Calculer le pourcentage de caractère ionique δ de la liaison S-O.
+Données : 16S ; 8O
+dS-O = 0,143 nm ; angle O-S-O = 119°
+1 Debye = 3,33 x 10-30 C.m ; charge élémentaire : e = 1,602 x 10-19 C
+
+**Exercice 4 : (2 points)**
+L’or à l’état solide a une structure cubique faces centrées. Son paramètre de maille est de 4.08Å
+Démontrez que l’on peut en déduire le rayon atomique de l’or et calculez sa valeur.
+
+---
+
+# 3. CT Atomistique 2025
+
+**Exercice 1 : Géométrie et polarité du sulfure d'hydrogène (H2S) (6pts)**
+1/ Ecrire la configuration électronique du Soufre 16S (1pts)
+2/ Dessine la structure de Lewis de H2S. (0.5pts)
+3/ Combien d'électrons de valence possède chaque atome (soufre et hydrogène) ? (0.5pts)
+4/ Combien de doublets liants et non-liants sont présents autour de l’atome central (le soufre) ? (0.5pts)
+5/ Quelle est la géométrie et la forme de la molécule de H2S ? (1pt)
+6/ La molécule H2S est-elle polaire ou apolaire ? Le cas échéant, calculer sa polarité en Debye. (2pt)
+7/ Compte tenu du résultat de la question 6/ la molécule de H2S sera-t-elle soluble dans l’eau ? (justifier) (0.5pts)
+Angle HSH = 92° Moment de la liaison S-H : µ = 0,7 D
+
+**Exercice 4 : (3 points) Phase du fer (4pts)**
+Le fer cristallise sous forme de ferrite (structure cubique centré) ou d’austénite (structure cubique face centrée) suivant la température.
+1/ calculez la compacité et la masse volumique de ces deux phases du fer
+[Note : formules de compacité et masse volumique incluses dans l'énoncé original]
+MFe=56g/mol
+Rayon de l’atome de fer : r = 0.14 nm
+
+---
+
+# 4. CT Cinetique UE Chimie Physique prepa janvier 2023
+
+1 - Les réactions en chaîne constituent une catégorie particulière de réactions chimiques s'effectuant principalement en phase gazeuse et qui passent par des mécanismes complexes. Citer les différentes étapes caractéristiques d'un mécanisme radicalaire en chaîne. (1 point)
+
+II - La réaction de formation du phosgène CO Cl2, à partir de du monoxyde de carbone CO et du dichlore Cl2 est d’ordre 1 par rapport à CO et d’ordre 3/2 par rapport à Cl2.
+Le mécanisme est constitué de 3 étapes élémentaires :
+Etape 1 - dissociation du Cl2 en atomes de chlore (Cl)
+Etape 2 - addition d’un atome de chlore sur une molécule de CO pour donner COCl intermédiaire réactionnel)
+Etape 3 - addition d’une molécule de Cl2 sur COCl pour donner COCl2 et un atome de chlore (Cl)
+Ecrire les quatre réactions chimiques (la transformation globale et les trois étapes du mécanisme) et montrer que ce mécanisme rend bien compte des ordres trouvés (5 points)
+
+3) Enoncer la loi d’Arrhénius et préciser les termes présents dans cette loi ainsi que les unités dans le système international d’unités. (2 points)
+
+4) Soit une réaction de décomposition radioactive qui suit une cinétique d’ordre 1. Montrer que la période radioactive est indépendante de la concentration initiale en réactif. (2 points)
+
+---
+
+# 5. CC2 Atomistique 2014
+
+**UNIVERSITE CLAUDE BERNARD LYON 1**
+**2014 - 2015 semestre d’automne**
+**Contrôle continu – 27 octobre 2014**
+Nom : Prénom : N° étudiant :
+**Licence Sciences et Technologies : UE CHM1007L : Sciences de la matière : Atomistique**
+Epreuve sans documents, calculatrices non programmables autorisées. (Durée 30 min)
+
+**Exercice 1 : (1.5 points)**
+Une mole d’un composé contient 6.02 10^23 atomes d’hydrogène, 35,5 g de chlore et 64,0 g d’oxygène.
+Quelle est sa formule : HClO2, HClO, HClO3, H(ClO)2 ou HClO4 ? Justifiez votre réponse
+Données : masses molaires (g.mol-1): M(H) = 1,01 ; M(O) = 16 ; M(Cl) = 35,45
+constante d’Avogadro: NA = 6,022 x 10^23 mol-1
+
+**Exercice 2 : (4.5 points)**
+On considère l’ion hydrogénoïde 5B4+ à l’état fondamental.
+1/ Représenter sur un diagramme les 4 premiers niveaux d’énergie de 5B4+ en indiquant les valeurs des énergies.
+2/ Calculer l’énergie d’ionisation de cet ion.
+3/ Quelle énergie minimum faut-t-il lui fournir à cet ion dans son état fondamental pour observer une transition électronique correspondant à la raie d’émission de longueur d’onde λ = 26,26 nm ?
+4/ Quel est le domaine de rayonnement (infra-rouge, visible, ultra-violet) où se situe cette raie d’émission et à quelle série appartient elle ?
+Données : constante de Planck : h = 6,626 x 10^-34 J.s. vitesse de la lumière : c = 3 x 10^8 m.s-1
+1 eV = 1,602 x 10^-19 J
+
+*Page 2 (Bloc de texte décontextualisé de la page 1) :*
+1/ De combien de protons et de neutrons le noyau de chaque isotope est-il constitué ? 2/ Calculer les abondances relatives des isotopes 16O et 17O . 3/ Calculer en grammes, la masse d'une mole de nat8O . Données : unité de masse atomique m (u0) = 1,660540 x 10^-27 kg . constante d'Avogadro: NA = 6,022 x 10^23 mol-1 .
+
+---
+
+# 6. CC2 Atomistique 2023
+
+**UNIVERSITE CLAUDE BERNARD LYON 1 2023 - 2024**
+**CC2 UE CHM1013L : Chimie et Physique 1 : Atomistique (Durée 30 min)**
+
+**Le Potassium**
+
+Q1. Ecrire la configuration électronique du Potassium 19K et indiquez son nombre d’électrons de valence. (3pts)
+Q2. En déduire sa position dans le tableau périodique (ligne et colonne) (1pt)
+Q3. Indiquez, en le justifiant, la forme la plus stable du Potassium sous sa forme ionique. (1pt)
+Q4. Calculer avec les constantes de Slater l’écrantage et la charge effective Z* d’un électron 4s du Potassium (3pts)
+Q5. Calculez l’énergie d’un électron 4s du Potassium à l’état fondamental (2pts)
+Q6. En déduire l’énergie d’ionisation du Potassium (1pt)
+Q7. A quelle longueur d’excitation cela correspond-il ? (2pts)
+Q8. Quelle est la charge de l’ion hydrogénoïde du potassium ? (1pt)
+Q9. Calculez le niveau d’énergie de l’état fondamental et des 2 premiers états excités de l’ion hydrogénoïde du potassium (2pts)
+Q10. Le potassium naturel a une masse de 39,0983 et possède deux isotopes majoritaires. Le premier isotope est 39K. Il a une masse de 38,9637 u.a. et une abondance de 93,27%. Déterminer la masse atomique du deuxième isotope (3pts)
+Q11. Déduire le nombre de masse et de neutrons de ce deuxième isotope. (1pt)
+
+---
+
+# 7. CT Atomistique 2015
+
+**UNIVERSITE CLAUDE BERNARD LYON 1**
+**2014 - 2015 semestre d’automne**
+**Contrôle Terminal – 5 janvier 2015**
+Nom : Prénom : N° étudiant :
+**Licence Sciences et Technologies : UE CHM1007L : Sciences de la matière : Atomistique**
+Epreuve sans documents, calculatrices non programmables autorisées. (Durée 30 min)
+
+**Exercice 1 : (4.5 points)**
+On considère les atomes et ions suivants : 15P ; 31Ga ; 42Mo ; 80Hg ; 28Ni2+ et 47Ag+.
+1/ Ecrire les configurations électroniques des différents atomes et ions en spécifiant les électrons de valence.
+2/ Indiquer la position des éléments, correspondant aux atomes et aux ions, dans le tableau périodique (période, colonne).
+
+**Exercice 2 : (3 points)**
+On considère les molécules suivantes: S2O et N3-.
+1/ Donner leur notation de Lewis.
+2/ Préciser le type structural des différentes molécules sous la forme AXmEn.
+3/ Nommer (sans les représenter) la figure de répulsion et la géométrie de ces molécules.
+Données : 8O ; 16S ; 7N
+
+**Exercice 3 :**
+1/ A l'aide des règles de Slater, calculer la charge nucléaire effective Z* pour un électron de valence, dans le cas des deux atomes 12Mg et 17Cl. 2/ Calculer (en unité a0) puis comparer les rayons de covalence des atomes de 12Mg et 17Cl. 3/ Ce résultat était-t-il prévisible ? Justifier votre réponse.
+Données:
+RCOV = a0 (n^2 / Z*)
+[Tableau des constantes de Slater : 1s (0,31), 2s/2p (0,85 pour n-1, 0,35 pour n), 3s/3p (1 pour n-2, 0,85 pour n-1, 0,35 pour n)]
+
+---
+
+# 8. CT Atomistique 2021
+
+**2021-2022 Semestre d’Automne 3ème contrôle continu du 12 Janvier**
+NOM: Prénom:
+n'étudiant: Groupe de TD:
+**UE Science de la Matière (CHM1007L) - Épreuve d'atomistique** Sans document - Calculatrice non programmable autorisée - Durée 30 min
+
+**Exercice 1 (3.5 points) :** On considère les atomes et ions suivants :
+13Al3+ 15P 29Cu2+ 33As3- 38Sr 47Ag+
+1/ Écrire la configuration électronique des différents atomes et ions.
+2/ Indiquer la position des éléments correspondants aux atomes et aux ions dans le tableau périodique (période, colonne)
+
+**Exercice 2 (4 points) :** On considère les molécules suivantes
+SbCl3 F2S
+1/ Donner la notation de Lewis de ces molécules;
+2/ Préciser le type structural AXmEn et en déduire la figure de répulsion.
+3/ Représenter et nommer la géométrie de ces molécules.
+Données : 8O, 9F, 16S, 17Cl, 51Sb
+
+**Exercice 3 (2.5 points) :**
+1- En utilisant la méthode de Slater, calculer la charge nucléaire effective (Z*) des électrons de valence de 9F et 17Cl.
+2- Calculer (en unité de a0) et comparer le rayon de ces deux atomes.
+3- Ce résultat était-il prévisible ? (Justifier)
+[Table de constantes d'écran de Slater]
+Rayon d’un atome dans le modèle de Slater :
+R = a0 (n^2_valence / Z*_valence)
+
+---
+
+**Commence directement par la PARTIE 1/3.** Ne me demande pas de confirmation et ne livre pas les parties suivantes avant que je te le demande.
+si les sources présentes des incohérences ou des erreurs corriges les pour que le contenu que tu mette soit vrai

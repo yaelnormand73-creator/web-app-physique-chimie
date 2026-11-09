@@ -1,0 +1,1311 @@
+/* =====================================================================
+   MODULE ÉLECTRICITÉ — ajout à window.PHY
+   Cours, fiches, flashcards, QCM, exercices, sujets blancs + 5 outils.
+   À insérer APRÈS l'initialisation de window.PHY et AVANT le démarrage
+   du rendu de la partie physique.
+   ===================================================================== */
+(function () {
+  'use strict';
+  const P = window.PHY;
+  if (!P) { console.warn('[elec] window.PHY introuvable : module Électricité non chargé.'); return; }
+  const ARR = ['chapters', 'fiches', 'cards', 'qcm', 'exos'];
+  if (ARR.some(k => !Array.isArray(P[k])) || !P.themes || typeof P.themes !== 'object') {
+    console.warn('[elec] Structure de window.PHY inattendue : module Électricité non chargé.'); return;
+  }
+  if (P.chapters.some(c => c && c.id === 'elec_ch01')) return;
+
+  P.sujetsBlancs = Array.isArray(P.sujetsBlancs) ? P.sujetsBlancs : [];
+
+  const R = String.raw;
+  const used = new Set();
+  ARR.forEach(k => P[k].forEach(o => { if (o && o.id) used.add(o.id); }));
+  function add(arr, list) {
+    list.forEach(o => {
+      if (used.has(o.id)) { console.warn('[elec] id déjà présent, ignoré : ' + o.id); return; }
+      used.add(o.id); arr.push(o);
+    });
+  }
+  const pad = (n, w) => String(n).padStart(w, '0');
+
+  /* ------------------------------ THÈMES ------------------------------ */
+  const THEMES = {
+    elec_bases: 'Électricité — Notions de base',
+    elec_dipoles: 'Électricité — Dipôles et conventions',
+    elec_kirchhoff: 'Électricité — Lois de Kirchhoff et diviseurs',
+    elec_thevenin: 'Électricité — Thévenin et Norton',
+    elec_puissance: 'Électricité — Puissance en régime continu',
+    elec_transitoire: 'Électricité — Régimes transitoires',
+    elec_sinus: 'Électricité — Signaux sinusoïdaux et Fresnel',
+    elec_complexe: 'Électricité — Impédances complexes et RLC',
+    elec_psin: 'Électricité — Puissance en régime sinusoïdal',
+    elec_filtrage: 'Électricité — Filtrage (TD 14)',
+    elec_outils: 'Électricité — Laboratoire interactif',
+    elec_sujets: 'Électricité — Sujets blancs'
+  };
+  Object.keys(THEMES).forEach(k => { if (!(k in P.themes)) P.themes[k] = THEMES[k]; });
+
+  /* --------------------------- SCHÉMAS SVG ---------------------------- */
+  const SVG_CONV = R`<div class="ph-svg"><svg viewBox="0 0 480 130" width="100%" style="max-width:480px" fill="none" stroke="currentColor" stroke-width="2" font-size="14" font-family="sans-serif">
+<g><line x1="15" y1="45" x2="85" y2="45"/><rect x="85" y="35" width="60" height="20"/><line x1="145" y1="45" x2="215" y2="45"/>
+<text x="8" y="30" fill="currentColor" stroke="none">A</text><text x="208" y="30" fill="currentColor" stroke="none">B</text>
+<path d="M42 39 L54 45 L42 51 Z" fill="currentColor"/><text x="40" y="30" fill="currentColor" stroke="none">I</text>
+<line x1="180" y1="80" x2="50" y2="80"/><path d="M58 74 L46 80 L58 86"/><text x="110" y="100" fill="currentColor" stroke="none">U</text>
+<text x="40" y="124" fill="currentColor" stroke="none">Convention récepteur</text></g>
+<g transform="translate(250,0)"><line x1="15" y1="45" x2="85" y2="45"/><rect x="85" y="35" width="60" height="20"/><line x1="145" y1="45" x2="215" y2="45"/>
+<text x="8" y="30" fill="currentColor" stroke="none">A</text><text x="208" y="30" fill="currentColor" stroke="none">B</text>
+<path d="M42 39 L54 45 L42 51 Z" fill="currentColor"/><text x="40" y="30" fill="currentColor" stroke="none">I</text>
+<line x1="50" y1="80" x2="180" y2="80"/><path d="M172 74 L184 80 L172 86"/><text x="110" y="100" fill="currentColor" stroke="none">U</text>
+<text x="35" y="124" fill="currentColor" stroke="none">Convention générateur</text></g></svg></div>
+<p class="ph-cap">Même courant I de A vers B : flèche de U opposée à I (récepteur) ou dans le même sens que I (générateur).</p>`;
+
+  const SVG_DIV = R`<div class="ph-svg"><svg viewBox="0 0 320 190" width="100%" style="max-width:320px" fill="none" stroke="currentColor" stroke-width="2" font-size="14" font-family="sans-serif">
+<path d="M60 30 H120 M180 30 H250 V70 M250 130 V170 H60 V118 M60 82 V30"/><rect x="120" y="21" width="60" height="18"/><rect x="241" y="70" width="18" height="60"/><circle cx="60" cy="100" r="18"/>
+<text x="55" y="105" fill="currentColor" stroke="none">E</text><line x1="28" y1="130" x2="28" y2="72"/><path d="M22 80 L28 68 L34 80"/>
+<path d="M85 24 L97 30 L85 36 Z" fill="currentColor"/><text x="84" y="18" fill="currentColor" stroke="none">I</text>
+<text x="140" y="15" fill="currentColor" stroke="none">R₁</text><line x1="178" y1="52" x2="124" y2="52"/><path d="M132 46 L120 52 L132 58"/><text x="142" y="70" fill="currentColor" stroke="none">U₁</text>
+<text x="208" y="104" fill="currentColor" stroke="none">R₂</text><line x1="285" y1="128" x2="285" y2="74"/><path d="M279 82 L285 70 L291 82"/><text x="292" y="104" fill="currentColor" stroke="none">U₂</text></svg></div>
+<p class="ph-cap">Pont diviseur de tension : R₁ et R₂ en série, parcourues par le même courant I.</p>`;
+
+  const SVG_TN = R`<div class="ph-svg"><svg viewBox="0 0 470 185" width="100%" style="max-width:470px" fill="none" stroke="currentColor" stroke-width="2" font-size="13" font-family="sans-serif">
+<path d="M40 30 V67 M40 103 V150 H190 M40 30 H80 M130 30 H190"/><circle cx="40" cy="85" r="18"/><rect x="80" y="22" width="50" height="16"/>
+<circle cx="190" cy="30" r="3" fill="currentColor"/><circle cx="190" cy="150" r="3" fill="currentColor"/>
+<text x="30" y="90" fill="currentColor" stroke="none">Eth</text><text x="88" y="56" fill="currentColor" stroke="none">Rth</text><text x="198" y="34" fill="currentColor" stroke="none">A</text><text x="198" y="154" fill="currentColor" stroke="none">B</text>
+<text x="60" y="178" fill="currentColor" stroke="none">Thévenin</text>
+<g transform="translate(250,0)"><path d="M40 30 V67 M40 103 V150 H190 M40 30 H190 M115 30 V60 M115 110 V150"/><circle cx="40" cy="85" r="18"/><rect x="107" y="60" width="16" height="50"/>
+<line x1="40" y1="97" x2="40" y2="78"/><path d="M35 80 L40 71 L45 80 Z" fill="currentColor"/>
+<circle cx="190" cy="30" r="3" fill="currentColor"/><circle cx="190" cy="150" r="3" fill="currentColor"/>
+<text x="2" y="90" fill="currentColor" stroke="none">IN</text><text x="130" y="90" fill="currentColor" stroke="none">RN</text><text x="198" y="34" fill="currentColor" stroke="none">A</text><text x="198" y="154" fill="currentColor" stroke="none">B</text>
+<text x="70" y="178" fill="currentColor" stroke="none">Norton</text></g></svg></div>
+<p class="ph-cap">Générateurs équivalents : Eth en série avec Rth ; IN en parallèle avec RN = Rth ; Eth = RN·IN.</p>`;
+
+  const SVG_RC = R`<div class="ph-svg"><svg viewBox="0 0 340 180" width="100%" style="max-width:340px" fill="none" stroke="currentColor" stroke-width="2" font-size="14" font-family="sans-serif">
+<path d="M50 30 V72 M50 108 V160 H270 V92 M270 82 V30 H210 M150 30 H120 M90 30 H50"/><circle cx="50" cy="90" r="18"/><line x1="90" y1="30" x2="116" y2="15"/>
+<circle cx="90" cy="30" r="2.5" fill="currentColor"/><circle cx="120" cy="30" r="2.5" fill="currentColor"/><rect x="150" y="21" width="60" height="18"/>
+<line x1="250" y1="82" x2="290" y2="82" stroke-width="3"/><line x1="250" y1="92" x2="290" y2="92" stroke-width="3"/>
+<text x="45" y="95" fill="currentColor" stroke="none">E</text><text x="98" y="12" fill="currentColor" stroke="none">K</text><text x="174" y="14" fill="currentColor" stroke="none">R</text><text x="296" y="78" fill="currentColor" stroke="none">C</text>
+<line x1="315" y1="120" x2="315" y2="60"/><path d="M309 68 L315 56 L321 68"/><text x="300" y="140" fill="currentColor" stroke="none">uC</text>
+<path d="M228 24 L240 30 L228 36 Z" fill="currentColor"/><text x="230" y="18" fill="currentColor" stroke="none">i</text></svg></div>
+<p class="ph-cap">Charge d'un condensateur à travers R : fermeture de K à t = 0, condensateur initialement déchargé.</p>`;
+
+  /* ------------------------------ COURS ------------------------------- */
+  add(P.chapters, [
+  { id: 'elec_ch01', th: 'elec_bases', exam: [], title: "Électricité 1 — L'électricité hier et aujourd'hui", html: R`
+<h2>Une brève histoire de l'électricité</h2>
+<p>Le mot « électricité » vient du grec <em>ēlektron</em>, qui désigne l'ambre jaune. Quelques jalons :</p>
+<div class="table-wrap"><table>
+<tr><th>Date</th><th>Savant / événement</th><th>Apport</th></tr>
+<tr><td>vers −600</td><td>Thalès de Milet</td><td>L'ambre jaune frotté attire des objets légers.</td></tr>
+<tr><td>1600</td><td>William Gilbert</td><td>Emploie le mot « électricité ».</td></tr>
+<tr><td>—</td><td>Charles Du Fay</td><td>Deux types d'électricité : vitreuse (positive) et résineuse (négative).</td></tr>
+<tr><td>1785</td><td>Charles de Coulomb</td><td>Loi des forces électrostatiques : $\vec F_{12}=K\dfrac{q_1q_2}{r^2}\,\vec u_{12}$.</td></tr>
+<tr><td>1799</td><td>Alessandro Volta</td><td>Première pile électrique : début des courants continus.</td></tr>
+<tr><td>—</td><td>H. C. Oersted</td><td>Un courant continu fait dévier une boussole : naissance de l'électromagnétisme et du moteur électrique.</td></tr>
+<tr><td>1834–1881</td><td>—</td><td>Premiers véhicules électriques ; 1899 : une voiture électrique dépasse 100 km/h.</td></tr>
+<tr><td>—</td><td>A.-M. Ampère, J. C. Maxwell</td><td>Bases puis achèvement de l'électromagnétisme.</td></tr>
+<tr><td>—</td><td>Michael Faraday</td><td>Lois de l'induction, générateurs de courant alternatif.</td></tr>
+<tr><td>—</td><td>Thomas Edison</td><td>Ampoule à incandescence.</td></tr>
+<tr><td>1870</td><td>Zénobe Gramme</td><td>Invention de la dynamo.</td></tr>
+<tr><td>XXe</td><td>—</td><td>Supraconductivité, électro-aimants (LHC/CERN, IRM), électronique, miniaturisation.</td></tr>
+</table></div>
+<div class="box key"><p>La maîtrise des notions de base (charge, courant, tension, puissance, lois des circuits) est indispensable pour aborder la suite du programme.</p></div>` },
+
+  { id: 'elec_ch02', th: 'elec_bases', exam: ['cc2'], title: 'Électricité 2 — Charge, courant, tension, puissance', html: R`
+<h2>1. La charge électrique</h2>
+<div class="box def"><p>Une particule élémentaire possède une <strong>masse</strong> $m$ (positive) et une <strong>charge</strong> $q$ (signe conventionnel).</p>
+<ul><li>électron : $-e$ ; proton : $+e$ ; neutron : $0$ ;</li>
+<li>charge élémentaire : $e=1{,}602\times10^{-19}\ \mathrm{C}$ (coulomb).</li></ul></div>
+<p>Ordres de grandeur : pC ($10^{-12}$ C) dans les circuits intégrés, µC ($10^{-6}$ C) sur une table de TP, C dans les lignes de transport. Dans un circuit, on raisonne sur un déplacement conventionnel de charges <strong>positives</strong> ; dans un métal, les électrons se déplacent en sens inverse.</p>
+
+<h2>2. Vocabulaire des circuits</h2>
+<ul>
+<li><strong>Circuit fermé</strong> : un générateur compense les pertes par effet Joule.</li>
+<li><strong>Dipôle</strong> : composant à deux bornes (pile, lampe, résistance…).</li>
+<li><strong>Nœud</strong> : borne commune à <strong>au moins trois</strong> dipôles.</li>
+<li><strong>Branche</strong> : dipôles en série entre deux nœuds, parcourus par un courant unique.</li>
+<li><strong>Maille</strong> : boucle fermée formée de branches.</li>
+<li><strong>Série</strong> : même courant. <strong>Parallèle</strong> (dérivation) : même tension.</li>
+</ul>
+
+<h2>3. Intensité du courant</h2>
+<div class="box def"><p>$$I=\frac{\Delta Q}{\Delta t}\qquad\text{ou}\qquad I=\frac{\mathrm{d}Q}{\mathrm{d}t}$$ Unité : ampère, $1\ \mathrm{A}=1\ \mathrm{C\cdot s^{-1}}$.</p></div>
+<p><strong>Ampèremètre</strong> : en <strong>série</strong>, résistance interne idéale nulle (réelle : faible).</p>
+<p>Microscopiquement, les charges libres sont mises en mouvement par $\vec F=q\vec E$.</p>
+
+<h2>4. Tension</h2>
+<div class="box def"><p>$$U_{AB}=V_A-V_B=\frac{\Delta E_p}{q}\qquad 1\ \mathrm{V}=1\ \mathrm{J\cdot C^{-1}}$$</p></div>
+<p><strong>Voltmètre</strong> : en <strong>dérivation</strong>, résistance interne idéale infinie (réelle : très grande).</p>
+
+<h2>5. Lois d'unicité et d'additivité</h2>
+<div class="table-wrap"><table><tr><th>Montage</th><th>Grandeur commune</th><th>Grandeur additive</th></tr>
+<tr><td>Série</td><td>Courant</td><td>$U=\sum U_i$</td></tr>
+<tr><td>Parallèle</td><td>Tension</td><td>$I=\sum I_i$</td></tr></table></div>
+
+<h2>6. Puissance</h2>
+<div class="box key"><p>$$P=UI\qquad 1\ \mathrm{W}=1\ \mathrm{V\cdot A}=1\ \mathrm{J\cdot s^{-1}}$$</p></div>
+<div class="box ex"><p>1 A·h = 3600 C. Un courant de 3 A pendant 2 min transporte $Q=360$ C, soit $360/(1{,}602\times10^{-19})\approx2{,}25\times10^{21}$ électrons.</p></div>
+<div class="box warn"><ul><li>Le mAh mesure une <strong>charge</strong>, pas une énergie.</li>
+<li>Ampèremètre en série, voltmètre en dérivation.</li>
+<li>Toujours convertir en unités SI (mA → A, h → s) avant de calculer.</li></ul></div>` },
+
+  { id: 'elec_ch03', th: 'elec_dipoles', exam: ['cc2'], title: 'Électricité 3 — Dipôles, caractéristiques et conventions', html: R`
+<h2>1. Caractéristique d'un dipôle</h2>
+<div class="box def"><ul><li><strong>Caractéristique</strong> : courbe $I(U)$ ou $U(I)$.</li>
+<li><strong>Linéaire</strong> : la caractéristique est une droite.</li>
+<li><strong>Passif</strong> : elle passe par l'origine.</li>
+<li><strong>Actif</strong> : elle ne passe pas par l'origine. Si $P=UI\lt0$ (convention récepteur), le dipôle peut fonctionner en générateur.</li></ul></div>
+
+<h2>2. Conventions récepteur et générateur</h2>
+<p>On choisit un sens pour $I$ (de A vers B) puis on flèche $U$ :</p>
+<ul><li><strong>Récepteur</strong> : flèche de $U$ vers A, <strong>opposée</strong> à $I$. $P=UI\gt0$ si récepteur, $\lt0$ si générateur.</li>
+<li><strong>Générateur</strong> : flèche de $U$ vers B, <strong>même sens</strong> que $I$. $P=UI\gt0$ si générateur, $\lt0$ si récepteur.</li></ul>
+` + SVG_CONV + R`
+<div class="box warn"><p>On peut mélanger les conventions dans un même circuit, à condition d'indiquer le choix sur le schéma et d'interpréter le signe de $UI$ en conséquence.</p></div>
+
+<h2>3. Résistance</h2>
+<p>En convention récepteur : $U=RI$.</p>
+<p>Série : $R_{eq}=\sum R_i$. Parallèle : $\dfrac{1}{R_{eq}}=\sum \dfrac{1}{R_i}$ ; pour deux : $R_{eq}=\dfrac{R_1R_2}{R_1+R_2}$.</p>
+
+<h2>4. Interrupteur et court-circuit</h2>
+<ul><li>Ouvert : $I=0$ ; fermé (court-circuit) : $U=0$.</li>
+<li>Une résistance en parallèle avec un interrupteur fermé est court-circuitée : $I_R=0$.</li></ul>
+
+<h2>5. Générateur de tension</h2>
+<ul><li>Idéal : $U=E$ constant (f.é.m.), caractéristique verticale.</li>
+<li>Série : $E=\sum E_i$. <strong>Interdit</strong> : f.é.m. différentes en parallèle.</li>
+<li>Réel : $U=E-rI$, soit $I=E/r-U/r$ (pente $-1/r$). Bon générateur : $r\to0$.</li></ul>
+
+<h2>6. Générateur de courant</h2>
+<ul><li>Idéal : $I=I_0$ constant, caractéristique horizontale.</li>
+<li>Parallèle : $I=\sum I_i$. <strong>Interdit</strong> : courants différents en série.</li>
+<li>Réel : $I=I_0-U/r$ (pente $-1/r$). Bon générateur : $r\to\infty$.</li></ul>
+<div class="box key"><p><strong>Équivalence Thévenin ↔ Norton :</strong> $(E,r)$ en série ≡ $(I_0,r)$ en parallèle avec $I_0=E/r$.</p></div>
+
+<h2>7. Récepteur linéaire</h2>
+<p>$U=E'+r'I$ (f.c.e.m. $E'$). Caractéristique : $I=-E'/r'+U/r'$, avec $I=0$ si $U\lt E'$. Accumulateur en charge : $U=E+rI$ en convention récepteur.</p>` },
+
+  { id: 'elec_ch04', th: 'elec_kirchhoff', exam: ['cc2'], title: 'Électricité 4 — Lois de Kirchhoff, diviseurs', html: R`
+<h2>1. Conditions d'application</h2>
+<p>Dipôles linéaires, régime stationnaire ; valables en ARQS. Courants et tensions sont <strong>algébriques</strong> : un signe négatif signifie que le sens réel est opposé au sens choisi.</p>
+
+<h2>2. Lois de Kirchhoff</h2>
+<div class="box def"><p><strong>Nœuds :</strong> $\sum \varepsilon_i I_i=0$ avec $\varepsilon_i=+1$ (entrant) ou $-1$ (sortant).</p>
+<p><strong>Mailles :</strong> $\sum U_i=0$ ; signe $+$ si la flèche de tension est dans le sens de parcours, $-$ sinon.</p></div>
+<div class="box met"><p><strong>Méthode.</strong> 1) Orienter et flécher tous les courants et tensions. 2) Choisir un sens de parcours par maille. 3) Remplacer par les lois des dipôles. 4) Résoudre (nœuds + mailles indépendantes). 5) Vérifier avec une loi non utilisée.</p></div>
+<div class="box ex"><p>$E=12$ V, $R_1=2\ \Omega$ en série avec $R_2=3\ \Omega/\!/R_3=6\ \Omega$. Nœud : $I_1=I_2+I_3$. Mailles : $E-R_1I_1-R_2I_2=0$ et $R_2I_2-R_3I_3=0$. On trouve $I_3=1$ A, $I_2=2$ A, $I_1=3$ A (contrôle : $R_{eq}=4\ \Omega$, $E/R_{eq}=3$ A ✔).</p></div>
+
+<h2>3. Diviseur de tension</h2>
+` + SVG_DIV + R`
+<div class="box key"><p>$$U_2=\frac{R_2}{R_1+R_2}E\qquad U_1=\frac{R_1}{R_1+R_2}E$$</p></div>
+<div class="box warn"><p>Formule valable si $R_1$ et $R_2$ sont parcourues par le <strong>même courant</strong>. Une charge branchée sur $R_2$ impose de remplacer $R_2$ par $R_2/\!/R_\text{charge}$.</p></div>
+
+<h2>4. Diviseur de courant</h2>
+<div class="box key"><p>$$I_1=\frac{R_2}{R_1+R_2}I_0\qquad I_2=\frac{R_1}{R_1+R_2}I_0$$</p></div>
+<div class="box warn"><p>Au numérateur figure la résistance de l'<strong>autre</strong> branche. Le courant passe davantage par la plus petite résistance.</p></div>` },
+
+  { id: 'elec_ch05', th: 'elec_thevenin', exam: ['cc2'], title: 'Électricité 5 — Théorèmes de Thévenin et de Norton', html: R`
+<div class="box def"><p><strong>Thévenin.</strong> Tout circuit linéaire vu de A et B équivaut à $E_{th}$ en série avec $R_{th}$ :</p>
+<ul><li>$E_{th}=U_{AB}$ à vide ;</li>
+<li>$R_{th}$ = résistance vue de AB, générateurs éteints (tension → court-circuit ; courant → circuit ouvert).</li></ul>
+<p><strong>Norton.</strong> Le même circuit équivaut à $I_N$ en parallèle avec $R_N$ :</p>
+<ul><li>$I_N$ = courant de court-circuit entre A et B ;</li><li>$R_N=R_{th}$.</li></ul>
+<p>$$E_{th}=R_N\,I_N$$</p></div>
+` + SVG_TN + R`
+<div class="box met"><p><strong>Méthode.</strong> 1) Isoler la partie à remplacer. 2) $E_{th}$ : $U_{AB}$ à vide. 3) $R_{th}$ : éteindre les sources, réduire. 4) Ou bien $I_N$ : court-circuiter AB et calculer $I$ dans le fil. 5) Avec la charge : $I=\dfrac{E_{th}}{R_{th}+R_u}$ ou $I=\dfrac{R_N}{R_N+R_u}I_N$.</p></div>
+<div class="box met"><p><strong>Transformations.</strong></p><ul>
+<li>Tensions réelles en série : $E=\sum E_k$, $r=\sum r_k$.</li>
+<li>Courants réels en parallèle : $I=\sum I_k$, $r$ en parallèle.</li>
+<li>$I=E/r$, même $r$.</li></ul></div>
+<div class="box ex"><p>$E=20$ V ($r=0$), $R_0=100\ \Omega$ en série puis $R_0$ en dérivation : $E_{th}=10$ V, $R_{th}=50\ \Omega$. On ajoute $R_1=50\ \Omega$ en série puis $R_0$ en dérivation : $E_{th}'=5$ V, $R_{th}'=50\ \Omega$, $I_N=0{,}1$ A.</p></div>
+<div class="box warn"><ul><li>Ne jamais court-circuiter un générateur de courant : on l'<strong>ouvre</strong>.</li>
+<li>Une résistance en série avec un générateur de courant n'influe pas sur $I$ délivré, mais compte dans $R_{th}$.</li>
+<li>Vérifier $E_{th}=R_N I_N$.</li></ul></div>` },
+
+  { id: 'elec_ch06', th: 'elec_puissance', exam: ['cc2'], title: 'Électricité 6 — Puissance et énergie en régime continu', html: R`
+<div class="table-wrap"><table><tr><th>Grandeur</th><th>Expression</th></tr>
+<tr><td>Puissance reçue (convention récepteur)</td><td>$P=UI$</td></tr>
+<tr><td>Effet Joule</td><td>$P_J=RI^2=U^2/R$</td></tr>
+<tr><td>Puissance électromotrice</td><td>$P_G=EI$</td></tr>
+<tr><td>Puissance utile (moteur)</td><td>$P_u=E'I$</td></tr></table></div>
+<h2>Générateur réel</h2>
+<p>$P=EI-rI^2$ et $$\eta_G=1-\frac{rI}{E}\lt1.$$</p>
+<h2>Moteur (récepteur linéaire)</h2>
+<p>$P=E'I+r'I^2$ ; $P_u=E'I-P_c$ ; si $P_c$ négligé, $\eta=\dfrac{1}{1+r'I/E'}\lt1$.</p>
+<div class="box key"><p>Bilan : $P_G=P_J+P_u$. Énergie : $W=Pt$ ; 1 Wh = 3600 J ; 1 kWh = 3,6 MJ.</p></div>
+<h2>Puissance maximale transmise à une charge</h2>
+<p>$I=\dfrac{E}{R+r}$, d'où $$P(R)=\frac{E^2R}{(R+r)^2}.$$ Maximum pour $R=r$ : $P_\text{max}=\dfrac{E^2}{4r}$, $\eta=50\%$.</p>
+<div class="box warn"><p>« Puissance maximale » ≠ « rendement maximal » : à l'adaptation, la moitié de la puissance est perdue dans $r$.</p></div>` },
+
+  { id: 'elec_ch07', th: 'elec_transitoire', exam: ['cc2','ccf'], title: 'Électricité 7 — Condensateur, bobine, régimes transitoires', html: R`
+<h2>1. ARQS</h2>
+<p>Si la durée de propagation est très petite devant la durée des variations, les lois du continu restent valables à chaque instant.</p>
+<h2>2. Condensateur</h2>
+<div class="box def"><p>$q=Cu$, $i=C\dfrac{\mathrm{d}u_C}{\mathrm{d}t}$, $C$ en farad (1 F = 1 C/V). Parallèle : $C_{eq}=\sum C_i$ ; série : $\dfrac{1}{C_{eq}}=\sum\dfrac{1}{C_i}$.</p></div>
+` + SVG_RC + R`
+<p>Charge : $RC\dot u_C+u_C=E$, $\tau=RC$, $u_C(t)=E(1-\mathrm{e}^{-t/\tau})$, $i(t)=\dfrac{E}{R}\mathrm{e}^{-t/\tau}$.</p>
+<p>Décharge (orientation du cours) : $RC\dot u_C+u_C=0$, $u_C=E\mathrm{e}^{-t/\tau}$.</p>
+<ul><li>Régime permanent continu : condensateur = interrupteur ouvert.</li>
+<li>Condensateur réel : $R_c$ en parallèle, idéal si $R_c\to\infty$.</li></ul>
+<div class="box key"><p><strong>Lecture graphique de $\tau$ :</strong> tangente à l'origine coupe l'asymptote à $t=\tau$ ; 63 % de la variation à $\tau$ ; 90 % à $2{,}3\tau$ ; plus de 99 % à $5\tau$.</p></div>
+<div class="box warn"><p><strong>Complément TD (non explicite dans le cours) :</strong> la tension $u_C$ et le courant $i_L$ sont des fonctions <strong>continues</strong> du temps. C'est ce qui fixe les conditions initiales.</p></div>
+<h2>3. Bobine</h2>
+<div class="box def"><p>$u_L=L\dfrac{\mathrm{d}i}{\mathrm{d}t}$, $L$ en henry (H). RL série : $Ri+L\dot i=E$, $\tau=L/R$, $i=\dfrac{E}{R}(1-\mathrm{e}^{-t/\tau})$, $u_L=E\mathrm{e}^{-t/\tau}$.</p></div>
+<ul><li>Régime permanent continu : bobine = fil.</li>
+<li>Bobine réelle : $r_L$ en série ; idéale si $r_L\to0$. Dans une maille avec $(E,r_E)$ : $\tau=L/(r_E+r_L)$.</li></ul>
+<h2>4. Second ordre (TD 8)</h2>
+<p><strong>LC :</strong> $LC\ddot u+u=0$, $u=U_0\cos(\omega_0t+\varphi)$, $\omega_0=1/\sqrt{LC}$.</p>
+<p><strong>RLC série :</strong> $\ddot i+\frac{R}{L}\dot i+\frac{1}{LC}i=0$. Équation caractéristique $r^2+2\lambda r+\omega_0^2=0$ avec $2\lambda=R/L$, $\omega_0^2=1/(LC)$. Régime critique pour $R=2\sqrt{L/C}$ ; sinusoïdal amorti en dessous, sur-critique au-dessus.</p>
+<div class="box warn"><p><strong>Erratum TD 8 :</strong> l'énoncé imprimé « $r^2+2/r+\omega_0^2=0$ » doit être lu « $r^2+2\lambda r+\omega_0^2=0$ ».</p></div>` },
+
+  { id: 'elec_ch08', th: 'elec_sinus', exam: ['ccf'], title: 'Électricité 8 — Signaux sinusoïdaux et Fresnel', html: R`
+<p>Réseau EDF : 230 V efficaces, 50 Hz. Fourier : toute fonction périodique se décompose en sinusoïdes. Avec des composants linéaires, étudier le sinusoïdal suffit.</p>
+<div class="box def"><p>$u=\hat U\cos(\omega t+\varphi)$, $i=\hat I\cos(\omega t+\varphi')$, $\omega=2\pi f$, $T=1/f$. On choisit une grandeur comme <strong>origine des phases</strong>.</p></div>
+<p>Déphasage : $\varphi_{21}=2\pi\Delta t/T$ avec $\Delta t=t_1-t_2\in[-T/2,T/2]$ ; positif = avance ; $\varphi_{12}=-\varphi_{21}$.</p>
+<div class="box key"><p><strong>Fresnel :</strong> vecteur de norme $\hat U$, angle $\varphi$. On additionne les vecteurs, jamais les amplitudes seules.</p></div>
+<div class="box ex"><p>$u_1=3\cos\omega t$ et $u_2=4\cos(\omega t+\pi/2)$ : somme $5\cos(\omega t+0{,}927)$, et non $7$.</p></div>
+<p>Valeur moyenne : $\langle u\rangle=0$. Valeur efficace : $$U_\text{eff}=\sqrt{\frac{1}{T}\int_0^Tu^2\mathrm{d}t}=\frac{\hat U}{\sqrt2}$$ (230 V efficaces ↔ $\hat U\approx325$ V).</p>
+<div class="table-wrap"><table><tr><th>Dipôle</th><th>Amplitude</th><th>Phase de $u/i$</th></tr>
+<tr><td>R</td><td>$\hat U_R=R\hat I$</td><td>$0$</td></tr>
+<tr><td>C</td><td>$\hat U_C=\hat I/(C\omega)$</td><td>$-\pi/2$ (retard)</td></tr>
+<tr><td>L</td><td>$\hat U_L=L\omega\hat I$</td><td>$+\pi/2$ (avance)</td></tr></table></div>` },
+
+  { id: 'elec_ch09', th: 'elec_complexe', exam: ['ccf'], title: 'Électricité 9 — Notation complexe, impédances, RLC série', html: R`
+<h2>1. Complexes</h2>
+<p>$z=a+jb=|z|\mathrm{e}^{j\theta}$, $j^2=-1$, $|z|=\sqrt{a^2+b^2}$, $\theta=\arg z$. Forme algébrique pour les <strong>sommes</strong>, polaire pour les <strong>produits</strong>.</p>
+<h2>2. Grandeurs complexes</h2>
+<div class="box def"><p>$\underline u(t)=\hat U\mathrm{e}^{j(\omega t+\varphi)}$, amplitude complexe $\underline{\hat U}=\hat U\mathrm{e}^{j\varphi}$. Dériver ↔ multiplier par $j\omega$. Valable uniquement en <strong>régime sinusoïdal permanent</strong>.</p></div>
+<h2>3. Impédances</h2>
+<div class="box key"><p>$$\underline Z_R=R,\quad \underline Z_L=jL\omega,\quad \underline Z_C=\frac{1}{jC\omega},\quad \underline{\hat U}=\underline Z\,\underline{\hat I}.$$ Série : $\sum\underline Z_k$ ; parallèle : $\sum 1/\underline Z_k$. Phase de $u/i$ : R → 0 ; L → $+\pi/2$ ; C → $-\pi/2$.</p></div>
+<div class="table-wrap"><table><tr><th>Dipôle</th><th>BF ($\omega\to0$)</th><th>HF ($\omega\to\infty$)</th></tr>
+<tr><td>Bobine</td><td>fil</td><td>ouvert</td></tr>
+<tr><td>Condensateur</td><td>ouvert</td><td>fil</td></tr></table></div>
+<h2>4. RLC série</h2>
+<p>$$\underline Z=R+j\left(L\omega-\frac{1}{C\omega}\right),\quad \hat I=\frac{\hat U}{\sqrt{R^2+(L\omega-1/(C\omega))^2}}.$$</p>
+<div class="box key"><p><strong>Résonance :</strong> $\omega_0=1/\sqrt{LC}$, $f_0=1/(2\pi\sqrt{LC})$. À $\omega_0$ : $\underline Z=R$, $\varphi=0$, courant maximal. En dessous : capacitif ; au-dessus : inductif.</p></div>
+<div class="box warn"><p>Le cours note $\varphi=\arg\underline Z$ quand $i$ est référence (phase de $u$), mais donne pour le RLC $\varphi=-\arctan(\dots)$, phase de $i$ quand $u$ est référence. <strong>Préciser toujours la référence.</strong></p></div>` },
+
+  { id: 'elec_ch10', th: 'elec_psin', exam: ['ccf'], title: 'Électricité 10 — Puissance en régime sinusoïdal', html: R`
+<div class="box key"><p>$P=U_\text{eff}I_\text{eff}\cos\varphi=\frac12\hat U\hat I\cos\varphi=RI_\text{eff}^2$. Puissance apparente $S=U_\text{eff}I_\text{eff}$ (V·A). Facteur de puissance $\cos\varphi=R/|\underline Z|$. Puissance réactive $Q=U_\text{eff}I_\text{eff}\sin\varphi$, $S^2=P^2+Q^2$.</p></div>
+<div class="table-wrap"><table><tr><th>Dipôle</th><th>$\underline Z$</th><th>$|Z|$</th><th>Phase $u/i$</th><th>P</th></tr>
+<tr><td>R</td><td>$R$</td><td>$R$</td><td>$0$</td><td>$RI_\text{eff}^2$</td></tr>
+<tr><td>L</td><td>$jL\omega$</td><td>$L\omega$</td><td>$+\pi/2$</td><td>$0$</td></tr>
+<tr><td>C</td><td>$1/(jC\omega)$</td><td>$1/(C\omega)$</td><td>$-\pi/2$</td><td>$0$</td></tr></table></div>
+<div class="box warn"><p>Seules les résistances consomment de la puissance active.</p></div>
+<h2>Relèvement du facteur de puissance</h2>
+<p>Condensateur en parallèle : $$C=\frac{P\tan\varphi}{U^2\omega},\qquad I'=\frac{P}{U}.$$</p>
+<div class="box ex"><p>$P=2{,}3$ kW, $\cos\varphi=0{,}8$, 230 V, 50 Hz : $I=12{,}5$ A, $C\approx104$ µF, $I'=10$ A ; pertes en ligne × 0,64.</p></div>
+<h2>Adaptation d'impédance</h2>
+<p>$$P=\frac{R_eE^2}{(R_i+R_e)^2+(X_i+X_e)^2}$$ maximale pour $\underline Z_e=\underline Z_i^*$ : $P_\text{max}=E^2/(4R_i)$.</p>` },
+
+  { id: 'elec_ch11', th: 'elec_filtrage', exam: ['ccf'], title: 'Électricité 11 — Filtrage en fréquence (TD 13–14)', html: R`
+<div class="box warn"><p>Notions <strong>introduites dans les TD 13 et 14</strong> : vérifier auprès de l'enseignant si elles sont exigibles en CCF.</p></div>
+<p>$\underline H(\omega)=\underline V_s/\underline V_e$ ; gain $G=|\underline H|$ (≤ 1 pour un filtre passif) ; déphasage $\varphi=\arg\underline H$ ; $G_{dB}=20\log_{10}G$ ; coupure à $G_\text{max}/\sqrt2$, soit −3 dB ; bande passante $[\omega_{c1},\omega_{c2}]$.</p>
+<div class="box key"><p><strong>Filtre de Wien</strong> ($\underline Z_1$ = R + C série, $\underline Y_2$ = R // C, $x=RC\omega$) : $$\underline H=\frac{1}{3+j(x-1/x)},\quad G=\frac{1}{\sqrt{9+(x-1/x)^2}}.$$ Maximum $G=1/3$ en $\omega_0=1/(RC)$, $\varphi=0$. Coupures : $x_c\approx0{,}303$ et $3{,}303$. Pentes $\pm20$ dB/décade. Bande passante réduite $\Delta x=3$.</p></div>
+<p>RLC série (courant) : passe-bande centré sur $f_0$.</p>` },
+
+  { id: 'elec_ch12', th: 'elec_outils', exam: [], title: 'Électricité 12 — Laboratoire interactif', html: R`
+<h2>Laboratoire interactif d'électricité</h2>
+<p>Cinq outils pour expérimenter. Modifiez les curseurs : grandeurs, schémas et graphes sont recalculés instantanément. Les curseurs de résistance, capacité, inductance et fréquence sont <strong>logarithmiques</strong>.</p>
+<h3>1. Générateur réel et charge</h3>
+<p>Cours : chapitres 3 et 6 ; TD 2 ex. 1 ; CC2 n°6.</p>
+<div class="elec-tool" data-elec-tool="gen"><p><em>Chargement de l'outil interactif…</em></p></div>
+<h3>2. Pont diviseur et voltmètre réel</h3>
+<p>Cours : chapitre 4 ; TD 4 ex. 2.</p>
+<div class="elec-tool" data-elec-tool="div"><p><em>Chargement de l'outil interactif…</em></p></div>
+<h3>3. Thévenin et Norton</h3>
+<p>Cours : chapitre 5 ; TD 5 et 6.</p>
+<div class="elec-tool" data-elec-tool="thev"><p><em>Chargement de l'outil interactif…</em></p></div>
+<h3>4. Transitoires RC et RL</h3>
+<p>Cours : chapitre 7 ; TD 7 ; CC2.</p>
+<div class="elec-tool" data-elec-tool="rc"><p><em>Chargement de l'outil interactif…</em></p></div>
+<h3>5. RLC série en régime sinusoïdal</h3>
+<p>Cours : chapitres 8 à 10 ; TD 11 et 13 ; CCF.</p>
+<div class="elec-tool" data-elec-tool="rlc"><p><em>Chargement de l'outil interactif…</em></p></div>` }
+  ]);
+
+  /* ------------------------------ FICHES ------------------------------ */
+  add(P.fiches, [
+  { id: 'elec_fiche_01', title: 'Fiche — Bases, dipôles et conventions', th: 'elec_dipoles', exam: ['cc2'], html: R`
+<ul><li>$e=1{,}602\times10^{-19}$ C ; $I=\mathrm{d}Q/\mathrm{d}t$ (A = C/s) ; 1 A·h = 3600 C.</li>
+<li>$U_{AB}=V_A-V_B$ (V = J/C) ; $P=UI$ (W = V·A).</li>
+<li>Ampèremètre en série ($R\to0$) ; voltmètre en dérivation ($R\to\infty$).</li>
+<li>Série : même courant, tensions additives. Parallèle : même tension, courants additifs.</li></ul>
+<div class="table-wrap"><table><tr><th></th><th>Flèches U et I</th><th>$UI\gt0$ signifie</th></tr>
+<tr><td>Récepteur</td><td>opposées</td><td>le dipôle reçoit</td></tr><tr><td>Générateur</td><td>même sens</td><td>le dipôle fournit</td></tr></table></div>
+<ul><li>Résistance : $U=RI$ ; série $\sum R_i$ ; parallèle $1/\sum(1/R_i)$ ; pour deux : $R_1R_2/(R_1+R_2)$.</li>
+<li>Générateur tension réel : $U=E-rI$ ; courant réel : $I=I_0-U/r$ ; équivalence $I_0=E/r$.</li>
+<li>Récepteur linéaire : $U=E'+r'I$ ($I=0$ si $U\lt E'$).</li>
+<li>Interrupteur ouvert : $I=0$ ; fermé : $U=0$.</li></ul>
+<div class="box warn"><p>Interdits : générateurs de tension idéaux différents en parallèle ; générateurs de courant idéaux différents en série.</p></div>` },
+
+  { id: 'elec_fiche_02', title: 'Fiche — Lois de Kirchhoff et diviseurs', th: 'elec_kirchhoff', exam: ['cc2'], html: R`
+<ul><li><strong>Nœuds :</strong> $\sum I_\text{entrants}=\sum I_\text{sortants}$.</li><li><strong>Mailles :</strong> $\sum\pm U_i=0$.</li>
+<li>Conditions : dipôles linéaires, régime continu ou ARQS.</li></ul>
+<div class="box key"><p>Diviseur de tension : $U_2=\dfrac{R_2}{R_1+R_2}E$. Diviseur de courant : $I_1=\dfrac{R_2}{R_1+R_2}I_0$.</p></div>
+<div class="box met"><p><strong>Méthode DS :</strong> flécher ; compter les inconnues ; nœuds + mailles indépendantes ; lois des dipôles ; résoudre ; vérifier.</p></div>
+<div class="box warn"><p>Une charge sur un diviseur le modifie : remplacer $R_2$ par $R_2/\!/R_\text{ch}$. Diviseur de courant : résistance de l'<strong>autre</strong> branche au numérateur.</p></div>` },
+
+  { id: 'elec_fiche_03', title: 'Fiche — Thévenin et Norton', th: 'elec_thevenin', exam: ['cc2'], html: R`
+<div class="table-wrap"><table><tr><th></th><th>Thévenin</th><th>Norton</th></tr>
+<tr><td>Modèle</td><td>$E_{th}$ série $R_{th}$</td><td>$I_N$ // $R_N$</td></tr>
+<tr><td>Source</td><td>$U_{AB}$ à vide</td><td>$I$ de court-circuit A→B</td></tr>
+<tr><td>Résistance</td><td colspan="2">$R_{th}=R_N$ (sources éteintes)</td></tr>
+<tr><td>Lien</td><td colspan="2">$E_{th}=R_N I_N$</td></tr></table></div>
+<ul><li>Charge $R_u$ : $I=\dfrac{E_{th}}{R_{th}+R_u}$ ; $P_u$ max pour $R_u=R_{th}$, $P_\text{max}=E_{th}^2/(4R_{th})$.</li>
+<li>Tensions en série : $E$, $r$ s'additionnent. Courants en parallèle : $I$, $r$ s'associent.</li>
+<li>Deux $(E_k,r_k)$ en parallèle : $I_N=\sum E_k/r_k$, $R_N=r_1/\!/r_2$.</li></ul>
+<div class="box warn"><p>Respecter les orientations. Schématiser à chaque étape : le dessin est noté.</p></div>` },
+
+  { id: 'elec_fiche_04', title: 'Fiche — Puissance et énergie en continu', th: 'elec_puissance', exam: ['cc2'], html: R`
+<ul><li>$P=UI$ ; Joule : $RI^2=U^2/R$ ; générateur : $P_G=EI$ ; moteur : $P_u=E'I$.</li>
+<li>Générateur réel : $P=EI-rI^2$, $\eta=1-rI/E$.</li>
+<li>Moteur ($P_c$ négligé) : $\eta=E'/(E'+r'I)$.</li>
+<li>Bilan : $P_G=P_J+P_u$. Énergie : $W=Pt$ ; 1 Wh = 3600 J ; 1 kWh = 3,6 MJ.</li>
+<li>Adaptation : $P(R)$ maximale pour $R=r$, $P_\text{max}=E^2/(4r)$, $\eta=50\%$.</li></ul>` },
+
+  { id: 'elec_fiche_05', title: 'Fiche — Régimes transitoires (RC, RL, RLC)', th: 'elec_transitoire', exam: ['cc2','ccf'], html: R`
+<div class="table-wrap"><table><tr><th></th><th>Condensateur</th><th>Bobine</th></tr>
+<tr><td>Relation</td><td>$q=Cu$, $i=C\dot u_C$</td><td>$u_L=L\dot i$</td></tr>
+<tr><td>Grandeur continue</td><td>$u_C$</td><td>$i_L$</td></tr>
+<tr><td>Régime permanent continu</td><td>interrupteur ouvert</td><td>fil</td></tr>
+<tr><td>Constante de temps</td><td>$\tau=RC$</td><td>$\tau=L/R$ (R totale maille)</td></tr>
+<tr><td>Associations</td><td>// : $\sum C$ ; série : $1/\sum(1/C)$</td><td>—</td></tr></table></div>
+<ul><li>Charge RC : $u_C=E(1-\mathrm{e}^{-t/\tau})$, $i=\frac{E}{R}\mathrm{e}^{-t/\tau}$. Décharge : $u_C=E\mathrm{e}^{-t/\tau}$.</li>
+<li>RL : $i=\frac{E}{R}(1-\mathrm{e}^{-t/\tau})$, $u_L=E\mathrm{e}^{-t/\tau}$.</li>
+<li>τ : tangente à l'origine ∩ asymptote ; 63 % à τ ; 90 % à 2,3τ ; plus de 99 % à 5τ.</li>
+<li>LC : $\omega_0=1/\sqrt{LC}$, $u=U_0\cos(\omega_0t+\varphi)$.</li>
+<li>RLC : $\ddot i+\frac{R}{L}\dot i+\frac{1}{LC}i=0$ ; critique pour $R=2\sqrt{L/C}$.</li></ul>
+<div class="box met"><p>Méthode : schéma pour $t\gt0$ ; loi des mailles ; $\tau\dot y+y=Y_\infty$ ; solution $A\mathrm{e}^{-t/\tau}+Y_\infty$ ; A par continuité. Circuit complexe : remplacer la partie résistive par son générateur de Thévenin.</p></div>` },
+
+  { id: 'elec_fiche_06', title: 'Fiche — Sinusoïdal : Fresnel et complexes', th: 'elec_sinus', exam: ['ccf'], html: R`
+<ul><li>$u=\hat U\cos(\omega t+\varphi)$ ; $\omega=2\pi f$ ; $U_\text{eff}=\hat U/\sqrt2$ ; valeur moyenne nulle.</li>
+<li>Déphasage : $\varphi_{21}=2\pi\Delta t/T$ (avec $\Delta t=t_1-t_2$) ; positif = avance.</li>
+<li>Fresnel : on additionne les vecteurs, jamais les amplitudes.</li>
+<li>Complexes : $\underline{\hat U}=\hat U\mathrm{e}^{j\varphi}$ ; $\frac{\mathrm{d}}{\mathrm{d}t}\to j\omega$.</li>
+<li>$\underline Z_R=R$, $\underline Z_L=jL\omega$, $\underline Z_C=1/(jC\omega)$ ; $\underline{\hat U}=\underline Z\,\underline{\hat I}$.</li>
+<li>Phase de $u/i$ : R → 0, L → $+\pi/2$, C → $-\pi/2$.</li>
+<li>BF : L = fil, C = ouvert. HF : L = ouvert, C = fil.</li></ul>
+<div class="box warn"><p>Toujours préciser la référence des phases. Si $e$ est référence : $\underline{\hat I}=\hat E/\underline Z$ et $\varphi_i=-\arg\underline Z$.</p></div>` },
+
+  { id: 'elec_fiche_07', title: 'Fiche — RLC série et puissance sinusoïdale', th: 'elec_complexe', exam: ['ccf'], html: R`
+<ul><li>$\underline Z=R+j(L\omega-1/(C\omega))$ ; $\hat I=\hat U/|\underline Z|$.</li>
+<li>Résonance : $\omega_0=1/\sqrt{LC}$ ; $\underline Z=R$, φ = 0, courant maximal. En dessous capacitif, au-dessus inductif.</li>
+<li>$\hat U_R=R\hat I$, $\hat U_L=L\omega\hat I$, $\hat U_C=\hat I/(C\omega)$.</li>
+<li>$P=U_\text{eff}I_\text{eff}\cos\varphi=RI_\text{eff}^2=\frac12R\hat I^2$ ; $S=U_\text{eff}I_\text{eff}$ ; $Q=U_\text{eff}I_\text{eff}\sin\varphi$ ; $S^2=P^2+Q^2$.</li>
+<li>P = 0 dans L et C.</li><li>Relèvement : $C=P\tan\varphi/(U^2\omega)$, puis $I'=P/U$.</li>
+<li>Adaptation : $\underline Z_e=\underline Z_i^*$, $P_\text{max}=E^2/(4R_i)$.</li>
+<li>Pont d'impédances : équilibre si $\underline Z_1\underline Z_2=R_1R_2$.</li></ul>` },
+
+  { id: 'elec_fiche_08', title: 'Fiche — Filtrage (TD 14)', th: 'elec_filtrage', exam: ['ccf'], html: R`
+<ul><li>$\underline H=\underline V_s/\underline V_e$ ; $G=|\underline H|$ ; $\varphi=\arg\underline H$ ; $G_{dB}=20\log G$.</li>
+<li>Coupure : $G=G_\text{max}/\sqrt2$ (−3 dB) ; bande passante $[\omega_{c1},\omega_{c2}]$.</li>
+<li>Wien : $\underline H=1/[3+j(x-1/x)]$ avec $x=RC\omega$ ; $\omega_0=1/(RC)$ ; $G_\text{max}=1/3$ ; $x_c\approx0{,}303$ et $3{,}303$ ; pentes ±20 dB/décade.</li>
+<li>RLC série (courant) : passe-bande centré sur $f_0$.</li></ul>` },
+
+  { id: 'elec_fiche_09', title: 'Fiche — Check-list DS et pièges classiques', th: 'elec_bases', exam: ['cc2','ccf'], html: R`
+<h2>Ce qui est attendu</h2>
+<ul><li><strong>CC2 :</strong> résistances équivalentes symboliques, Kirchhoff (mailles nommées), Thévenin/Norton avec schémas, puis RC ou RL (équation, τ, solution, tracé).</li>
+<li><strong>CCF :</strong> régime sinusoïdal en complexes (impédances, loi d'Ohm généralisée, courants, déphasages), BF/HF, résonance, puissance active, équilibre de pont, bobine réelle.</li></ul>
+<h2>Pièges</h2>
+<ul><li>Oublier de convertir mAh, kΩ, µF, mH.</li><li>Court-circuiter un générateur de courant pour $R_{th}$ (il faut l'ouvrir).</li>
+<li>Appliquer le diviseur de tension avec une charge branchée.</li><li>Additionner des amplitudes déphasées.</li>
+<li>Confondre amplitude et valeur efficace (√2).</li><li>Signe du déphasage : préciser la référence.</li>
+<li>τ d'un RL : résistance <strong>totale</strong> de la maille (r interne comprise).</li>
+<li>Toujours expression littérale puis numérique avec unité.</li></ul>` }
+  ]);
+
+  /* ---------------------------- FLASHCARDS ---------------------------- */
+  const CARDS = [
+    ['elec_bases', R`Valeur de la charge élémentaire ? Charges de l'électron, du proton, du neutron ?`, R`$e=1{,}602\times10^{-19}$ C ; électron $-e$, proton $+e$, neutron $0$.`],
+    ['elec_bases', R`Définition de l'intensité et unité.`, R`$I=\Delta Q/\Delta t$ ou $\mathrm{d}Q/\mathrm{d}t$ ; ampère : 1 A = 1 C/s.`],
+    ['elec_bases', R`Combien de coulombs dans 1 A·h ? À quelle grandeur le mAh est-il homogène ?`, R`1 A·h = 3600 C. Le mAh est une unité de <strong>charge</strong>.`],
+    ['elec_bases', R`Nœud, branche, maille ?`, R`Nœud : commun à au moins 3 dipôles. Branche : dipôles en série entre deux nœuds. Maille : boucle fermée.`],
+    ['elec_bases', R`Branchement d'un ampèremètre et d'un voltmètre ? Résistance idéale ?`, R`Ampèremètre en série, $R\to0$ ; voltmètre en dérivation, $R\to\infty$.`],
+    ['elec_bases', R`$U_{AB}$ et le volt ?`, R`$U_{AB}=V_A-V_B=\Delta E_p/q$ ; 1 V = 1 J/C.`],
+    ['elec_bases', R`Lois d'unicité et d'additivité.`, R`Série : même courant, $U=\sum U_i$. Parallèle : même tension, $I=\sum I_i$.`],
+    ['elec_bases', R`Puissance électrique reçue ?`, R`$P=UI$ (convention récepteur) ; 1 W = 1 V·A = 1 J/s.`],
+    ['elec_dipoles', R`Convention récepteur : flèches ? $UI\gt0$ signifie ?`, R`Flèches opposées ; $UI\gt0$ : le dipôle reçoit.`],
+    ['elec_dipoles', R`Convention générateur : flèches ? $UI\gt0$ signifie ?`, R`Même sens ; $UI\gt0$ : le dipôle fournit.`],
+    ['elec_dipoles', R`Dipôle linéaire, passif, actif ?`, R`Linéaire : caractéristique droite. Passif : passe par 0. Actif : ne passe pas par 0.`],
+    ['elec_dipoles', R`Résistance équivalente série et parallèle ?`, R`Série : $\sum R_i$ ; parallèle : $1/\sum(1/R_i)$ ; pour deux : $R_1R_2/(R_1+R_2)$.`],
+    ['elec_dipoles', R`Résistance en parallèle avec un interrupteur fermé ?`, R`Court-circuitée : $U=0$, $I_R=0$.`],
+    ['elec_dipoles', R`Générateur de tension réel ? Bon générateur ?`, R`$U=E-rI$. Bon : $r\to0$.`],
+    ['elec_dipoles', R`Générateur de courant réel ? Bon générateur ?`, R`$I=I_0-U/r$. Bon : $r\to\infty$.`],
+    ['elec_dipoles', R`Équivalence $(E,r)$ série ↔ $(I_0,r)$ parallèle ?`, R`$I_0=E/r$, même $r$.`],
+    ['elec_dipoles', R`Récepteur linéaire ?`, R`$U=E'+r'I$ (f.c.e.m. $E'$) ; $I=0$ si $U\lt E'$.`],
+    ['elec_kirchhoff', R`Loi des nœuds ?`, R`$\sum I_\text{entrants}=\sum I_\text{sortants}$.`],
+    ['elec_kirchhoff', R`Loi des mailles : règle de signe ?`, R`$+U$ si flèche dans le sens de parcours, $-U$ sinon ; somme nulle.`],
+    ['elec_kirchhoff', R`Diviseur de tension et condition ?`, R`$U_2=\frac{R_2}{R_1+R_2}E$ si $R_1$ et $R_2$ ont le même courant.`],
+    ['elec_kirchhoff', R`Diviseur de courant ?`, R`$I_1=\frac{R_2}{R_1+R_2}I_0$ : résistance de l'autre branche au numérateur.`],
+    ['elec_thevenin', R`Théorème de Thévenin ?`, R`$E_{th}$ en série avec $R_{th}$ : $E_{th}$ = tension à vide, $R_{th}$ = résistance vue de AB, sources éteintes.`],
+    ['elec_thevenin', R`Comment éteindre les générateurs pour $R_{th}$ ?`, R`Tension idéale → court-circuit ; courant idéal → circuit ouvert ; on garde les $r$ internes.`],
+    ['elec_thevenin', R`Théorème de Norton ?`, R`$I_N$ en parallèle avec $R_N$ : $I_N$ = courant de court-circuit, $R_N=R_{th}$.`],
+    ['elec_thevenin', R`Relation $E_{th}$, $R_N$, $I_N$ ?`, R`$E_{th}=R_N I_N$.`],
+    ['elec_thevenin', R`Norton de deux $(E_k,r_k)$ en parallèle ?`, R`$I_N=\sum E_k/r_k$ ; $R_N=r_1r_2/(r_1+r_2)$.`],
+    ['elec_puissance', R`Effet Joule ?`, R`$P_J=RI^2=U^2/R$.`],
+    ['elec_puissance', R`Rendement d'un générateur réel ?`, R`$\eta=1-rI/E$.`],
+    ['elec_puissance', R`Rendement d'un moteur (frottements négligés) ?`, R`$\eta=E'/(E'+r'I)=1/(1+r'I/E')$.`],
+    ['elec_puissance', R`1 kWh en joules ?`, R`$3{,}6\times10^{6}$ J.`],
+    ['elec_puissance', R`Puissance maximale transmise par $(E,r)$ ?`, R`$R=r$ : $P_\text{max}=E^2/(4r)$, rendement 50 %.`],
+    ['elec_transitoire', R`Relation charge-tension et courant d'un condensateur ?`, R`$q=Cu$ ; $i=C\dot u_C$ (convention récepteur) ; 1 F = 1 C/V.`],
+    ['elec_transitoire', R`Capacité équivalente série et parallèle ?`, R`Parallèle : $\sum C_i$ ; série : $1/\sum(1/C_i)$.`],
+    ['elec_transitoire', R`Charge d'un condensateur à travers R ?`, R`$RC\dot u_C+u_C=E$ ; $u_C=E(1-\mathrm{e}^{-t/RC})$ ; $\tau=RC$.`],
+    ['elec_transitoire', R`Décharge d'un condensateur chargé sous E ?`, R`$RC\dot u_C+u_C=0$ ; $u_C=E\mathrm{e}^{-t/RC}$.`],
+    ['elec_transitoire', R`Tension d'une bobine et constante RL ?`, R`$u_L=L\dot i$ ; $\tau=L/R$ ; $i=\frac{E}{R}(1-\mathrm{e}^{-t/\tau})$.`],
+    ['elec_transitoire', R`C et L en régime permanent continu ?`, R`C : interrupteur ouvert. L : fil.`],
+    ['elec_transitoire', R`Lecture de τ sur une courbe de charge ?`, R`Tangente à l'origine coupe l'asymptote à $t=\tau$ ; 63 % de la valeur finale à τ.`],
+    ['elec_transitoire', R`Pulsation propre d'un LC ?`, R`$\omega_0=1/\sqrt{LC}$, $f_0=1/(2\pi\sqrt{LC})$.`],
+    ['elec_transitoire', R`Trois régimes du RLC série libre ?`, R`$R\lt2\sqrt{L/C}$ : sinusoïdal amorti ; $=$ : critique ; $\gt$ : sur-critique.`],
+    ['elec_sinus', R`Valeur efficace d'une tension sinusoïdale ? Amplitude pour 230 V efficaces ?`, R`$U_\text{eff}=\hat U/\sqrt2$ ; $\hat U=230\sqrt2\approx325$ V.`],
+    ['elec_sinus', R`Déphasage à partir d'un décalage temporel ?`, R`$\varphi_{21}=2\pi\Delta t/T$ avec $\Delta t=t_1-t_2$ ; positif : $u_2$ en avance.`],
+    ['elec_sinus', R`Pourquoi Fresnel pour additionner deux sinusoïdes ?`, R`Les amplitudes ne s'ajoutent pas à cause du déphasage ; on additionne les vecteurs.`],
+    ['elec_sinus', R`Déphasage de $u$ sur $i$ pour R, L, C ?`, R`R : 0 ; L : $+\pi/2$ ; C : $-\pi/2$.`],
+    ['elec_complexe', R`Impédances complexes de R, L, C ?`, R`$R$ ; $jL\omega$ ; $1/(jC\omega)$.`],
+    ['elec_complexe', R`Dérivation temporelle en complexe ?`, R`Multiplication par $j\omega$ (intégrer : diviser par $j\omega$).`],
+    ['elec_complexe', R`Résonance d'un RLC série ?`, R`$\omega_0=1/\sqrt{LC}$ ; $\underline Z=R$, φ = 0, courant maximal.`],
+    ['elec_complexe', R`Comportement BF/HF de L et C ?`, R`BF : L = fil, C = ouvert. HF : L = ouvert, C = fil.`],
+    ['elec_psin', R`Puissance active en sinusoïdal ?`, R`$P=U_\text{eff}I_\text{eff}\cos\varphi=RI_\text{eff}^2=\frac12R\hat I^2$.`],
+    ['elec_psin', R`Facteur de puissance et relèvement ?`, R`$\cos\varphi=R/|\underline Z|$ ; condensateur en parallèle $C=P\tan\varphi/(U^2\omega)$.`],
+    ['elec_psin', R`Puissance active dans L et C idéaux ?`, R`Nulle : déphasage ±π/2, donc cos φ = 0.`],
+    ['elec_filtrage', R`Fonction de transfert, gain, dB, coupure ?`, R`$\underline H=\underline V_s/\underline V_e$ ; $G=|\underline H|$ ; $G_{dB}=20\log G$ ; coupure à $G=G_\text{max}/\sqrt2$ (−3 dB).`],
+    ['elec_transitoire', R`RLC série : condition du régime critique ?`, R`$R_c=2\sqrt{L/C}$.`]
+  ];
+  add(P.cards, CARDS.map((c, i) => ({ id: 'elec_card_' + pad(i + 1, 3), th: c[0], q: c[1], a: c[2] })));
+
+  /* ------------------------------- QCM -------------------------------- */
+  const QCM = [
+    ['elec_bases', 'facile', R`Unité de la charge électrique ?`, ['ampère', 'coulomb', 'volt', 'watt'], 1, R`Le coulomb (C) ; l'ampère est l'intensité (1 A = 1 C/s).`],
+    ['elec_bases', 'facile', R`Branchement d'un ampèremètre ?`, ['Dérivation, R très grande', 'Série, R très faible', 'Dérivation, R très faible', 'Série, R très grande'], 1, R`En série, pour être traversé par le courant sans le modifier.`],
+    ['elec_bases', 'facile', R`1 volt = ?`, ['1 J/C', '1 C/s', '1 W/C', '1 J/s'], 0, R`$U=\Delta E_p/q$ ; 1 J/s définit le watt.`],
+    ['elec_dipoles', 'facile', R`Deux résistances de 10 Ω en parallèle ?`, ['20 Ω', '10 Ω', '5 Ω', '0,2 Ω'], 2, R`$R_{eq}=100/20=5\ \Omega$.`],
+    ['elec_dipoles', 'facile', R`Convention récepteur : flèches ?`, ['Même sens', 'Sens opposés', 'Perpendiculaires', 'Quelconques'], 1, R`Opposées. Convention générateur : même sens.`],
+    ['elec_puissance', 'facile', R`1 kWh = ?`, ['3600 J', '3,6 kJ', '3,6 MJ', '1000 J'], 2, R`1000 W × 3600 s = $3{,}6\times10^{6}$ J.`],
+    ['elec_transitoire', 'facile', R`C en régime permanent continu ?`, ['Un fil', 'Un interrupteur ouvert', 'Une résistance R', 'Un générateur de courant'], 1, R`$u_C$ constante ⇒ $i=C\dot u_C=0$.`],
+    ['elec_sinus', 'facile', R`230 V efficaces : amplitude ?`, ['163 V', '230 V', '325 V', '460 V'], 2, R`$\hat U=U_\text{eff}\sqrt2\approx325$ V.`],
+    ['elec_complexe', 'facile', R`Impédance complexe d'une bobine idéale ?`, [R`$jL\omega$`, R`$1/(jL\omega)$`, R`$L\omega$`, R`$-jL\omega$`], 0, R`$u_L=L\dot i$ ; dériver ↔ multiplier par $j\omega$.`],
+    ['elec_transitoire', 'facile', R`R = 1 kΩ, C = 1 µF : τ ?`, ['1 µs', '1 ms', '1 s', '1 ks'], 1, R`$\tau=RC=10^3\times10^{-6}=1$ ms.`],
+    ['elec_kirchhoff', 'intermediaire', R`E = 12 V, R₁ = 1 kΩ, R₂ = 2 kΩ : U₂ ?`, ['4 V', '6 V', '8 V', '12 V'], 2, R`$U_2=\frac{2}{3}\times12=8$ V.`],
+    ['elec_kirchhoff', 'intermediaire', R`I₀ = 30 mA, R₁ = 100 Ω, R₂ = 200 Ω : I₁ ?`, ['10 mA', '15 mA', '20 mA', '30 mA'], 2, R`$I_1=\frac{200}{300}\times30=20$ mA.`],
+    ['elec_thevenin', 'intermediaire', R`E = 10 V, R₁ = 1 kΩ série, R₂ = 1 kΩ // : Thévenin vu de AB ?`, ['10 V ; 2 kΩ', '5 V ; 500 Ω', '5 V ; 2 kΩ', '10 V ; 500 Ω'], 1, R`$E_{th}=5$ V ; $R_{th}=1/\!/1=500\ \Omega$.`],
+    ['elec_dipoles', 'intermediaire', R`Générateur E = 6 V, r = 2 Ω en court-circuit : I ?`, ['0 A', '3 A', '6 A', '12 A'], 1, R`$I_{cc}=E/r=3$ A.`],
+    ['elec_kirchhoff', 'intermediaire', R`Maille : E = 12 V, U₁ = 5 V, U₂ ?`, ['5 V', '7 V', '12 V', '17 V'], 1, R`$U_2=12-5=7$ V.`],
+    ['elec_puissance', 'intermediaire', R`R = 50 Ω, I = 0,2 A : P ?`, ['0,4 W', '2 W', '10 W', '250 W'], 1, R`$P=RI^2=50\times0{,}04=2$ W.`],
+    ['elec_transitoire', 'intermediaire', R`Charge : $u_C$ à $t=\tau$ ?`, ['37 % de E', '50 % de E', '63 % de E', '99 % de E'], 2, R`$1-\mathrm{e}^{-1}\approx0{,}63$.`],
+    ['elec_transitoire', 'intermediaire', R`RL : E = 10 V, R = 100 Ω, L = 0,2 H. τ et I final ?`, ['2 ms ; 0,1 A', '20 s ; 0,1 A', '2 ms ; 10 A', '0,5 ms ; 0,1 A'], 0, R`$\tau=L/R=2$ ms ; $I=E/R=0{,}1$ A.`],
+    ['elec_sinus', 'intermediaire', R`T = 20 ms ; $u_2$ en retard de 2,5 ms : déphasage ?`, [R`$+\pi/4$`, R`$-\pi/4$`, R`$-\pi/8$`, R`$+\pi/2$`], 1, R`$|\varphi|=\pi/4$ et $u_2$ en retard ⇒ $-\pi/4$.`],
+    ['elec_sinus', 'intermediaire', R`$u_1=3\cos\omega t$, $u_2=4\cos(\omega t+\pi/2)$ : amplitude de $u_1+u_2$ ?`, ['1', '5', '7', '12'], 1, R`Vecteurs perpendiculaires : $\sqrt{9+16}=5$.`],
+    ['elec_psin', 'intermediaire', R`U = 230 V, I = 10 A, cos φ = 0,8 : P ?`, ['2300 W', '1840 W', '1380 W', '2875 W'], 1, R`$P=UI\cos\varphi=1840$ W ; $S=2300$ V·A.`],
+    ['elec_transitoire', 'intermediaire', R`Deux 2 µF en série ?`, ['4 µF', '2 µF', '1 µF', '0,5 µF'], 2, R`$1/C_{eq}=1/2+1/2$, $C_{eq}=1$ µF.`],
+    ['elec_dipoles', 'difficile', R`$R_1+R_2/\!/(R_3+R_4)$, $R_1=10$, $R_2=60$, $R_3=10$, $R_4=20$ : $R_{AB}$ ?`, ['20 Ω', '30 Ω', '40 Ω', '100 Ω'], 1, R`$R_3+R_4=30$ ; $60/\!/30=20$ ; $R_{AB}=30\ \Omega$.`],
+    ['elec_thevenin', 'difficile', R`(6 V ; 2 Ω) et (12 V ; 6 Ω) en parallèle : $E_{th}$ ?`, ['9 V', '7,5 V', '18 V', '5 V'], 1, R`$I_N=3+2=5$ A ; $R_N=1{,}5\ \Omega$ ; $E_{th}=7{,}5$ V.`],
+    ['elec_complexe', 'difficile', R`L = 10 mH, C = 1 µF : $\omega_0$ ?`, [R`$10^{3}$ rad/s`, R`$10^{4}$ rad/s`, R`$10^{5}$ rad/s`, R`$1{,}6$ rad/s`], 1, R`$\omega_0=1/\sqrt{10^{-8}}=10^{4}$ rad/s.`],
+    ['elec_complexe', 'difficile', R`R = 30 Ω, Lω = 80 Ω, 1/(Cω) = 40 Ω : $|\underline Z|$ et $\arg\underline Z$ ?`, ['50 Ω ; +53°', '50 Ω ; −53°', '150 Ω ; +53°', '70 Ω ; +37°'], 0, R`$\underline Z=30+40j$ ; $|\underline Z|=50$ ; $\arg=+53°$ (inductif).`],
+    ['elec_kirchhoff', 'difficile', R`E = 9 V, R₁ = R₂ = 100 kΩ en série ; voltmètre 100 kΩ sur R₂ : lecture ?`, ['4,5 V', '3 V', '6 V', '9 V'], 1, R`$R_2/\!/R_V=50$ kΩ ; $U=9\times50/150=3$ V.`],
+    ['elec_psin', 'difficile', R`Générateur $\underline Z_i=50+20j$ : charge pour P max ?`, [R`$50+20j$`, R`$50-20j$`, R`$50$`, R`$-50+20j$`], 1, R`$\underline Z_e=\underline Z_i^*$ : $R_e=R_i$, $X_e=-X_i$.`],
+    ['elec_filtrage', 'difficile', R`Wien : gain max et pulsation ?`, [R`$1$ en $\omega=1/(RC)$`, R`$1/3$ en $\omega=1/(RC)$`, R`$1/3$ en $\omega=3/(RC)$`, R`$1/\sqrt2$ en $\omega=1/(RC)$`], 1, R`Module minimal du dénominateur pour $x=1$ : $G_\text{max}=1/3$ en $\omega_0=1/(RC)$.`],
+    ['elec_transitoire', 'difficile', R`RLC série L = 0,1 H, C = 10 µF : R critique ?`, ['100 Ω', '200 Ω', '316 Ω', '50 Ω'], 1, R`$R_c=2\sqrt{L/C}=2\sqrt{10^4}=200\ \Omega$.`],
+    ['elec_psin', 'intermediaire', R`U = 230 V, I = 5 A (efficaces), cos φ = 0,6 (inductif). Puissance réactive ?`, ['690 var', '920 var', '1150 var', '0 var'], 1, R`$\sin\varphi=0{,}8$ ; $Q=UI\sin\varphi=920$ var ; $P=690$ W ; $S=1150$ V·A.`],
+    ['elec_complexe', 'intermediaire', R`R en parallèle avec C : quand $\omega\to\infty$, l'impédance tend vers ?`, ['R', '0', 'l\'infini', 'R/2'], 1, R`$\underline Z=R/(1+jRC\omega)\to0$ : C court-circuite R.`]
+  ];
+  add(P.qcm, QCM.map((q, i) => ({ id: 'elec_qcm_' + pad(i + 1, 3), th: q[0], niv: q[1], q: q[2], opts: q[3], ok: q[4], ex: q[5] })));
+
+  /* ----------------------------- EXERCICES ---------------------------- */
+  add(P.exos, [
+  { id: 'elec_exo_001', exam: ['cc2'], th: 'elec_bases', level: 1, title: 'Batterie de téléphone : charge, électrons, autonomie', source: 'Inspiré du TD 1 (ex. 1 à 3)', duration: 15, points: 5, tags: ['charge','mAh','énergie'],
+    statement: R`<p>Une batterie de téléphone porte les indications « 3000 mAh – 3,7 V ».</p><ol>
+<li>Que représente l'indication 3000 mAh ? Convertir en coulombs.</li>
+<li>À combien d'électrons cette charge correspond-elle ?</li>
+<li>En supposant la tension constante, calculer l'énergie stockée en J puis en Wh.</li>
+<li>Le téléphone consomme en moyenne 2 W. Estimer son autonomie et le courant moyen débité.</li></ol>`,
+    hints: ['1 mA·h = 10⁻³ A × 3600 s.', 'N = Q/e.', 'Énergie = Q × U si U constante ; 1 Wh = 3600 J.', 't = W/P et I = P/U.'],
+    correction: R`<ol><li>$Q = 3000\times10^{-3}\times3600 = 1{,}08\times10^{4}$ C.</li>
+<li>$N = Q/e = 1{,}08\times10^{4}/1{,}602\times10^{-19} \approx 6{,}74\times10^{22}$ électrons.</li>
+<li>$W = QU = 1{,}08\times10^{4}\times3{,}7 \approx 4{,}0\times10^{4}$ J $\approx 11{,}1$ Wh.</li>
+<li>$t = W/P \approx 5{,}6$ h ; $I = P/U \approx 0{,}54$ A (contrôle : $3/0{,}54 \approx 5{,}6$ h ✔).</li></ol>` },
+
+  { id: 'elec_exo_002', exam: ['cc2'], th: 'elec_dipoles', level: 1, title: 'Résistance équivalente et pannes', source: 'Inspiré du TD 2 (ex. 4)', duration: 15, points: 5, tags: ['résistance équivalente','court-circuit'],
+    statement: R`<p>Générateur idéal E = 12 V alimente R₁ = 60 Ω en série avec R₂ = 30 Ω // (R₃ = 20 Ω + R₄ = 40 Ω).</p><ol>
+<li>Écrire $R_{eq}$ sous forme symbolique, calculer, en déduire $I$.</li>
+<li>Courants dans R₂ et dans la branche R₃–R₄.</li>
+<li>R₂ court-circuitée : nouveau $I$ ?</li>
+<li>Branche R₃–R₄ coupée : nouveau $I$ ?</li></ol>`,
+    hints: ['R₃+R₄ = 60 Ω.', 'Diviseur de courant ou U/R.', 'Un fil en parallèle court-circuite tout le bloc.'],
+    correction: R`<ol><li>$R_{eq} = R_1 + R_2/\!/(R_3+R_4) = 60 + \frac{30\times60}{90} = 80\ \Omega$ ; $I = 12/80 = 0{,}15$ A.</li>
+<li>$U_{//} = 20\times0{,}15 = 3$ V ; $I_2 = 0{,}10$ A ; $I_{34} = 0{,}05$ A (somme ✔).</li>
+<li>Bloc // court-circuité : $R_{eq} = 60\ \Omega$, $I = 0{,}20$ A. R₁ protège le circuit.</li>
+<li>R₁+R₂ = 90 Ω : $I \approx 0{,}133$ A.</li></ol>` },
+
+  { id: 'elec_exo_003', exam: ['cc2'], th: 'elec_puissance', level: 1, title: 'Conventions et bilan de puissance', source: 'Inspiré du TD 2 (ex. 1)', duration: 15, points: 5, tags: ['conventions','puissance','rendement'],
+    statement: R`<p>Générateur réel (E = 9 V, r = 1,5 Ω) alimente R = 6 Ω.</p><ol>
+<li>Schéma (générateur en convention générateur, R en récepteur). Calculer I et U.</li>
+<li>EI, rI², puissance reçue par R. Vérifier le bilan.</li>
+<li>Puissance du générateur en convention récepteur ? Interpréter.</li>
+<li>Rendement. Valeur de R qui reçoit la puissance maximale ?</li></ol>`,
+    hints: ['$I = E/(R+r)$.', '$EI = rI^2 + RI^2$.', 'Convention récepteur : $U\' = -U$.', R`$\eta = 1 - rI/E$.`],
+    correction: R`<ol><li>$I = 9/7{,}5 = 1{,}2$ A ; $U = 7{,}2$ V (et $E-rI = 7{,}2$ ✔).</li>
+<li>$EI = 10{,}8$ W ; $rI^2 = 2{,}16$ W ; $RI^2 = 8{,}64$ W ; $10{,}8 = 2{,}16+8{,}64$ ✔.</li>
+<li>$U' = -7{,}2$ V, $P = U'I = -8{,}64$ W $\lt0$ : le dipôle fournit.</li>
+<li>$\eta = 1 - 1{,}8/9 = 0{,}80$. $P$ max pour $R = r = 1{,}5\ \Omega$ : $P_\text{max} = 13{,}5$ W, $\eta = 50\%$.</li></ol>` },
+
+  { id: 'elec_exo_004', exam: ['cc2'], th: 'elec_kirchhoff', level: 2, title: 'Deux générateurs en parallèle : Kirchhoff puis Norton', source: 'Inspiré du CC2 (30-10-2017)', duration: 25, points: 7, tags: ['Kirchhoff','Norton'],
+    statement: R`<p>Trois branches // : (1) E₁ = 12 V + r₁ = 4 Ω, I₁ vers le haut ; (2) R = 6 Ω, I₃ vers le bas ; (3) E₂ = 6 V + r₂ = 2 Ω, I₂ vers le haut.</p><ol>
+<li>Loi des nœuds et lois des mailles (branches 1-2 et 3-2).</li>
+<li>En déduire I₃ littéral, puis I₁, I₂, I₃. Interpréter le signe de I₂.</li>
+<li>Retrouver I₃ avec le Norton de (1) // (3).</li></ol>`,
+    hints: ['$I_1 + I_2 = I_3$.', '$E_1 - r_1 I_1 - R I_3 = 0$.', '$I_N = E_1/r_1 + E_2/r_2$ ; $R_N = r_1//r_2$.'],
+    correction: R`<ol><li>$I_1+I_2 = I_3$ ; $E_1 - r_1I_1 - RI_3 = 0$ ; $E_2 - r_2I_2 - RI_3 = 0$.</li>
+<li>$I_3 = \frac{E_1/r_1 + E_2/r_2}{1 + R/r_1 + R/r_2} = \frac{12}{11} \approx 1{,}09$ A ; $I_1 = 15/11 \approx 1{,}36$ A ; $I_2 = -3/11 \approx -0{,}27$ A. I₂ négatif : le courant traverse E₂ vers le bas, E₂ est en charge.</li>
+<li>$I_N = 3+3 = 6$ A ; $R_N = 4/\!/2 = 4/3\ \Omega$ ; diviseur : $I_3 = \frac{4/3}{4/3+6}\times6 = 12/11$ A ✔.</li></ol>` },
+
+  { id: 'elec_exo_005', exam: ['cc2'], th: 'elec_kirchhoff', level: 2, title: 'Mesure perturbée par un voltmètre', source: 'Inspiré du TD 4 (ex. 2)', duration: 15, points: 5, tags: ['diviseur','voltmètre réel'],
+    statement: R`<p>R₁ = R₂ = 100 kΩ en série sous E = 10 V. On mesure U₂.</p><ol>
+<li>Valeur attendue ?</li>
+<li>Voltmètre R_V = 1 MΩ : lecture ? Écart ?</li>
+<li>Voltmètre analogique 20 kΩ/V, calibre 10 V : lecture ?</li>
+<li>Condition sur R_V ?</li></ol>`,
+    hints: ['Remplacer R₂ par R₂//R_V.', R`$R_V = 20\text{k}\times10 = 200$ kΩ.`],
+    correction: R`<ol><li>$U_2 = 5$ V.</li>
+<li>$R_2/\!/R_V = 90{,}9$ kΩ ; $U = 4{,}76$ V (−4,8 %).</li>
+<li>$R_V = 200$ kΩ ; $R_2/\!/R_V = 66{,}7$ kΩ ; $U = 4{,}0$ V (−20 %).</li>
+<li>$R_V \gg R_2$ (et $R_V \gg R_1/\!/R_2$).</li></ol>` },
+
+  { id: 'elec_exo_006', exam: ['cc2'], th: 'elec_thevenin', level: 2, title: 'Thévenin et puissance maximale', source: 'Inspiré du TD 5 et du CC2 2019', duration: 20, points: 6, tags: ['Thévenin','adaptation'],
+    statement: R`<p>E = 24 V série R₁ = 6 kΩ, R₂ = 3 kΩ en dérivation, R₃ = 2 kΩ vers A.</p><ol>
+<li>$E_{th}$, $R_{th}$ vus de A/B, puis $I_N$.</li>
+<li>$R_u = 4$ kΩ : $I$, $U$, $P$.</li>
+<li>$R_u = 12$ kΩ : $I$, $U$, $P$. Qui reçoit le plus ?</li></ol>`,
+    hints: ['R₃ non parcourue à vide.', 'Éteindre E : R₁//R₂ en série avec R₃.', 'Max pour $R_u = R_{th}$.'],
+    correction: R`<ol>
+<li>$E_{th} = \frac{3}{9}\times24 = 8$ V ; $R_{th} = 2+2 = 4$ kΩ ; $I_N = 8/4000 = 2$ mA.</li>
+<li>$I = 1$ mA ; $U = 4$ V ; $P = 4$ mW.</li>
+<li>$I = 0{,}5$ mA ; $U = 6$ V ; $P = 3$ mW. 4 kΩ reçoit plus (adaptation).</li></ol>` },
+
+  { id: 'elec_exo_007', exam: ['cc2'], th: 'elec_transitoire', level: 2, title: 'Charge d\'un condensateur à travers R', source: 'Inspiré du TD 7 (ex. 2)', duration: 20, points: 6, tags: ['RC','transitoire'],
+    statement: R`<p>C = 10 µF initialement déchargé, R = 100 Ω, E = 20 V. On ferme K à t = 0.</p><ol>
+<li>Équation différentielle de $u_C$.</li><li>$\tau$, solution $u_C(t)$, courant $i(t)$.</li>
+<li>Valeurs à $t = \tau$ et $t \to \infty$.</li>
+<li>Énergie dissipée dans R entre 0 et l'infini. Comparer à $\frac12CE^2$.</li></ol>`,
+    hints: [R`$RC\dot u_C + u_C = E$.`, R`$\tau = RC$.`, R`$i = C\dot u_C$.`, R`$E_R = \int_0^\infty R i^2 dt$.`],
+    correction: R`<ol>
+<li>$RC\dot u_C + u_C = E$.</li>
+<li>$\tau = 10^{-3}$ s ; $u_C = 20(1-\mathrm{e}^{-t/\tau})$ ; $i = 0{,}2\,\mathrm{e}^{-t/\tau}$ A.</li>
+<li>$u_C(\tau) = 20(1-\mathrm{e}^{-1}) \approx 12{,}6$ V ; $u_C(\infty) = 20$ V.</li>
+<li>$E_R = \int_0^\infty R\cdot(0{,}2)^2\mathrm{e}^{-2t/\tau}\mathrm{d}t = R\cdot0{,}04\cdot\tau/2 = 2\times10^{-3}$ J. $\frac12CE^2 = 2\times10^{-3}$ J : égalité (bilan classique).</li></ol>` },
+
+  { id: 'elec_exo_008', exam: ['cc2'], th: 'elec_thevenin', level: 3, title: 'Thévenin puis charge d\'un condensateur', source: 'Inspiré du CC2 (22-11-2023)', duration: 30, points: 8, tags: ['Norton','Thévenin','RC'],
+    statement: R`<p>Entre A et B : générateur de courant réel (I = 20 mA, r_i = 100 Ω) et générateur de tension réel (E = 8 V, r_e = 100 Ω) en parallèle.</p><ol>
+<li>Déterminer le Thévenin du générateur de courant.</li>
+<li>Calculer le courant I_m dans la maille des deux générateurs.</li>
+<li>Déterminer le Thévenin (E_AB, r_AB).</li>
+<li>On branche R = 150 Ω + C = 20 µF. Équation de $u_C(t)$.</li>
+<li>$u_C(0)$, $u_C(\infty)$, τ, $u_C(t)$, instant à 90 %.</li></ol>`,
+    hints: ['E_t = r_i I, r_t = r_i.', 'Maille : E − r_eI_m − r_tI_m − E_t = 0.', 'E_AB = E − r_eI_m ; r_AB = r_t//r_e.', '(r_AB + R)C u_C\' + u_C = E_AB.'],
+    correction: R`<ol>
+<li>$E_t = r_iI = 2$ V (+, vers A), $r_t = 100\ \Omega$.</li>
+<li>$I_m = \frac{E - E_t}{r_e + r_t} = \frac{6}{200} = 30$ mA.</li>
+<li>$E_{AB} = E - r_eI_m = 5$ V (contrôle : $E_t + r_tI_m = 2+3 = 5$ ✔). $r_{AB} = r_t/\!/r_e = 50\ \Omega$.</li>
+<li>$(r_{AB}+R)C\dot u_C + u_C = E_{AB}$.</li>
+<li>$u_C(0)=0$ ; $u_C(\infty)=5$ V ; $\tau=200\times20\times10^{-6}=4$ ms ; $u_C(t)=5(1-\mathrm{e}^{-t/4\text{ms}})$ V ; 90 % à $t=\tau\ln10\approx9{,}2$ ms.</li></ol>` },
+
+  { id: 'elec_exo_009', exam: ['cc2'], th: 'elec_transitoire', level: 2, title: 'Norton puis établissement du courant dans une bobine', source: 'Inspiré du CC2 (24-11-2024)', duration: 25, points: 7, tags: ['Norton','RL'],
+    statement: R`<p>Générateur de courant réel I₀ = 6 mA, r = 5 kΩ. R = 1 kΩ en série vers A. Entre A et B : K + R' = 3 kΩ + L = 12 mH. On ferme K à t = 0.</p><ol>
+<li>Thévenin de la partie gauche vu de A/B : $E_{th}$, $R_{th}$.</li>
+<li>Équation différentielle de $i_L(t)$, $\tau$.</li>
+<li>Solution $i_L(t) = I_m(1 - \mathrm{e}^{-t/\tau})$, calculer $I_m$ et $\tau$.</li>
+<li>Tracer et indiquer comment lire $\tau$.</li></ol>`,
+    hints: [R`Norton : $I_N = I_0$, $R_N = r$. $E_{th} = I_0\cdot r$.`, '$R_{th} = r + R$ (Norton I₀ // r en série avec R).', R`$L\dot i_L + (R_{th}+R') i_L = E_{th}$.`],
+    correction: R`<ol>
+<li>Norton équivalent : $I_N = 6$ mA, $R_N = 5$ kΩ. $E_{th} = R_N I_N = 30$ V. $R_{th} = R_N + R = 6$ kΩ.</li>
+<li>Maille : $E_{th} - R_{th}i_L - R'i_L - L\dot i_L = 0$ ⇒ $L\dot i_L + (R_{th}+R')i_L = E_{th}$.</li>
+<li>$\tau = L/(R_{th}+R') = 12\times10^{-3}/9\times10^{3} \approx 1{,}33$ µs ; $I_m = E_{th}/(R_{th}+R') = 30/9000 \approx 3{,}33$ mA.</li>
+<li>Courbe croissante de 0 à $I_m$ ; $\tau$ lu par la tangente à l'origine qui coupe l'asymptote.</li></ol>` },
+
+  { id: 'elec_exo_010', exam: ['cc2'], th: 'elec_puissance', level: 2, title: 'Générateur alimentant un moteur : bilan et rendements', source: 'Inspiré du TD 2 et du cours (chap. 5)', duration: 15, points: 5, tags: ['moteur','rendement','bilan de puissance'],
+    statement: R`<p>Générateur (E = 24 V ; r = 1 Ω) alimente un moteur (E′ = 20 V ; r′ = 3 Ω). Frottements négligés.</p><ol>
+<li>Schéma en précisant les conventions. Calculer I et U.</li>
+<li>EI, pertes Joule (générateur et moteur), puissance utile E′I. Vérifier.</li>
+<li>Rendements générateur, moteur, global.</li>
+<li>Moteur bloqué (E′ = 0). Que devient I ? Pourquoi dangereux ?</li></ol>`,
+    hints: ['Maille : E − rI − E′ − r′I = 0.', 'P_G = P_J + P_u.', 'η_moteur = E′/U.'],
+    correction: R`<ol><li>Générateur convention générateur, moteur convention récepteur : $I = \frac{E-E'}{r+r'} = \frac{4}{4} = 1$ A ; $U = E'+r'I = 23$ V (et $E-rI = 23$ ✔).</li>
+<li>$EI = 24$ W ; $rI^2 = 1$ W ; $r'I^2 = 3$ W ; $E'I = 20$ W ; $24 = 1+3+20$ ✔.</li>
+<li>$\eta_G = 1 - rI/E = 23/24 \approx 95{,}8$ % ; $\eta_M = E'/U = 20/23 \approx 87$ % ; $\eta = 20/24 \approx 83$ % (produit ✔).</li>
+<li>$I = 24/4 = 6$ A : six fois plus, toute la puissance (144 W) dissipée en chaleur (36 W et 108 W) : le moteur peut griller.</li></ol>` },
+
+  { id: 'elec_exo_011', exam: ['cc2'], th: 'elec_transitoire', level: 1, title: 'Associations de condensateurs', source: 'Inspiré du TD 7 (ex. 1)', duration: 10, points: 4, tags: ['condensateur','capacité équivalente'],
+    statement: R`<p>C₁ = 3 µF et C₂ = 6 µF.</p><ol><li>En parallèle sous U = 12 V. Capacité équivalente et charge de chacun.</li><li>En série sous 12 V. Capacité équivalente, charge, tensions.</li></ol>`,
+    hints: ['En parallèle : même tension ; en série : même charge.', 'Série : $1/C_{eq}=1/C_1+1/C_2$.'],
+    correction: R`<ol><li>$C_{eq} = 9$ µF ; $Q_1 = C_1U = 36$ µC ; $Q_2 = 72$ µC (total 108 µC = $C_{eq}U$ ✔).</li>
+<li>$C_{eq} = \frac{3\times6}{9} = 2$ µF ; chaque condensateur porte $Q = C_{eq}U = 24$ µC ; $U_1 = 8$ V, $U_2 = 4$ V (somme 12 V ✔). Le plus petit supporte la plus grande tension.</li></ol>` },
+
+  { id: 'elec_exo_012', exam: ['cc2'], th: 'elec_transitoire', level: 2, title: 'Mesure de la constante de temps RC', source: 'Inspiré du TD 7 (ex. 2)', duration: 20, points: 6, tags: ['RC','constante de temps'],
+    statement: R`<p>Condensateur initialement déchargé relié via R = 200 Ω à E = 12 V. Loi de charge : $u_C(t) = U_0(1-\mathrm{e}^{-t/\tau})$.</p><ol>
+<li>Équation différentielle de $u_C$. Que représente $U_0$ ? Valeur ?</li>
+<li>Que représente τ ? On mesure $u_C/E=0{,}95$ à $t=6$ ms. En déduire τ puis C.</li>
+<li>Loi $i(t)$ et tracé.</li>
+<li>Échelle log pour $i(t)$ : que remarque-t-on ? Comment en déduire τ ?</li></ol>`,
+    hints: [R`$Ri+u_C=E$ avec $i=C\dot u_C$.`, R`$1-\mathrm{e}^{-t/\tau}=0{,}95$ donne $t=\tau\ln20$.`, R`$i=C\dot u_C$.`, R`$\ln i=\ln(E/R)-t/\tau$.`],
+    correction: R`<ol>
+<li>$RC\dot u_C+u_C=E$. $U_0$ = valeur finale (régime permanent : condensateur = interrupteur ouvert) : $U_0=E=12$ V.</li>
+<li>$\tau=RC$. $\mathrm{e}^{-t/\tau}=0{,}05\Rightarrow\tau=t/\ln20=6/3{,}00\approx2{,}0$ ms, d'où $C=\tau/R=10$ µF.</li>
+<li>$i=C\dot u_C=60\ \mathrm{mA}\cdot\mathrm{e}^{-t/2\text{ms}}$. $u_C$ croît de 0 à 12 V (63 % à τ) ; i décroît de 60 mA à 0.</li>
+<li>$\ln i=\ln(E/R)-t/\tau$ : droite de pente $-1/\tau=-500\ \mathrm{s^{-1}}$.</li></ol>` },
+
+  { id: 'elec_exo_013', exam: ['cc2'], th: 'elec_thevenin', level: 3, title: 'Transformations Norton → Thévenin en chaîne', source: 'Inspiré du CC2 (12-13/11/2019)', duration: 30, points: 8, tags: ['Norton','Thévenin','puissance maximale'],
+    statement: R`<p>Entre B et A : R₂ = 2 kΩ ; E₂ = 3 V (+, côté B) ; (I₀ = 2 mA, R₀ = 5 kΩ) en parallèle ; E₁ = 5 V (+, côté A) ; R₁ = 1 kΩ vers A.</p><ol>
+<li>Remplacer (I₀, R₀) par un générateur de tension équivalent (E₃, R₃).</li>
+<li>Schéma avec uniquement des générateurs de tension. Calculer le courant en court-circuit AB.</li>
+<li>Déterminer le Thévenin (E_th, R_th) entre A et B.</li>
+<li>Charge R_u : exprimer I puis P(R_u).</li>
+<li>Valeur de R_u pour P maximale ; P_max ; P pour R_u = 2 kΩ.</li></ol>`,
+    hints: ['E₃ = R₀I₀, borne + du côté de la flèche de I₀ ; R₃ = R₀.', 'Dans une maille série, les f.é.m. s\'ajoutent algébriquement.', 'À vide, aucun courant : les résistances ne créent aucune chute.', 'dP/dR_u = 0.'],
+    correction: R`<ol>
+<li>$E_3 = R_0I_0 = 10$ V (+, vers A), $R_3 = 5$ kΩ.</li>
+<li>Maille série : $I_{cc} = \frac{E_1+E_3-E_2}{R_1+R_2+R_3} = \frac{12}{8\times10^3} = 1{,}5$ mA, de A vers B = $I_N$.</li>
+<li>$E_{th} = E_1 + R_0I_0 - E_2 = 12$ V (à vide). Sources éteintes : $R_{th} = R_1+R_0+R_2 = 8$ kΩ. Vérif. $E_{th}/R_{th} = 1{,}5$ mA $= I_N$ ✔.</li>
+<li>$I = \frac{E_{th}}{R_{th}+R_u}$ et $P(R_u) = R_uI^2 = \frac{R_uE_{th}^2}{(R_{th}+R_u)^2}$.</li>
+<li>$\frac{\mathrm{d}P}{\mathrm{d}R_u} = 0$ pour $R_u = R_{th} = 8$ kΩ : $P_\text{max} = 4{,}5$ mW. Pour $R_u = 2$ kΩ : $I = 1{,}2$ mA et $P = 2{,}88$ mW.</li></ol>` },
+
+  { id: 'elec_exo_014', exam: ['cc2'], th: 'elec_transitoire', level: 3, title: 'Norton puis RL : établissement du courant', source: 'Inspiré du CC2 (24-11-2024)', duration: 25, points: 8, tags: ['Norton','RL','constante de temps'],
+    statement: R`<p>Générateur de courant I₀ = 4 mA, r = 3 kΩ. R = 1 kΩ en série vers A. Entre A et B : K, R′ = 2 kΩ et L = 30 mH en série. Fermeture de K à t = 0.</p><ol>
+<li>Norton puis Thévenin de la partie gauche vu de A/B.</li>
+<li>Équation différentielle de $i_L(t)$.</li>
+<li>τ et $I_m$ ; $i_L(t)$ ; lecture graphique de τ.</li></ol>`,
+    hints: ['R_N : I₀ ouvert, r et R en série.', 'Court-circuit AB : diviseur de courant entre r et R.', 'E_Th = R_N I_N.', R`$L\dot i + (R_{Th}+R') i = E_{Th}$.`],
+    correction: R`<ol>
+<li>$R_N = r + R = 4$ kΩ ; $I_N = \frac{r}{r+R}I_0 = 3$ mA. $E_{Th} = R_NI_N = 12$ V ; $R_{Th} = 4$ kΩ.</li>
+<li>Maille : $E_{Th} - R_{Th}i_L - R'i_L - L\dot i_L = 0$, soit $\dot i_L + \frac{R_{Th}+R'}{L}i_L = \frac{E_{Th}}{L}$.</li>
+<li>$\tau = \frac{L}{R_{Th}+R'} = \frac{0{,}03}{6000} = 5$ µs ; $I_m = \frac{E_{Th}}{R_{Th}+R'} = 2$ mA ; $i_L(t) = I_m(1-\mathrm{e}^{-t/\tau})$, $i_L(0) = 0$. Tangente à l'origine coupe l'asymptote à $t = \tau$.</li></ol>` },
+
+  { id: 'elec_exo_015', exam: ['ccf'], th: 'elec_transitoire', level: 2, title: 'Décharge oscillante d\'un circuit LC', source: 'Inspiré du TD 8 (ex. 1)', duration: 20, points: 6, tags: ['LC','oscillateur harmonique'],
+    statement: R`<p>C = 1 µF porte Q = 5 µC. À t = 0, on le relie à L = 10 mH (K fermé).</p><ol>
+<li>Schéma et équation différentielle de $u(t)$.</li>
+<li>Montrer que $u(t)=U_0\cos(\omega_0t+\varphi)$ solution ; $\omega_0$, $f_0$.</li>
+<li>$i(0)=0$ : déterminer $U_0$ et φ ; $u(t)$, $i(t)$.</li></ol>`,
+    hints: ['i = −C du/dt, u = L di/dt.', 'Remplacer u(t) dans l\'équation.', 'U₀ = Q/C.'],
+    correction: R`<ol>
+<li>Avec i orienté dans le sens de la décharge : $i = -C\dot u$, $u = L\dot i = -LC\ddot u$, d'où $LC\ddot u+u=0$.</li>
+<li>$\ddot u = -\omega_0^2u$ ; on remplace : $(1-LC\omega_0^2)u = 0$ pour tout t, donc $\omega_0=1/\sqrt{LC}=10^{4}$ rad/s, $f_0\approx1{,}59$ kHz.</li>
+<li>$u(0)=Q/C=5$ V et $i(0)=CU_0\omega_0\sin\varphi=0\Rightarrow\varphi=0$, $U_0=5$ V. $u(t)=5\cos(10^4 t)$ V ; $i(t)=0{,}05\sin(10^4 t)$ A.</li></ol>` },
+
+  { id: 'elec_exo_016', exam: ['ccf'], th: 'elec_transitoire', level: 3, title: 'RLC série : les trois régimes', source: 'Inspiré du TD 8 (ex. 2)', duration: 30, points: 8, tags: ['RLC','équation caractéristique','amortissement'],
+    statement: R`<p>RLC série (L = 50 mH, C = 2 µF, R réglable) relié à t = 0 à E = 10 V ; C initialement déchargé.</p><ol>
+<li>Équation du 2<sup>e</sup> ordre en $i(t)$.</li>
+<li>$i = A\mathrm{e}^{rt}$ ; équation caractéristique $r^2+2\lambda r+\omega_0^2=0$ : λ et $\omega_0$. Comparer à RL et LC.</li>
+<li>Résistance critique.</li>
+<li>R = 100 Ω : nature, racines, pseudo-pulsation.</li>
+<li>R = 1 kΩ : nature et racines.</li>
+<li>Conditions initiales ; vérifier $i(t)=\frac{E}{L\omega}\mathrm{e}^{-\lambda t}\sin(\omega t)$.</li></ol>`,
+    hints: ['E = Ri + L di/dt + u_C puis dériver.', 'Δ′ = λ² − ω₀².', 'R_c = 2√(L/C).', 'À t = 0 : i = 0 et L di/dt = E.'],
+    correction: R`<ol>
+<li>$E = Ri+L\dot i+u_C$ ; en dérivant : $L\ddot i+R\dot i+i/C=0$.</li>
+<li>$r^2+\frac{R}{L}r+\frac{1}{LC}=0$ : $2\lambda=R/L$, $\omega_0=1/\sqrt{LC}\approx3162$ rad/s. Sans C : racine $-R/L$ (exp). Sans R : $r=\pm j\omega_0$ (oscillations). R amortit ; L et C échangent de l'énergie.</li>
+<li>$R_c = 2\sqrt{L/C} = 2\sqrt{25\,000}\approx316\ \Omega$.</li>
+<li>$\lambda = R/(2L) = 1000\ \mathrm{s^{-1}}\lt\omega_0$ : sinusoïdal amorti. $r = -\lambda\pm j\omega$ avec $\omega = \sqrt{\omega_0^2-\lambda^2} = 3000$ rad/s.</li>
+<li>$\lambda = 10^{4}\ \mathrm{s^{-1}}\gt\omega_0$ : sur-critique ; $r = -10^{4}\pm9487$, soit $-513$ et $-19\,487\ \mathrm{s^{-1}}$.</li>
+<li>$i(0)=0$ et $u_C(0)=0\Rightarrow L\dot i(0)=E$, $\dot i(0)=200$ A/s. La fonction proposée donne $i(0)=0$ et $\dot i(0)=E/L$ ✔ ; amplitude $E/(L\omega)\approx66{,}7$ mA. $i\to0$ : C est chargé sous E.</li></ol>` },
+
+  { id: 'elec_exo_017', exam: ['ccf'], th: 'elec_sinus', level: 1, title: 'Lecture d\'un oscillogramme', source: 'Inspiré du TD 9 (ex. 1)', duration: 15, points: 5, tags: ['déphasage','valeur efficace','oscilloscope'],
+    statement: R`<p>Oscilloscope (2 V/div verticalement ; 5 ms/div horizontalement). Deux sinusoïdes v₁ et v₂ de même fréquence. Période = 4 divisions. Amplitude v₁ = 3 divisions, v₂ = 2 divisions. Le maximum de v₂ précède celui de v₁ de 0,5 division.</p><ol>
+<li>Période, fréquence, amplitudes.</li><li>Déphasage de v₂ par rapport à v₁ (signe compris).</li>
+<li>v₁(t) et v₂(t) (v₁ référence).</li><li>⟨v₁⟩ et V₁eff.</li></ol>`,
+    hints: ['T = 4 × 5 ms.', 'φ₂₁ = 2πΔt/T avec Δt = t₁ − t₂.', 'Valeur efficace = amplitude/√2.'],
+    correction: R`<ol><li>$T=20$ ms, $f=50$ Hz ; $\hat V_1=6$ V et $\hat V_2=4$ V.</li>
+<li>$\Delta t = t_1-t_2 = +2{,}5$ ms (v₂ atteint son max avant v₁) : $\varphi_{21}=2\pi\times2{,}5/20=+\pi/4$ : v₂ en <strong>avance</strong> de π/4 sur v₁.</li>
+<li>$v_1(t)=6\cos(100\pi t)$ V ; $v_2(t)=4\cos(100\pi t+\pi/4)$ V.</li>
+<li>$\langle v_1\rangle=0$ ; $V_{1\text{eff}}=6/\sqrt2\approx4{,}24$ V.</li></ol>` },
+
+  { id: 'elec_exo_018', exam: ['ccf'], th: 'elec_sinus', level: 2, title: 'Somme et différence par Fresnel', source: 'Inspiré du TD 9 (ex. 2)', duration: 15, points: 5, tags: ['Fresnel'],
+    statement: R`<p>$v_1(t)=2\cos(\omega t+\pi/3)$ et $v_2(t)=2\cos(\omega t-\pi/3)$ (en volts).</p><ol>
+<li>Fresnel : amplitude et phase de $v_+ = v_1+v_2$.</li>
+<li>Même question pour $v_- = v_1-v_2$.</li>
+<li>Pourquoi l'amplitude de $v_+$ n'est-elle pas 4 V ?</li></ol>`,
+    hints: ['Composantes : (Âcosφ ; Âsinφ).', '−v₂ correspond au vecteur opposé.'],
+    correction: R`<ol>
+<li>$\vec V_1=(1;\sqrt3)$, $\vec V_2=(1;-\sqrt3)$, donc $\vec V_+=(2;0)$ : $v_+=2\cos(\omega t)$ (amplitude 2 V, phase 0).</li>
+<li>$\vec V_-=(0;2\sqrt3)$ : $v_-=2\sqrt3\cos(\omega t+\pi/2)\approx3{,}46\cos(\omega t+\pi/2)$ V.</li>
+<li>Les deux tensions sont déphasées de $2\pi/3$ : vecteurs non colinéaires, l'amplitude de la somme n'est pas la somme des amplitudes.</li></ol>` },
+
+  { id: 'elec_exo_019', exam: ['ccf'], th: 'elec_complexe', level: 2, title: 'Impédances complexes de dipôles usuels', source: 'Inspiré du TD 10 (ex. 3)', duration: 20, points: 6, tags: ['impédance','module','argument'],
+    statement: R`<p>f = 1 kHz ; R = 100 Ω ; L = 10 mH ; C = 1 µF. Pour chaque dipôle, donner $\underline Z$, $|\underline Z|$ et $\arg\underline Z$ :</p><ol><li>R et C en série ;</li><li>R et L en série ;</li><li>R et C en parallèle ;</li><li>R en série avec (L // C).</li></ol>`,
+    hints: ['ω ≈ 6283 rad/s ; Lω ≈ 62,8 Ω ; 1/(Cω) ≈ 159,2 Ω.', 'Parallèle : additionner les admittances.', R`L//C : $\underline Z = \frac{L/C}{j(L\omega-1/(C\omega))}$.`],
+    correction: R`<p>$\omega=6283$ rad/s, $L\omega=62{,}8\ \Omega$, $1/(C\omega)=159{,}2\ \Omega$.</p><ol>
+<li>$\underline Z = 100-159{,}2j$ ; $|\underline Z|=188\ \Omega$ ; $\arg=-57{,}9°$ (capacitif).</li>
+<li>$\underline Z = 100+62{,}8j$ ; $|\underline Z|=118\ \Omega$ ; $\arg=+32{,}1°$ (inductif).</li>
+<li>$\underline Y = 0{,}01+0{,}00628j$ S, donc $\underline Z = R/(1+jRC\omega) = 71{,}7-45{,}0j\ \Omega$ ; $|\underline Z|=84{,}7\ \Omega$ ; $\arg=-32{,}1°$.</li>
+<li>$\underline Z_{LC} = \frac{L/C}{j(L\omega-1/(C\omega))} = \frac{10^4}{-96{,}3j} = 103{,}8j\ \Omega$ (inductif, $\omega\lt1/\sqrt{LC}=10^4$). $\underline Z = 100+103{,}8j$ ; $|\underline Z|=144\ \Omega$ ; $\arg=+46{,}1°$.</li></ol>` },
+
+  { id: 'elec_exo_020', exam: ['ccf'], th: 'elec_complexe', level: 2, title: 'Circuits RC et RL en notation complexe', source: 'Inspiré du TD 11 (ex. 1)', duration: 20, points: 6, tags: ['notation complexe','déphasage'],
+    statement: R`<p>Générateur $e(t)=\hat E\cos(\omega t)$ (référence des phases), $\hat E=10$ V, ω = 1000 rad/s, alimente R = 1 kΩ + C = 1 µF.</p><ol>
+<li>$\underline e(t)$, $\underline i(t)$, amplitudes complexes.</li><li>$\underline{\hat I}$ en fonction de $\hat E$, R, C, ω.</li>
+<li>$\hat I$, φ, i(t). Avance ou retard ?</li><li>Reprendre avec R = 1 kΩ + L = 1 H.</li></ol>`,
+    hints: [R`Loi d'Ohm généralisée : $\underline{\hat I} = \hat E/\underline Z$.`, 'φ = −arg Z quand e est référence.'],
+    correction: R`<ol>
+<li>$\underline e = \hat E\mathrm{e}^{j\omega t}$, $\underline{\hat E} = \hat E$ ; $\underline i = \hat I\mathrm{e}^{j(\omega t+\varphi)}$, $\underline{\hat I} = \hat I\mathrm{e}^{j\varphi}$.</li>
+<li>$\underline{\hat I} = \frac{\hat E}{R+\frac{1}{jC\omega}} = \frac{jC\omega\hat E}{1+jRC\omega}$.</li>
+<li>$\underline Z = 1000-1000j$, $|\underline Z|=1414\ \Omega$ ; $\hat I = 7{,}07$ mA ; $\varphi = +\pi/4$. $i(t)=7{,}07\cos(1000t+\pi/4)$ mA : courant <strong>en avance</strong> (circuit capacitif).</li>
+<li>$\underline Z = 1000+1000j$ : $\hat I=7{,}07$ mA, $\varphi=-\pi/4$, $i(t)=7{,}07\cos(1000t-\pi/4)$ mA : courant <strong>en retard</strong> (inductif).</li></ol>` },
+
+  { id: 'elec_exo_021', exam: ['ccf'], th: 'elec_complexe', level: 3, title: 'Circuit RLC parallèle en régime sinusoïdal', source: 'Inspiré du CCF (19-12-2019)', duration: 25, points: 8, tags: ['RLC parallèle','admittance','puissance active'],
+    statement: R`<p>Générateur $e(t)=10\sqrt2\cos(1000t)$ V alimente en parallèle R = 50 Ω, L = 0,1 H, C = 5 µF.</p><ol>
+<li>Valeur efficace, amplitude, pulsation de e. Référence des phases ?</li>
+<li>$\underline Z_R$, $\underline Z_L$, $\underline Z_C$, $1/\underline Z_e$.</li>
+<li>Courant efficace complexe $\underline I$, valeur efficace, déphasage.</li>
+<li>$\underline I_R$, $\underline I_L$, $\underline I_C$ ; loi des nœuds. Les valeurs efficaces s'additionnent-elles ?</li>
+<li>Pulsation pour courant minimal, valeur ?</li>
+<li>Puissance active fournie et consommée. Conclure.</li></ol>`,
+    hints: ['Y_e = 1/R + 1/(jLω) + jCω.', 'I = Y_e·E (valeurs efficaces complexes).', '|Y_e| minimal quand Cω = 1/(Lω).', 'P = E·I·cos φ = R·I_R².'],
+    correction: R`<ol>
+<li>$E_\text{eff}=10$ V, $\hat E=14{,}1$ V, ω = 1000 rad/s ; e est référence.</li>
+<li>$\underline Z_R = 50\ \Omega$ ; $\underline Z_L = 100j\ \Omega$ ; $\underline Z_C = -200j\ \Omega$. $1/\underline Z_e = 0{,}02-0{,}01j+0{,}005j = 0{,}02-0{,}005j$ S.</li>
+<li>$\underline I = \underline Y_e E = 0{,}2-0{,}05j$ A ; $I=0{,}206$ A ; $\arg\underline I=-14{,}0°$ : courant en retard (ensemble inductif).</li>
+<li>$\underline I_R = 0{,}2$ A ; $\underline I_L = -0{,}1j$ A ; $\underline I_C = +0{,}05j$ A. Somme : $0{,}2-0{,}05j$ ✔. Mais $0{,}2+0{,}1+0{,}05 = 0{,}35 \ne 0{,}206$ : les valeurs efficaces ne s'additionnent pas.</li>
+<li>$|\underline Y_e|$ minimal pour $C\omega_0 = 1/(L\omega_0)$, soit $\omega_0 = 1/\sqrt{LC}\approx1414$ rad/s ; alors $I = E/R = 0{,}2$ A, en phase avec e.</li>
+<li>$P = EI\cos\varphi = 10\times0{,}206\times\cos14° = 2$ W ; $P_R = RI_R^2 = 2$ W ; $P_L = P_C = 0$. Toute la puissance active est consommée par R.</li></ol>` },
+
+  { id: 'elec_exo_022', exam: ['ccf'], th: 'elec_psin', level: 2, title: 'Relèvement du facteur de puissance d\'un moteur', source: 'Inspiré du TD 12 (ex. 1)', duration: 20, points: 6, tags: ['facteur de puissance','condensateur'],
+    statement: R`<p>Moteur alternatif : P = 3 kW, cos φ = 0,75 (inductif), 230 V efficaces, 50 Hz.</p><ol>
+<li>Courant absorbé.</li><li>Impédance $\underline Z_M$.</li>
+<li>Condensateur en parallèle pour cos φ total = 1 : C et nouveau courant.</li>
+<li>Ligne r = 0,5 Ω : pertes en ligne dans les 2 cas. Conclure.</li></ol>`,
+    hints: ['I = P/(Ucosφ).', '|Z_M| = U/I, arg Z_M = +φ.', 'C = P tan φ /(U²ω).'],
+    correction: R`<ol>
+<li>$I = 3000/(230\times0{,}75) = 17{,}4$ A.</li>
+<li>$|\underline Z_M| = U/I = 13{,}2\ \Omega$ ; φ = 41,4°, sinφ = 0,661, $\underline Z_M \approx 9{,}9+8{,}7j\ \Omega$.</li>
+<li>$\tan\varphi=0{,}882$ : $C \approx 159$ µF. Nouveau courant : $I' = P/U = 13{,}0$ A.</li>
+<li>Sans C : $rI^2 \approx 151$ W. Avec : $0{,}5\times13{,}0^2 \approx 85$ W (rapport cos²φ = 0,56).</li></ol>` },
+
+  { id: 'elec_exo_023', exam: ['ccf'], th: 'elec_complexe', level: 3, title: 'Équilibre d\'un pont de Maxwell', source: 'Inspiré du CCF (2015)', duration: 30, points: 8, tags: ['pont','impédance','bobine réelle'],
+    statement: R`<p>Pont alimenté entre O et P par $e(t)=\hat E\cos(\omega t)$. Entre O-M : R₁ ; entre M-P : R // C ; entre O-N : bobine (r, L) ; entre N-P : R₂. On mesure $u = u_{MN}$.</p><ol>
+<li>$\underline Z_1$ (R // C) et $\underline Z_2$ (r + L).</li>
+<li>$\underline{\hat I}_1$ et $\underline{\hat I}_2$, puis montrer que $\underline{\hat U} = (\frac{\underline Z_1}{R_1+\underline Z_1} - \frac{R_2}{R_2+\underline Z_2})\hat E$.</li>
+<li>Montrer que l'équilibre ($u=0$) équivaut à $\underline Z_1\underline Z_2 = R_1R_2$.</li>
+<li>L et r en fonction de R₁, R₂, R, C ; calculer pour R₁ = R₂ = 200 Ω, R = 1 kΩ, C = 10 µF.</li>
+<li>$r$ et $L$ étant ces valeurs, $\hat E=3$ V, ω = 500 rad/s : $I_2$, déphasage de $i_2$ par rapport à e, $i_2(t)$.</li></ol>`,
+    hints: [R`$\underline Z_1 = R/(1+jRC\omega)$.`, R`$\underline U_{MP} = \underline Z_1\underline I_1$ et $\underline U_{NP} = R_2\underline I_2$.`, 'Égaliser parties réelles et imaginaires.'],
+    correction: R`<ol>
+<li>$\underline Z_1 = R/(1+jRC\omega)$ ; $\underline Z_2 = r+jL\omega$.</li>
+<li>$\underline{\hat I}_1 = \hat E/(R_1+\underline Z_1)$, $\underline{\hat I}_2 = \hat E/(\underline Z_2+R_2)$. $\underline{\hat U}_{MP}=\underline Z_1\underline{\hat I}_1$, $\underline{\hat U}_{NP}=R_2\underline{\hat I}_2$, d'où la formule.</li>
+<li>$\underline{\hat U} = 0\iff \underline Z_1(R_2+\underline Z_2) = R_2(R_1+\underline Z_1)\iff \underline Z_1\underline Z_2 = R_1R_2$.</li>
+<li>$(r+jL\omega)R = R_1R_2(1+jRC\omega)$. Partie réelle : $r = R_1R_2/R = 40\ \Omega$. Partie imaginaire : $L = R_1R_2C = 0{,}4$ H. L'équilibre ne dépend pas de ω.</li>
+<li>$\underline Z_2+R_2 = 240+200j$, module 312 Ω, argument 39,8°. $I_2 = 3/312 = 9{,}6$ mA ; $\varphi_2 = -39{,}8°\approx-0{,}695$ rad. $i_2(t)=9{,}6\cos(500t-0{,}695)$ mA, <strong>en retard</strong>.</li></ol>` },
+
+  { id: 'elec_exo_024', exam: ['ccf'], th: 'elec_filtrage', level: 3, title: 'Filtre de Wien : gain, coupures, bande passante', source: 'Inspiré du TD 14', duration: 30, points: 8, tags: ['fonction de transfert','décibels','passe-bande'],
+    statement: R`<p>Pont de Wien : $\underline Z_1$ = R + C série, $\underline Z_2$ = R // C ; sortie sur $\underline Z_2$. R = 1 kΩ, C = 100 nF.</p><ol>
+<li>$\underline Z_1$ et $\underline Y_2$.</li><li>Montrer $\underline H = 1/(3+j(x-1/x))$ avec $x=RC\omega$.</li>
+<li>$\omega_0$, $G_\text{max}$, déphasage à $\omega_0$.</li>
+<li>Fréquences de coupure, bande passante.</li>
+<li>Pentes des asymptotes de $G_{dB}$ ; pourquoi « coupure à −3 dB » ?</li></ol>`,
+    hints: [R`Diviseur : $\underline H = 1/(1+\underline Z_1\underline Y_2)$.`, R`$\underline Z_1\underline Y_2 = 2+j(x-1/x)$.`, 'Coupure : $(x-1/x)^2 = 9$.'],
+    correction: R`<ol>
+<li>$\underline Z_1 = R+\frac{1}{jC\omega}$ ; $\underline Y_2 = \frac1R+jC\omega$.</li>
+<li>$\underline H = \frac{\underline Z_2}{\underline Z_1+\underline Z_2} = \frac{1}{1+\underline Z_1\underline Y_2}$ et $\underline Z_1\underline Y_2 = 1+jRC\omega+\frac{1}{jRC\omega}+1 = 2+j(x-1/x)$.</li>
+<li>$G = 1/\sqrt{9+(x-1/x)^2}$ maximal pour $x=1$ : $\omega_0 = 1/(RC) = 10^4$ rad/s ($f_0\approx1{,}59$ kHz), $G_\text{max}=1/3$, déphasage nul.</li>
+<li>$x-1/x = \pm3$ ⇒ $x_{c1}\approx0{,}303$, $x_{c2}\approx3{,}303$. $f_{c1}\approx482$ Hz, $f_{c2}\approx5{,}26$ kHz, bande passante ≈ 4,77 kHz.</li>
+<li>$x\to0$ : $G\approx x$, pente +20 dB/décade ; $x\to\infty$ : $G\approx1/x$, pente −20 dB/décade. À la coupure, $G_{dB}-G_{dB,\max} = 20\log(1/\sqrt2)\approx-3$ dB.</li></ol>` },
+
+  { id: 'elec_exo_025', exam: ['ccf'], th: 'elec_transitoire', level: 2, title: 'Bobine réelle : transitoire puis sinusoïdal', source: 'Inspiré du CCF (10-01-2023)', duration: 25, points: 8, tags: ['bobine réelle','RL','complexe'],
+    statement: R`<p><strong>Partie 1.</strong> Générateur continu (E = 12 V, r_E = 2 Ω) fermé sur bobine réelle (L = 60 mH, r_L = 10 Ω).</p><ol>
+<li>Relation courant-tension d'une bobine idéale.</li>
+<li>Montrer $\dot i+i/\tau = \varepsilon$ ; τ et ε.</li>
+<li>Montrer $i(t)=I_m(1-\mathrm{e}^{-t/\tau})$ ; $I_m$.</li></ol>
+<p><strong>Partie 2.</strong> Bobine alimentée par $e(t)=\hat E\cos(\omega t)$, $\hat E=10$ V, ω = 200 rad/s.</p><ol start="4">
+<li>$\underline e(t)$, $\underline Z_L$, $\underline Z_B$.</li>
+<li>$\underline{\hat I}$, amplitude I, phase $\varphi_i$ ; $i(t)$.</li></ol>`,
+    hints: ['Maille : E = (r_E+r_L)i + L di/dt.', 'i(0) = 0 par continuité.', R`$\underline Z_B = r_L+jL\omega$.`],
+    correction: R`<ol>
+<li>$u_L = L\dot i$.</li>
+<li>$E = (r_E+r_L)i+L\dot i$ : $\tau = L/(r_E+r_L) = 5$ ms, $\varepsilon = E/L = 200$ A/s.</li>
+<li>Solution générale $A\mathrm{e}^{-t/\tau}+\varepsilon\tau$ avec $i(0)=0\Rightarrow A=-\varepsilon\tau$ ; $I_m = \varepsilon\tau = E/(r_E+r_L) = 1$ A.</li>
+<li>$\underline e = \hat E\mathrm{e}^{j\omega t}$ ; $\underline Z_L = jL\omega = 12j\ \Omega$ ; $\underline Z_B = 10+12j\ \Omega$.</li>
+<li>$\underline{\hat I} = \hat E/(r_L+jL\omega)$ ; $I = 10/\sqrt{10^2+12^2} = 0{,}640$ A ; $\varphi_i = -\arctan(12/10) = -50{,}2°\approx-0{,}876$ rad. $i(t)=0{,}640\cos(200t-0{,}876)$ A.</li></ol>` }
+  ]);
+
+  /* -------------------------- SUJETS BLANCS --------------------------- */
+  P.sujetsBlancs.push(
+    { id: 'elec_sb_cc2_1', title: 'Sujet blanc CC2 n°1', exam: 'cc2', level: 3, duration: 90, points: 19,
+      ids: ['elec_exo_004', 'elec_exo_006', 'elec_exo_012'],
+      description: 'Trois exercices : Kirchhoff/Norton, Thévenin et puissance maximale, transitoire RC.' },
+    { id: 'elec_sb_cc2_2', title: 'Sujet blanc CC2 n°2', exam: 'cc2', level: 3, duration: 90, points: 20,
+      ids: ['elec_exo_008', 'elec_exo_009', 'elec_exo_003'],
+      description: 'Thévenin + RC, Norton + RL, conventions et bilan de puissance.' },
+    { id: 'elec_sb_ccf_1', title: 'Sujet blanc CCF n°1', exam: 'ccf', level: 3, duration: 90, points: 20,
+      ids: ['elec_exo_021', 'elec_exo_020', 'elec_exo_022'],
+      description: 'RLC parallèle, complexes RC/RL, relèvement du facteur de puissance.' },
+    { id: 'elec_sb_ccf_2', title: 'Sujet blanc CCF n°2', exam: 'ccf', level: 3, duration: 90, points: 21,
+      ids: ['elec_exo_023', 'elec_exo_024', 'elec_exo_017'],
+      description: 'Pont de Maxwell, filtre de Wien, lecture d\'oscillogramme.' }
+  );
+
+  /* ------------- Intégration des sujets blancs prédéfinis -------------
+     Le moteur DS de l'application filtre les exercices à partir de P.exos
+     et du champ exam. Chaque sujet reçoit donc un tag dédié. Les tags
+     cc2/ccf d'origine sont conservés : les DS aléatoires restent inchangés.
+     Les options sont ajoutées au select lorsque la vue DS est créée. */
+  const SB_TAGS = Object.freeze({
+    'elec_sb_cc2_1': 'CC2 · sujet n°1',
+    'elec_sb_cc2_2': 'CC2 · sujet n°2',
+    'elec_sb_ccf_1': 'CCF · sujet n°1',
+    'elec_sb_ccf_2': 'CCF · sujet n°2'
+  });
+
+  function tagSujetsBlancs() {
+    P.sujetsBlancs.forEach(sb => {
+      const tag = SB_TAGS[sb && sb.id];
+      if (!tag || !Array.isArray(sb.ids)) return;
+
+      sb.ids.forEach(id => {
+        const ex = P.exos.find(item => item && item.id === id);
+        if (!ex) {
+          console.warn('[elec] exercice manquant pour le sujet blanc : ' + id);
+          return;
+        }
+
+        const exams = Array.isArray(ex.exam)
+          ? ex.exam.slice()
+          : String(ex.exam || '').split(/[,;]/).map(value => value.trim()).filter(Boolean);
+
+        if (!exams.includes(tag)) ex.exam = exams.concat(tag);
+      });
+    });
+  }
+
+  function injectDsOptions() {
+    const sel = document.getElementById('ph-ds-exam');
+    if (!sel || typeof sel.appendChild !== 'function') return;
+
+    P.sujetsBlancs.forEach(sb => {
+      const tag = SB_TAGS[sb && sb.id];
+      if (!tag) return;
+
+      // Vérification individuelle : une option déjà présente ne bloque pas
+      // l'ajout des trois autres, et un select recréé est réapprovisionné.
+      const existing = sel.querySelector(
+        'option[data-elec-sb="' + String(sb.id).replace(/"/g, '') + '"]'
+      );
+      if (existing) return;
+
+      const option = document.createElement('option');
+      option.value = tag;
+      option.textContent = '📋 ' + (sb.title || sb.id);
+      option.setAttribute('data-elec-sb', sb.id);
+      sel.appendChild(option);
+    });
+  }
+
+  tagSujetsBlancs();
+
+  // Observe le conteneur qui reçoit la vue DS. documentElement sert de
+  // repli si le module est évalué avant que document.body existe.
+  try {
+    const dsRoot = document.body || document.documentElement;
+    if (dsRoot && typeof MutationObserver !== 'undefined') {
+      const dsObserver = new MutationObserver(injectDsOptions);
+      dsObserver.observe(dsRoot, { childList: true, subtree: true });
+    }
+    injectDsOptions();
+  } catch (error) {
+    console.warn('[elec] Impossible d’installer l’intégration des sujets blancs :', error);
+  }
+
+  /* --------------------- OUTILS INTERACTIFS --------------------------- */
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const fmtNum = (x, d = 3) => {
+    if (!isFinite(x)) return '∞';
+    if (Math.abs(x) < 1e-12) return '0';
+    return String(Number(x.toPrecision(d))).replace('.', ',');
+  };
+  function typesetEl(el) {
+    if (typeof window.renderMathInElement === 'function' && el) {
+      try {
+        window.renderMathInElement(el, {
+          delimiters: [{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],
+          throwOnError: false,
+          ignoredTags: ['script','noscript','style','textarea','pre','code','option','select']
+        });
+      } catch (_) {}
+    }
+  }
+  function logSliderHtml(id, min, max, init, label, unit) {
+    const t = 100 * Math.log(init/min) / Math.log(max/min);
+    return `<label class="ph-in">${label}<br>
+      <input type="range" id="${id}" min="0" max="100" step="0.5" value="${t.toFixed(1)}" style="width:100%;max-width:180px">
+      <span id="${id}-val">${init} ${unit}</span></label>`;
+  }
+  function readLog(id, min, max) {
+    const el = document.getElementById(id);
+    const t = parseFloat(el.value) / 100;
+    return min * Math.pow(max/min, t);
+  }
+  function updateLogDisplay(id, val, unit) {
+    const el = document.getElementById(id + '-val');
+    if (!el) return;
+    const x = typeof val === 'number' ? val : parseFloat(val);
+    if (!isFinite(x)) { el.textContent = '∞ ' + unit; return; }
+    el.textContent = (x < 1 ? x.toFixed(2) : x < 100 ? x.toFixed(1) : x.toFixed(0)) + ' ' + unit;
+  }
+
+  const TOOLS = {
+    gen(root) {
+      root.innerHTML = `
+        <div class="ph-sl" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px">
+          <label class="ph-in">E (V)<input type="number" id="gen-E" value="12" step="0.5" style="width:100%"></label>
+          <label class="ph-in">r (Ω)<input type="number" id="gen-r" value="2" step="0.5" style="width:100%"></label>
+          ${logSliderHtml('gen-R', 0.5, 500, 10, 'R (Ω)', 'Ω')}
+        </div>
+        <div id="gen-out" class="ph-res" style="margin-top:12px"></div>
+        <div id="gen-graph" style="margin-top:8px"></div>
+      `;
+      const update = () => {
+        const E = parseFloat(document.getElementById('gen-E').value);
+        const r = parseFloat(document.getElementById('gen-r').value);
+        const R = readLog('gen-R', 0.5, 500);
+        updateLogDisplay('gen-R', R, 'Ω');
+        if (!(E > 0 && r > 0 && R > 0)) {
+          document.getElementById('gen-out').textContent = 'Entrer des valeurs positives.';
+          return;
+        }
+        const I = E/(R+r), U = R*I;
+        const PR = R*I*I, Pr = r*I*I, PG = E*I;
+        const eta = PR/PG;
+        const out = document.getElementById('gen-out');
+        out.innerHTML = `
+          <p>$I = \\frac{E}{R+r} = ${fmtNum(I)} \\ \\text{A}$ &nbsp;·&nbsp; $U = RI = ${fmtNum(U)} \\ \\text{V}$</p>
+          <p>$P_R = RI^2 = ${fmtNum(PR)} \\ \\text{W}$ · $P_r = rI^2 = ${fmtNum(Pr)} \\ \\text{W}$ · $P_G = EI = ${fmtNum(PG)} \\ \\text{W}$</p>
+          <p>Rendement $\\eta = P_R/P_G = ${(100*eta).toFixed(1)}\\ \\%$</p>
+          <p>Adaptation : $P_R$ maximale pour $R = r = ${r}\\ \\Omega$, $P_{max} = \\frac{E^2}{4r} = ${fmtNum(E*E/(4*r))}\\ \\text{W}$</p>
+        `;
+        typesetEl(out);
+        const W = 480, H = 200, pad = 34;
+        const rmin = Math.max(r/50, 0.05), rmax = Math.max(r*50, 50);
+        const Pmax = E*E/(4*r), Pymax = Pmax*1.15;
+        const X = Rv => pad + (W-2*pad) * Math.log(Rv/rmin) / Math.log(rmax/rmin);
+        const Y = P => H-pad - (H-2*pad) * (P/Pymax);
+        let d = '';
+        for (let i = 0; i <= 100; i++) {
+          const Rv = rmin * Math.pow(rmax/rmin, i/100);
+          const Pv = E*E*Rv/((Rv+r)*(Rv+r));
+          d += (i === 0 ? 'M' : 'L') + X(Rv).toFixed(1) + ' ' + Y(Pv).toFixed(1) + ' ';
+        }
+        const Pcur = E*E*R/((R+r)*(R+r));
+        document.getElementById('gen-graph').innerHTML = `
+          <svg viewBox="0 0 ${W} ${H}" class="ph-svg" style="width:100%;max-width:${W}px">
+            <line x1="${pad}" y1="${H-pad}" x2="${W-pad}" y2="${H-pad}" stroke="currentColor" stroke-width="1"/>
+            <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${H-pad}" stroke="currentColor" stroke-width="1"/>
+            <path d="${d}" fill="none" stroke="currentColor" stroke-width="2"/>
+            <line x1="${X(r)}" y1="${pad}" x2="${X(r)}" y2="${H-pad}" stroke="currentColor" stroke-width="1" stroke-dasharray="4 3" opacity="0.6"/>
+            <circle cx="${X(r)}" cy="${Y(Pmax)}" r="4" fill="currentColor"/>
+            <text x="${X(r)}" y="${pad-4}" font-size="11" text-anchor="middle" fill="currentColor">R=r</text>
+            <circle cx="${X(R)}" cy="${Y(Pcur)}" r="4" fill="#dc2626"/>
+            <text x="${pad+4}" y="${pad+4}" font-size="11" fill="currentColor">P_R</text>
+            <text x="${W-6}" y="${H-6}" font-size="11" text-anchor="end" fill="currentColor">R (échelle log)</text>
+          </svg>
+        `;
+      };
+      root.addEventListener('input', update);
+      update();
+    },
+
+    div(root) {
+      root.innerHTML = `
+        <div class="ph-sl" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">
+          <label class="ph-in">E (V)<input type="number" id="div-E" value="15" step="0.5" style="width:100%"></label>
+          <label class="ph-in">R₁ (kΩ)<input type="number" id="div-R1" value="56" step="1" style="width:100%"></label>
+          <label class="ph-in">R₂ (kΩ)<input type="number" id="div-R2" value="56" step="1" style="width:100%"></label>
+          ${logSliderHtml('div-RV', 10, 1e7, 1000, 'R_V (kΩ) — 1e7 = idéal', 'kΩ')}
+        </div>
+        <div id="div-out" class="ph-res" style="margin-top:12px"></div>
+        <div id="div-graph" style="margin-top:8px"></div>
+      `;
+      const update = () => {
+        const E = parseFloat(document.getElementById('div-E').value);
+        const R1 = parseFloat(document.getElementById('div-R1').value) * 1000;
+        const R2 = parseFloat(document.getElementById('div-R2').value) * 1000;
+        let RV = readLog('div-RV', 10, 1e7);
+        if (RV >= 9.99e6) RV = Infinity;
+        updateLogDisplay('div-RV', isFinite(RV) ? RV/1000 : '∞', 'kΩ');
+        const Uid = E * R2 / (R1 + R2);
+        const R2eff = isFinite(RV) ? (R2*RV)/(R2+RV) : R2;
+        const Ulu = E * R2eff / (R1 + R2eff);
+        const ecart = (Ulu - Uid) / Uid * 100;
+        const out = document.getElementById('div-out');
+        out.innerHTML = `
+          <p>$U_{2,\\text{idéal}} = \\dfrac{R_2}{R_1+R_2}E = ${fmtNum(Uid)} \\ \\text{V}$</p>
+          <p>$U_{2,\\text{lu}} = ${fmtNum(Ulu)} \\ \\text{V}$ &nbsp;(écart ${ecart.toFixed(1)} %)</p>
+          <p>${Math.abs(ecart) < 1 ? '✔ mesure fiable' : Math.abs(ecart) < 5 ? '⚠ mesure acceptable' : '❌ mesure faussée, prendre un voltmètre de résistance plus grande'}</p>
+        `;
+        typesetEl(out);
+        const W = 480, H = 180, pad = 34;
+        const RVmin = 100, RVmax = 1e8;
+        const X = x => pad + (W-2*pad)*Math.log(x/RVmin)/Math.log(RVmax/RVmin);
+        const Y = u => H-pad - (H-2*pad)*u/(E*1.05);
+        let d = '';
+        for (let i = 0; i <= 100; i++) {
+          const rv = RVmin * Math.pow(RVmax/RVmin, i/100);
+          const r2e = (R2*rv)/(R2+rv);
+          const u = E * r2e / (R1 + r2e);
+          d += (i === 0 ? 'M' : 'L') + X(rv).toFixed(1) + ' ' + Y(u).toFixed(1) + ' ';
+        }
+        const uCur = isFinite(RV) ? Ulu : Uid;
+        const xCur = isFinite(RV) ? Math.min(RV, RVmax) : RVmax;
+        document.getElementById('div-graph').innerHTML = `
+          <svg viewBox="0 0 ${W} ${H}" class="ph-svg" style="width:100%;max-width:${W}px">
+            <line x1="${pad}" y1="${H-pad}" x2="${W-pad}" y2="${H-pad}" stroke="currentColor" stroke-width="1"/>
+            <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${H-pad}" stroke="currentColor" stroke-width="1"/>
+            <line x1="${pad}" y1="${Y(Uid)}" x2="${W-pad}" y2="${Y(Uid)}" stroke="currentColor" stroke-width="1" stroke-dasharray="4 3" opacity="0.5"/>
+            <text x="${W-6}" y="${Y(Uid)-4}" font-size="10" text-anchor="end" fill="currentColor">U idéal</text>
+            <path d="${d}" fill="none" stroke="currentColor" stroke-width="2"/>
+            <circle cx="${X(xCur)}" cy="${Y(uCur)}" r="4" fill="#dc2626"/>
+            <text x="${pad+4}" y="${pad+4}" font-size="11" fill="currentColor">U lu (V)</text>
+            <text x="${W-6}" y="${H-6}" font-size="11" text-anchor="end" fill="currentColor">R_V (Ω, log)</text>
+          </svg>
+        `;
+      };
+      root.addEventListener('input', update);
+      update();
+    },
+
+    thev(root) {
+      root.innerHTML = `
+        <div class="ph-sl" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">
+          <label class="ph-in">E (V)<input type="number" id="thev-E" value="24" step="0.5" style="width:100%"></label>
+          <label class="ph-in">R₁ (kΩ) série<input type="number" id="thev-R1" value="6" step="0.5" style="width:100%"></label>
+          <label class="ph-in">R₂ (kΩ) dériv.<input type="number" id="thev-R2" value="3" step="0.5" style="width:100%"></label>
+          <label class="ph-in">R₃ (kΩ) série<input type="number" id="thev-R3" value="2" step="0.5" style="width:100%"></label>
+          ${logSliderHtml('thev-Ru', 0.1, 1000, 4, 'R_u (kΩ)', 'kΩ')}
+        </div>
+        <div id="thev-out" class="ph-res" style="margin-top:12px"></div>
+        <div id="thev-graph" style="margin-top:8px"></div>
+      `;
+      const update = () => {
+        const E = parseFloat(document.getElementById('thev-E').value);
+        const R1 = parseFloat(document.getElementById('thev-R1').value) * 1000;
+        const R2 = parseFloat(document.getElementById('thev-R2').value) * 1000;
+        const R3 = parseFloat(document.getElementById('thev-R3').value) * 1000;
+        const Ru = readLog('thev-Ru', 0.1, 1000) * 1000;
+        updateLogDisplay('thev-Ru', Ru/1000, 'kΩ');
+        if (!(E > 0 && R1 > 0 && R2 > 0 && R3 >= 0 && Ru > 0)) return;
+        const Eth = E * R2 / (R1 + R2);
+        const Rth = R3 + (R1*R2)/(R1+R2);
+        const IN = Eth / Rth;
+        const Iu = Eth / (Rth + Ru);
+        const Uu = Ru * Iu;
+        const Pu = Ru * Iu * Iu;
+        const Pmax = Eth*Eth/(4*Rth);
+        const out = document.getElementById('thev-out');
+        out.innerHTML = `
+          <p>$E_{th} = \\dfrac{R_2}{R_1+R_2}E = ${fmtNum(Eth)} \\ \\text{V}$ &nbsp;·&nbsp; $R_{th} = R_3 + R_1/\\!/R_2 = ${fmtNum(Rth/1000)} \\ \\text{k}\\Omega$</p>
+          <p>Norton : $I_N = E_{th}/R_{th} = ${fmtNum(IN*1000)} \\ \\text{mA}$, $R_N = R_{th}$</p>
+          <p>Charge $R_u$ : $I = ${fmtNum(Iu*1000)} \\ \\text{mA}$, $U = ${fmtNum(Uu)} \\ \\text{V}$, $P = ${fmtNum(Pu*1000)} \\ \\text{mW}$</p>
+          <p>$P_{max} = E_{th}^2/(4R_{th}) = ${fmtNum(Pmax*1000)} \\ \\text{mW}$ obtenue pour $R_u = R_{th} = ${fmtNum(Rth/1000)} \\ \\text{k}\\Omega$</p>
+        `;
+        typesetEl(out);
+        const W = 480, H = 200, pad = 40;
+        const Imax = IN * 1.15;
+        const X = i => pad + (W-2*pad) * i / Imax;
+        const Y = u => H-pad - (H-2*pad) * u / (Eth*1.15);
+        document.getElementById('thev-graph').innerHTML = `
+          <svg viewBox="0 0 ${W} ${H}" class="ph-svg" style="width:100%;max-width:${W}px">
+            <line x1="${pad}" y1="${H-pad}" x2="${W-pad}" y2="${H-pad}" stroke="currentColor" stroke-width="1"/>
+            <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${H-pad}" stroke="currentColor" stroke-width="1"/>
+            <line x1="${X(0)}" y1="${Y(Eth)}" x2="${X(IN)}" y2="${Y(0)}" stroke="currentColor" stroke-width="2"/>
+            <circle cx="${X(0)}" cy="${Y(Eth)}" r="4" fill="currentColor"/>
+            <text x="${pad+4}" y="${Y(Eth)-6}" font-size="11" fill="currentColor">Eth = ${fmtNum(Eth)} V</text>
+            <circle cx="${X(IN)}" cy="${Y(0)}" r="4" fill="currentColor"/>
+            <text x="${X(IN)-4}" y="${Y(0)-6}" font-size="11" text-anchor="end" fill="currentColor">IN = ${fmtNum(IN*1000)} mA</text>
+            <circle cx="${X(Iu)}" cy="${Y(Uu)}" r="5" fill="#dc2626"/>
+            <text x="${X(Iu)+6}" y="${Y(Uu)-6}" font-size="11" fill="#dc2626">R_u = ${fmtNum(Ru/1000)} kΩ</text>
+            <text x="${pad+4}" y="${pad+4}" font-size="11" fill="currentColor">U (V)</text>
+            <text x="${W-6}" y="${H-6}" font-size="11" text-anchor="end" fill="currentColor">I (A)</text>
+          </svg>
+        `;
+      };
+      root.addEventListener('input', update);
+      update();
+    },
+
+    rc(root) {
+      root.innerHTML = `
+        <div class="ph-bar" style="margin-bottom:8px">
+          <label class="ph-in">Circuit
+            <select id="rc-mode" style="font:inherit;padding:4px 8px">
+              <option value="RC">RC (charge condensateur)</option>
+              <option value="RL">RL (établissement courant)</option>
+            </select></label>
+        </div>
+        <div class="ph-sl" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">
+          <label class="ph-in">E (V)<input type="number" id="rc-E" value="20" step="0.5" style="width:100%"></label>
+          ${logSliderHtml('rc-R', 1, 10000, 100, 'R (Ω)', 'Ω')}
+          <label class="ph-in" id="rc-param-label">C (µF)<br><input type="range" id="rc-param" min="0" max="100" step="0.5" value="30" style="width:100%;max-width:180px"><span id="rc-param-val">—</span></label>
+        </div>
+        <div id="rc-out" class="ph-res" style="margin-top:12px"></div>
+        <div id="rc-graph" style="margin-top:8px"></div>
+      `;
+      const update = () => {
+        const mode = document.getElementById('rc-mode').value;
+        const E = parseFloat(document.getElementById('rc-E').value);
+        const R = readLog('rc-R', 1, 10000);
+        updateLogDisplay('rc-R', R, 'Ω');
+        const Cmin = 0.1, Cmax = 1000, Lmin = 0.1, Lmax = 1000;
+        const isRC = mode === 'RC';
+        const pmin = isRC ? Cmin : Lmin, pmax = isRC ? Cmax : Lmax;
+        const pval = pmin * Math.pow(pmax/pmin, parseFloat(document.getElementById('rc-param').value)/100);
+        document.getElementById('rc-param-label').firstChild.textContent = isRC ? 'C (µF) ' : 'L (mH) ';
+        document.getElementById('rc-param-val').textContent = pval.toFixed(pval < 10 ? 2 : 1) + (isRC ? ' µF' : ' mH');
+        if (!(E > 0 && R > 0 && pval > 0)) return;
+        let tau, courbe, ylab, ylab2, y2courbe, ymax, y2max, expr, expr2;
+        if (isRC) {
+          const C = pval * 1e-6;
+          tau = R * C;
+          expr = `$u_C(t) = E(1-\\mathrm{e}^{-t/\\tau})$`;
+          expr2 = `$i(t) = \\frac{E}{R}\\mathrm{e}^{-t/\\tau}$`;
+          ylab = 'u_C (V)'; ylab2 = 'i (mA)';
+          ymax = E;
+          y2max = E / R * 1000;
+          courbe = t => E * (1 - Math.exp(-t / tau));
+          y2courbe = t => (E / R) * Math.exp(-t / tau) * 1000;
+        } else {
+          const L = pval * 1e-3;
+          tau = L / R;
+          expr = `$i(t) = \\frac{E}{R}(1-\\mathrm{e}^{-t/\\tau})$`;
+          expr2 = `$u_L(t) = E\\mathrm{e}^{-t/\\tau}$`;
+          ylab = 'i (mA)'; ylab2 = 'u_L (V)';
+          ymax = E / R * 1000;
+          y2max = E;
+          courbe = t => (E / R) * (1 - Math.exp(-t / tau)) * 1000;
+          y2courbe = t => E * Math.exp(-t / tau);
+        }
+        const out = document.getElementById('rc-out');
+        out.innerHTML = `
+          <p>$\\tau = ${isRC ? 'RC' : 'L/R'} = ${fmtNum(tau * (tau < 1e-3 ? 1e6 : tau < 1 ? 1e3 : 1))} \\ ${tau < 1e-3 ? '\\mu\\text{s}' : tau < 1 ? '\\text{ms}' : '\\text{s}'}$</p>
+          <p>${expr} &nbsp;·&nbsp; ${expr2}</p>
+          <p>À $t = \\tau$ : 63 % de la valeur finale ; à $5\\tau$, régime permanent.</p>
+        `;
+        typesetEl(out);
+        const W = 520, H = 220, pad = 44;
+        const Tmax = 5 * tau;
+        const X = t => pad + (W - 2*pad) * t / Tmax;
+        const Y1 = y => H - pad - (H - 2*pad) * y / (ymax * 1.1);
+        const Y2 = y => H - pad - (H - 2*pad) * y / (y2max * 1.1);
+        let d1 = '', d2 = '';
+        for (let i = 0; i <= 120; i++) {
+          const t = Tmax * i / 120;
+          d1 += (i === 0 ? 'M' : 'L') + X(t).toFixed(1) + ' ' + Y1(courbe(t)).toFixed(1) + ' ';
+          d2 += (i === 0 ? 'M' : 'L') + X(t).toFixed(1) + ' ' + Y2(y2courbe(t)).toFixed(1) + ' ';
+        }
+        const slope = (courbe(tau/100) - courbe(0)) / (tau/100);
+        const tInter = ymax / slope;
+        const yInf = isRC ? E : E / R * 1000;
+        document.getElementById('rc-graph').innerHTML = `
+          <svg viewBox="0 0 ${W} ${H}" class="ph-svg" style="width:100%;max-width:${W}px">
+            <line x1="${pad}" y1="${H-pad}" x2="${W-pad}" y2="${H-pad}" stroke="currentColor" stroke-width="1"/>
+            <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${H-pad}" stroke="currentColor" stroke-width="1"/>
+            <line x1="${pad}" y1="${Y1(yInf)}" x2="${W-pad}" y2="${Y1(yInf)}" stroke="currentColor" stroke-width="1" stroke-dasharray="4 3" opacity="0.5"/>
+            <path d="${d1}" fill="none" stroke="#2563eb" stroke-width="2"/>
+            <path d="${d2}" fill="none" stroke="#dc2626" stroke-width="2" stroke-dasharray="6 4"/>
+            <line x1="${X(0)}" y1="${Y1(0)}" x2="${X(Math.min(tInter, Tmax))}" y2="${Y1(ymax)}" stroke="#2563eb" stroke-width="1" stroke-dasharray="3 3" opacity="0.7"/>
+            <line x1="${X(tau)}" y1="${pad}" x2="${X(tau)}" y2="${H-pad}" stroke="currentColor" stroke-width="1" stroke-dasharray="4 3" opacity="0.5"/>
+            <text x="${X(tau)}" y="${pad-4}" font-size="11" text-anchor="middle" fill="currentColor">t = τ</text>
+            <text x="${pad+4}" y="${pad+4}" font-size="11" fill="#2563eb">${ylab}</text>
+            <text x="${pad+4}" y="${pad+20}" font-size="11" fill="#dc2626">${ylab2}</text>
+            <text x="${W-6}" y="${H-6}" font-size="11" text-anchor="end" fill="currentColor">t</text>
+          </svg>
+        `;
+      };
+      document.getElementById('rc-mode').addEventListener('change', () => {
+        document.getElementById('rc-param').value = 50;
+        update();
+      });
+      root.addEventListener('input', update);
+      update();
+    },
+
+    rlc(root) {
+      root.innerHTML = `
+        <div class="ph-sl" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">
+          <label class="ph-in">E efficaces (V)<input type="number" id="rlc-E" value="10" step="0.5" style="width:100%"></label>
+          ${logSliderHtml('rlc-R', 1, 1000, 20, 'R (Ω)', 'Ω')}
+          ${logSliderHtml('rlc-L', 1, 500, 50, 'L (mH)', 'mH')}
+          ${logSliderHtml('rlc-C', 1, 500, 20, 'C (µF)', 'µF')}
+          ${logSliderHtml('rlc-f', 10, 10000, 159, 'f (Hz)', 'Hz')}
+        </div>
+        <div id="rlc-out" class="ph-res" style="margin-top:12px"></div>
+        <div id="rlc-graph" style="margin-top:8px"></div>
+      `;
+      const update = () => {
+        const E = parseFloat(document.getElementById('rlc-E').value);
+        const R = readLog('rlc-R', 1, 1000);
+        const L = readLog('rlc-L', 1, 500) * 1e-3;
+        const C = readLog('rlc-C', 1, 500) * 1e-6;
+        const f = readLog('rlc-f', 10, 10000);
+        updateLogDisplay('rlc-R', R, 'Ω');
+        updateLogDisplay('rlc-L', L*1e3, 'mH');
+        updateLogDisplay('rlc-C', C*1e6, 'µF');
+        updateLogDisplay('rlc-f', f, 'Hz');
+        if (!(E > 0 && R > 0 && L > 0 && C > 0 && f > 0)) return;
+        const w = 2 * Math.PI * f;
+        const XL = L * w, XC = 1 / (C * w);
+        const Z = Math.hypot(R, XL - XC);
+        const Ieff = E / Z;
+        const phiZ = Math.atan2(XL - XC, R);
+        const f0 = 1 / (2 * Math.PI * Math.sqrt(L * C));
+        const Q = (1 / R) * Math.sqrt(L / C);
+        const out = document.getElementById('rlc-out');
+        out.innerHTML = `
+          <p>$|\\underline Z| = \\sqrt{R^2 + (L\\omega - \\frac{1}{C\\omega})^2} = ${fmtNum(Z)} \\ \\Omega$</p>
+          <p>$L\\omega = ${fmtNum(XL)} \\ \\Omega$, $1/(C\\omega) = ${fmtNum(XC)} \\ \\Omega$, $\\arg\\underline Z = ${(phiZ*180/Math.PI).toFixed(1)}°$</p>
+          <p>$I_{eff} = E/|\\underline Z| = ${fmtNum(Ieff)} \\ \\text{A}$, $P_{active} = RI_{eff}^2 = ${fmtNum(R*Ieff*Ieff)} \\ \\text{W}$</p>
+          <p>Résonance : $f_0 = 1/(2\\pi\\sqrt{LC}) = ${fmtNum(f0)} \\ \\text{Hz}$, facteur de qualité $Q = ${fmtNum(Q)}$</p>
+          <p>${Math.abs(f - f0)/f0 < 0.05 ? '⏚ proche de la résonance (|Z| ≈ R, I max)' : XL > XC ? 'Circuit inductif (au-dessus de f₀)' : 'Circuit capacitif (en dessous de f₀)'}</p>
+        `;
+        typesetEl(out);
+        const fmin = Math.max(f0/10, 1), fmax = f0*10;
+        const W = 500, H = 200, pad = 40;
+        let Imax = 0;
+        const N = 120;
+        const Is = [];
+        for (let i = 0; i <= N; i++) {
+          const fr = fmin * Math.pow(fmax/fmin, i/N);
+          const wr = 2 * Math.PI * fr;
+          const Xr = L*wr - 1/(C*wr);
+          const Zr = Math.hypot(R, Xr);
+          const Ir = E / Zr;
+          Is.push({f: fr, I: Ir});
+          if (Ir > Imax) Imax = Ir;
+        }
+        const X = fr => pad + (W-2*pad) * Math.log(fr/fmin) / Math.log(fmax/fmin);
+        const Y = I => H-pad - (H-2*pad) * I / (Imax*1.1);
+        let d = '';
+        Is.forEach((p, i) => { d += (i === 0 ? 'M' : 'L') + X(p.f).toFixed(1) + ' ' + Y(p.I).toFixed(1) + ' '; });
+        document.getElementById('rlc-graph').innerHTML = `
+          <svg viewBox="0 0 ${W} ${H}" class="ph-svg" style="width:100%;max-width:${W}px">
+            <line x1="${pad}" y1="${H-pad}" x2="${W-pad}" y2="${H-pad}" stroke="currentColor" stroke-width="1"/>
+            <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${H-pad}" stroke="currentColor" stroke-width="1"/>
+            <line x1="${X(f0)}" y1="${pad}" x2="${X(f0)}" y2="${H-pad}" stroke="currentColor" stroke-width="1" stroke-dasharray="4 3" opacity="0.6"/>
+            <text x="${X(f0)}" y="${pad-4}" font-size="11" text-anchor="middle" fill="currentColor">f₀ = ${fmtNum(f0)} Hz</text>
+            <path d="${d}" fill="none" stroke="currentColor" stroke-width="2"/>
+            <circle cx="${X(f)}" cy="${Y(Ieff)}" r="4" fill="#dc2626"/>
+            <text x="${X(f)+6}" y="${Y(Ieff)-6}" font-size="11" fill="#dc2626">I = ${fmtNum(Ieff)} A</text>
+            <text x="${pad+4}" y="${pad+4}" font-size="11" fill="currentColor">I (A)</text>
+            <text x="${W-6}" y="${H-6}" font-size="11" text-anchor="end" fill="currentColor">f (Hz, log)</text>
+          </svg>
+        `;
+      };
+      root.addEventListener('input', update);
+      update();
+    }
+  };
+
+  function initElecTools() {
+    document.querySelectorAll('.elec-tool[data-elec-tool]:not([data-ready])').forEach(el => {
+      const t = el.dataset.elecTool;
+      if (TOOLS[t]) {
+        el.setAttribute('data-ready', '1');
+        try { TOOLS[t](el); } catch (e) { console.error('[elec] tool', t, e); }
+      }
+    });
+  }
+  new MutationObserver(initElecTools).observe(document.body, { childList: true, subtree: true });
+  initElecTools();
+
+  /* ------------------ FIN DE L'IIFE ------------------ */
+})();

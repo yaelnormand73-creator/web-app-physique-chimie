@@ -1,0 +1,3108 @@
+/*!
+ * ============================================================================
+ *  ui-refresh.patch.js — « LABORATOIRE ÉDITORIAL »
+ *  Patch de refonte graphique premium — Web app de révision Physique-Chimie
+ *  Version : 1.0.0
+ * ============================================================================
+ *
+ *  SOMMAIRE DU FICHIER
+ *  -------------------
+ *  §0  Philosophie et garanties
+ *  §1  MANIFESTE (remplace patch-manifest.json)
+ *  §2  DOCUMENTATION D'INTÉGRATION (remplace PATCH_INTEGRATION.md)
+ *        2.1  Fonctionnement général
+ *        2.2  Ordre de chargement
+ *        2.3  Modèle commenté de window.APP_UI_PATCH_CONFIG
+ *        2.4  Classes introduites
+ *        2.5  Variables CSS (design tokens)
+ *        2.6  Modifications HTML minimales (snippets indicatifs)
+ *        2.7  Éléments existants à préserver absolument
+ *        2.8  Précautions propres aux moteurs de l'application
+ *  §3  Ouverture de l'IIFE, constantes, configuration par défaut
+ *  §4  CSS — bloc A : tokens, thèmes, base, typographie, mise en page, boutons
+ *  §5  CSS — bloc B : cartes, accueils, matières, espaces de travail,
+ *                     encadrés, tableaux, formulaires, QCM, flashcards,
+ *                     progression, navigation, KaTeX, responsive, motion
+ *  §6  JavaScript : thème, mapping de classes, alias d'états, animations
+ *  §7  API publique et démarrage
+ *  §8  CHECKLIST DE VÉRIFICATION APRÈS FUSION
+ *
+ *  Le fichier est livré en 3 morceaux à coller bout à bout :
+ *    PARTIE 1/3 : §0 → §4
+ *    PARTIE 2/3 : §5
+ *    PARTIE 3/3 : §6 → §8 (fermeture de l'IIFE)
+ *
+ * ============================================================================
+ *  §0  PHILOSOPHIE ET GARANTIES
+ * ============================================================================
+ *
+ *  Direction artistique : « Laboratoire éditorial ».
+ *  - Fond papier chaud et encre profonde en clair ; nuit d'encre en sombre.
+ *  - Grands titres en serif de caractère, texte en sans-serif très lisible,
+ *    labels techniques en monospace (registre « carnet de labo »).
+ *  - Filets fins, numérotation éditoriale (01, 02…), motifs scientifiques
+ *    discrets propres à chaque matière (onde, rayons, orbitales, courbe).
+ *  - Quatre accents : Électricité (bleu électrique maîtrisé), Optique
+ *    (bleu-vert profond), Atomistique (violet), Cinétique (ambre).
+ *  - Accueils : spectaculaires mais sobres. Espaces de travail : calmes,
+ *    stables, sans aucune animation décorative.
+ *
+ *  Garanties techniques :
+ *  - AUCUNE modification de contenu (pas d'innerHTML, pas de textContent).
+ *  - AUCUN gestionnaire d'événement ajouté sur les contrôles existants,
+ *    aucun retiré, aucun preventDefault / stopPropagation.
+ *  - AUCUNE lecture ni écriture dans localStorage / sessionStorage /
+ *    IndexedDB / cookies.
+ *  - Le patch ne fait QUE : injecter une balise <style>, ajouter des classes
+ *    "ui-*" et des attributs "data-ui-*", observer le scroll.
+ *  - Sans configuration valide (au minimum "roots"), le patch est INERTE :
+ *    le CSS est injecté mais ne cible que des classes ui-* absentes du DOM.
+ *  - Si le JavaScript échoue, rien n'est masqué : l'état « caché avant
+ *    apparition » n'existe que lorsque la classe html.ui-motion-ready est
+ *    posée, et seulement après création réussie de l'IntersectionObserver.
+ *    Un délai de sécurité (failsafe) révèle tout de toute façon.
+ *  - prefers-reduced-motion : toutes les animations sont désactivées.
+ *
+ * ============================================================================
+ *  §1  MANIFESTE  (équivalent patch-manifest.json)
+ * ============================================================================
+ *
+ *  {
+ *    "name": "ui-refresh",
+ *    "codename": "Laboratoire éditorial",
+ *    "version": "1.0.0",
+ *    "type": "visual-patch",
+ *    "file": "ui-refresh.patch.js",
+ *    "single_file": true,
+ *    "dependencies": [],
+ *    "optional_dependencies": [
+ *      "Polices web Fraunces / Inter / JetBrains Mono (désactivées par défaut,
+ *       repli sur des polices système élégantes)"
+ *    ],
+ *    "browser_apis": [
+ *      "IntersectionObserver (optionnel, repli : tout visible)",
+ *      "MutationObserver (optionnel, repli : scan unique)",
+ *      "matchMedia (optionnel)",
+ *      "requestAnimationFrame (optionnel)"
+ *    ],
+ *    "globals": {
+ *      "read":  ["window.APP_UI_PATCH_CONFIG"],
+ *      "write": ["window.APP_UI_PATCH"]
+ *    },
+ *    "dom_writes": {
+ *      "style_tag": "#ui-refresh-style",
+ *      "html_classes": ["ui-patch-on", "ui-motion-ready", "ui-reduced-motion"],
+ *      "html_attributes": ["data-ui-theme"],
+ *      "element_classes": "ui-* uniquement",
+ *      "element_attributes": ["data-ui-subject", "data-ui-zone", "style --ui-i"]
+ *    },
+ *    "storage": "aucun",
+ *    "event_listeners_on_app_controls": "aucun",
+ *    "components": [
+ *      "tokens", "theme-light", "theme-dark", "subject-accents",
+ *      "typography", "layout", "buttons", "cards", "home-hero",
+ *      "discipline-block", "subject-card", "subject-home", "stats",
+ *      "progress", "chapter-list", "nav-tabs", "workspace",
+ *      "callouts (definition, method, correction, warning, example)",
+ *      "tables", "forms", "qcm-answers", "flashcards-surface",
+ *      "timer", "tool-panel", "katex-safety", "responsive", "motion"
+ *    ],
+ *    "load": {
+ *      "position": "fin de <body>, APRÈS les scripts de l'application",
+ *      "config": "window.APP_UI_PATCH_CONFIG défini AVANT ce fichier",
+ *      "attributes": "aucun defer obligatoire ; compatible defer"
+ *    },
+ *    "required_html_changes": "aucune obligatoire ; ajouts optionnels décrits en 2.6"
+ *  }
+ *
+ * ============================================================================
+ *  §2  DOCUMENTATION D'INTÉGRATION  (équivalent PATCH_INTEGRATION.md)
+ * ============================================================================
+ *
+ *  À L'ATTENTION DE L'IA CHARGÉE DE LA FUSION :
+ *  Tu disposes du vrai HTML ; l'auteur de ce patch ne l'a jamais vu.
+ *  AUCUN sélecteur de l'application n'est supposé exister. Les exemples
+ *  comme ".card", "#phy-app" ou ".ph-tabs" ne sont que des hypothèses :
+ *  vérifie chacun dans le HTML réel avant de le reporter dans la config.
+ *
+ *  ---------------------------------------------------------------------------
+ *  2.1  FONCTIONNEMENT GÉNÉRAL
+ *  ---------------------------------------------------------------------------
+ *  Au démarrage (DOMContentLoaded ou immédiatement si déjà chargé) :
+ *   1. Fusion de la config utilisateur avec DEFAULTS (§3).
+ *   2. Injection du CSS dans <style id="ui-refresh-style"> (une seule fois).
+ *   3. Si "roots" ne résout aucun élément → arrêt silencieux (patch inerte).
+ *   4. Pose de html.ui-patch-on, et .ui-root sur chaque racine.
+ *   5. Synchronisation du thème : lecture SEULE du système existant
+ *      (classes / attributs sur html/body) → html[data-ui-theme].
+ *      Un MutationObserver suit les changements de thème de l'app.
+ *   6. Marquage des zones :
+ *      - home         → .ui-home        + data-ui-zone="home"
+ *      - subjectHomes → .ui-subject-home + data-ui-subject="<clé>"
+ *      - subjects     → data-ui-subject="<clé>" (couleur d'accent)
+ *      - workspaces   → .ui-workspace   + data-ui-zone="work"
+ *      - navigation   → .ui-nav
+ *   7. classMap : ajoute des classes ui-* aux éléments existants
+ *      (ex. ".card" → "ui-card"). classList.add uniquement.
+ *   8. stateAliases : génère du CSS supplémentaire pour que les classes
+ *      d'état posées par les moteurs (ex. ".correct") reçoivent le style
+ *      ui-* équivalent, SANS toucher au DOM.
+ *   9. Animations : les éléments de "animate" et les enfants directs de
+ *      "cardContainers" situés dans home/subjectHomes (jamais dans un
+ *      workspace ni dans "exclude") reçoivent .ui-reveal, puis .ui-in
+ *      lorsqu'ils entrent dans le viewport (une seule fois).
+ *  10. Un MutationObserver (debounce) rejoue 6 à 9 sur le contenu ajouté
+ *      dynamiquement par les moteurs (rendu de vues, changement d'onglet).
+ *
+ *  ---------------------------------------------------------------------------
+ *  2.2  ORDRE DE CHARGEMENT
+ *  ---------------------------------------------------------------------------
+ *   <head>
+ *     … CSS existant de l'app, KaTeX CSS …
+ *   </head>
+ *   <body>
+ *     … HTML existant …
+ *     … scripts existants (KaTeX, mhchem, auto-render, moteurs, progression) …
+ *     <script> window.APP_UI_PATCH_CONFIG = { … }; </script>
+ *     <script> … contenu de ui-refresh.patch.js … </script>
+ *   </body>
+ *
+ *  - Le <style> du patch est ajouté à la FIN de <head> : il passe après le
+ *    CSS existant, mais ses sélecteurs sont tous qualifiés par .ui-* donc il
+ *    ne gagne que là où il est explicitement appliqué.
+ *  - Si l'app est un fichier HTML unique, coller le contenu du patch dans
+ *    un <script> en fin de body est la méthode recommandée.
+ *  - On peut aussi appeler manuellement : window.APP_UI_PATCH.init(config).
+ *
+ *  ---------------------------------------------------------------------------
+ *  2.3  MODÈLE DE CONFIGURATION (à adapter, NE PAS copier tel quel)
+ *  ---------------------------------------------------------------------------
+ *   window.APP_UI_PATCH_CONFIG = {
+ *     roots: ['#app'],                        // OBLIGATOIRE
+ *     home: ['#home'],                        // menu principal
+ *     subjectHomes: {                         // accueils des 4 matières
+ *       elec:      '#elec-home',
+ *       optique:   '#optique-home',
+ *       atom:      '#atom-home',
+ *       cinetique: '#cin-home'
+ *     },
+ *     subjects: {                             // racines complètes des matières
+ *       elec: '#phy-elec', optique: '#phy-opt',
+ *       atom: '#chi-atom', cinetique: '#chi-cin'
+ *     },
+ *     workspaces: ['.view-cours', '.view-qcm', '.view-exo', '.view-outils',
+ *                  '.flashcards', '.calc'],
+ *     cardContainers: ['.home-grid', '.chapters'],
+ *     animate: ['.home-section', '.subject-hero'],
+ *     exclude: ['.modal', '.toast', '[data-timer]'],
+ *     navigation: ['.header', '.tabs'],
+ *     classMap: {
+ *       '.card':            'ui-card',
+ *       '.btn':             'ui-btn',
+ *       '.btn-primary':     'ui-btn ui-btn--primary',
+ *       '.def':             'ui-callout ui-callout--definition',
+ *       '.methode':         'ui-callout ui-callout--method',
+ *       '.correction':      'ui-callout ui-callout--correction',
+ *       'table':            'ui-table',
+ *       '.qcm-option':      'ui-answer',
+ *       '.progress':        'ui-progress',
+ *       '.progress > span': 'ui-progress__bar'
+ *     },
+ *     stateAliases: {
+ *       selected: ['.qcm-option.selected'],
+ *       correct:  ['.qcm-option.correct', '.good'],
+ *       wrong:    ['.qcm-option.wrong', '.bad'],
+ *       active:   ['.tabs .active', '.tab[aria-selected="true"]']
+ *     },
+ *     theme: {
+ *       darkWhen:  ['body.dark'],             // sélecteurs testés sur html/body
+ *       lightWhen: [],
+ *       followSystem: false
+ *     },
+ *     motion: { enabled: true },
+ *     fonts:  { loadWebFonts: false }
+ *   };
+ *
+ *  Règles :
+ *  - Toute clé est facultative SAUF "roots".
+ *  - Un sélecteur invalide est ignoré (try/catch), jamais bloquant.
+ *  - Les clés de matière autorisées : elec, optique, atom, cinetique.
+ *
+ *  ---------------------------------------------------------------------------
+ *  2.4  CLASSES INTRODUITES (toutes préfixées ui-)
+ *  ---------------------------------------------------------------------------
+ *  État global (sur <html>) :
+ *    .ui-patch-on          patch actif (porte les tokens)
+ *    .ui-motion-ready      observer opérationnel (active l'état pré-reveal)
+ *    .ui-reduced-motion    animations réduites
+ *    [data-ui-theme="light|dark"]
+ *
+ *  Zones :
+ *    .ui-root              racine de l'app
+ *    .ui-home              menu principal (animations autorisées)
+ *    .ui-subject-home      accueil de matière (animations autorisées)
+ *    .ui-workspace         cours/QCM/exos/outils (AUCUNE animation)
+ *    .ui-nav               barre de navigation / onglets
+ *    [data-ui-subject="elec|optique|atom|cinetique"]  accent de couleur
+ *    [data-ui-no-motion]   exclusion manuelle des animations
+ *
+ *  Typographie : .ui-display .ui-h1 .ui-h2 .ui-h3 .ui-eyebrow .ui-lede
+ *                .ui-kicker .ui-meta .ui-num .ui-mono .ui-rule
+ *  Mise en page : .ui-container .ui-section .ui-stack .ui-cluster .ui-grid
+ *                 .ui-split .ui-bleed
+ *  Boutons : .ui-btn + --primary --secondary --ghost --quiet --icon --sm
+ *            --lg --block ; .ui-btn__arrow
+ *  Cartes : .ui-card + --flat --raised --interactive --feature
+ *           .ui-card__eyebrow __title __text __meta __footer
+ *  Accueil : .ui-hero .ui-hero__title .ui-hero__lede .ui-hero__meta
+ *            .ui-hero__orbit (décor) .ui-discipline .ui-discipline__head
+ *            .ui-discipline__index .ui-discipline__grid
+ *            .ui-subject-card (+ data-ui-subject) .ui-subject-card__glyph
+ *            __index __title __desc __stats __cta
+ *  Accueil matière : .ui-subject-hero .ui-stats .ui-stat .ui-stat__value
+ *            .ui-stat__label .ui-resource-grid .ui-resource
+ *            .ui-chapters .ui-chapter .ui-chapter__num __title __meta
+ *  Progression : .ui-progress .ui-progress__bar .ui-progress--thin
+ *            .ui-ring (anneau CSS, var --ui-value 0–100)
+ *  Navigation : .ui-tabs .ui-tab .ui-breadcrumb .ui-chip
+ *  Travail : .ui-prose .ui-callout + --definition --method --correction
+ *            --warning --example --theorem ; .ui-callout__title
+ *            .ui-question .ui-instruction .ui-solution
+ *            .ui-answer (+ .is-selected .is-correct .is-wrong)
+ *            .ui-flashcard-surface .ui-timer .ui-tool .ui-formula
+ *            .ui-table .ui-table-wrap .ui-field .ui-input .ui-select
+ *            .ui-feedback--success --error --info
+ *  Animation : .ui-reveal .ui-in .ui-stagger (enfants décalés via --ui-i)
+ *              .ui-reveal--fade .ui-reveal--title .ui-reveal--rise
+ *
+ *  ---------------------------------------------------------------------------
+ *  2.5  VARIABLES CSS (portées par html.ui-patch-on)
+ *  ---------------------------------------------------------------------------
+ *    Couleurs : --ui-paper --ui-paper-2 --ui-surface --ui-surface-2
+ *      --ui-ink --ui-ink-2 --ui-muted --ui-faint --ui-line --ui-line-strong
+ *      --ui-elec --ui-optique --ui-atom --ui-cinetique (+ -soft, -ink)
+ *      --ui-accent --ui-accent-soft --ui-accent-ink  (selon data-ui-subject)
+ *      --ui-success(-bg) --ui-danger(-bg) --ui-warning(-bg) --ui-info(-bg)
+ *    Typo : --ui-font-display --ui-font-text --ui-font-mono
+ *      --ui-fs-display --ui-fs-h1 --ui-fs-h2 --ui-fs-h3 --ui-fs-body
+ *      --ui-fs-small --ui-fs-label --ui-lh-tight --ui-lh-body
+ *    Espaces : --ui-s-1 … --ui-s-10, --ui-section-y, --ui-gutter
+ *    Rayons : --ui-r-xs --ui-r-sm --ui-r-md --ui-r-lg
+ *    Ombres : --ui-shadow-1 --ui-shadow-2 --ui-shadow-3
+ *    Motion : --ui-ease --ui-ease-out --ui-dur-1 --ui-dur-2 --ui-dur-3
+ *    Safe areas : --ui-safe-t --ui-safe-r --ui-safe-b --ui-safe-l
+ *    Mise en page : --ui-max --ui-max-prose --ui-tap
+ *
+ *  ---------------------------------------------------------------------------
+ *  2.6  MODIFICATIONS HTML MINIMALES (FACULTATIVES, INDICATIVES)
+ *  ---------------------------------------------------------------------------
+ *  Le patch fonctionne sans aucune modification HTML (via classMap).
+ *  Pour obtenir les accueils « éditoriaux » complets, l'IA de fusion PEUT
+ *  ajouter des classes et des enveloppes NON fonctionnelles autour du
+ *  contenu existant, sans déplacer ni supprimer les éléments porteurs
+ *  d'id, de data-attributes ou d'écouteurs.
+ *
+ *  a) Accueil principal : enveloppe hero + regroupement par discipline
+ *     <section class="ui-hero">
+ *       <p class="ui-eyebrow"><span class="ui-num">01</span> Révisions</p>
+ *       <h1 class="ui-hero__title ui-display">Physique <em>&amp;</em> Chimie</h1>
+ *       <p class="ui-hero__lede">…texte EXISTANT conservé…</p>
+ *       <span class="ui-hero__orbit" aria-hidden="true"></span>
+ *     </section>
+ *     <section class="ui-discipline">
+ *       <header class="ui-discipline__head">
+ *         <span class="ui-discipline__index">I</span>
+ *         <h2 class="ui-h2">Physique</h2>
+ *       </header>
+ *       <div class="ui-discipline__grid">
+ *         <!-- bouton/lien EXISTANT de l'Électricité, on lui ajoute juste : -->
+ *         <a … class="(classes existantes) ui-subject-card" data-ui-subject="elec">
+ *           <span class="ui-subject-card__glyph" aria-hidden="true"></span>
+ *           <span class="ui-subject-card__index">01</span>
+ *           <span class="ui-subject-card__title">Électricité</span>
+ *           …contenu existant…
+ *         </a>
+ *       </div>
+ *     </section>
+ *
+ *  b) Accueil de matière : statistiques et ressources
+ *     <div class="ui-stats">
+ *       <div class="ui-stat"><span class="ui-stat__value ui-num">…</span>
+ *                            <span class="ui-stat__label">Chapitres</span></div>
+ *     </div>
+ *     Les valeurs DOIVENT rester celles produites par l'app (ne pas les
+ *     écrire en dur si l'app les calcule) : on ajoute seulement des classes
+ *     aux éléments existants qui contiennent déjà ces valeurs.
+ *
+ *  c) Exclusion manuelle d'une zone : ajouter data-ui-no-motion.
+ *
+ *  ---------------------------------------------------------------------------
+ *  2.7  ÉLÉMENTS EXISTANTS À PRÉSERVER ABSOLUMENT
+ *  ---------------------------------------------------------------------------
+ *  - Tous les id, name, data-*, aria-*, onclick inline, href, for, value.
+ *  - L'ordre des éléments dont un moteur dépend (querySelectorAll indexé,
+ *    nth-child, children[i]) : NE PAS insérer d'enveloppe à l'intérieur
+ *    d'un conteneur parcouru par un moteur. Envelopper À L'EXTÉRIEUR.
+ *  - Les classes d'état utilisées par les moteurs (active, hidden, show,
+ *    selected, correct, wrong, flipped, done…) : les conserver, ne pas
+ *    les renommer, utiliser stateAliases pour les styler.
+ *  - Le mécanisme d'affichage des vues (display, [hidden], .active) :
+ *    le patch ne définit JAMAIS "display" sur une vue ou une zone.
+ *  - Le système de thème : le patch le LIT, ne l'écrit jamais.
+ *  - Le stockage de la progression : non touché.
+ *  - Les styles inline posés dynamiquement (ex. width d'une barre de
+ *    progression, transform d'une flashcard) : jamais surchargés.
+ *
+ *  ---------------------------------------------------------------------------
+ *  2.8  PRÉCAUTIONS PROPRES AUX MOTEURS
+ *  ---------------------------------------------------------------------------
+ *  KaTeX / mhchem :
+ *    - Le patch ne modifie ni font-size, ni line-height, ni letter-spacing,
+ *      ni font-family À L'INTÉRIEUR de .katex. Seuls .katex-display reçoit
+ *      un défilement horizontal (overflow-x:auto) pour les petits écrans.
+ *    - Ne jamais ajouter text-transform / font-feature-settings sur un
+ *      parent de formule via classMap (les eyebrows ui-* sont en majuscules :
+ *      ne pas les appliquer à un élément contenant une formule).
+ *    - Si l'auto-render est relancé après navigation, aucun conflit :
+ *      le patch n'intervient pas sur le texte.
+ *  QCM :
+ *    - Ne pas appliquer ui-reveal aux options (zone de travail).
+ *    - Mapper les états via stateAliases, pas via classMap seul (classMap
+ *      s'applique au scan ; les états changent en continu).
+ *  Flashcards :
+ *    - Si le retournement utilise transform/perspective/backface-visibility,
+ *      appliquer UNIQUEMENT ui-flashcard-surface aux faces (couleurs,
+ *      bordures, typographie). Ce composant ne définit ni transform, ni
+ *      transition de transform, ni overflow, ni position.
+ *  Exercices / chronomètres :
+ *    - .ui-timer : chiffres tabulaires, aucune animation. Ne pas mettre un
+ *      chronomètre dans "animate" ou "cardContainers".
+ *  Calculateurs :
+ *    - .ui-input / .ui-select : styles visuels seulement ; aucun écouteur.
+ *      Les inputs gardent leur type, leur step, leur valeur.
+ *  Progression :
+ *    - .ui-progress__bar ne définit pas width : la largeur reste pilotée
+ *      par l'app (style inline ou classe). Transition douce sur width
+ *      désactivée dans les workspaces et en reduced-motion.
+ *  Navigation SPA :
+ *    - Les vues masquées (display:none) seront révélées par l'observer au
+ *      moment où elles deviennent visibles. Une vue déjà vue n'est jamais
+ *      ré-animée.
+ *
+ *  (La checklist de vérification après fusion se trouve en §8, fin de fichier.)
+ * ============================================================================
+ */
+
+/* ============================================================================
+ *  §3  OUVERTURE DE L'IIFE, CONSTANTES, CONFIGURATION PAR DÉFAUT
+ * ==========================================================================*/
+;(function (window, document) {
+  'use strict';
+
+  if (!window || !document) { return; }
+
+  /* Garde anti double chargement : si le patch est déjà présent, on sort. */
+  if (window.APP_UI_PATCH && window.APP_UI_PATCH.__loaded) { return; }
+
+  var VERSION = '1.0.0';
+  var STYLE_ID = 'ui-refresh-style';
+  var ALIAS_STYLE_ID = 'ui-refresh-aliases';
+  var FONT_LINK_ID = 'ui-refresh-fonts';
+  var SUBJECT_KEYS = ['elec', 'optique', 'atom', 'cinetique'];
+
+  /*
+   * DEFAULTS : volontairement vides. Sans "roots", le patch ne fait rien
+   * d'autre qu'injecter un CSS qui ne cible que des classes ui-* absentes.
+   */
+  var DEFAULTS = {
+    enabled: true,
+    debug: false,
+
+    roots: [],            // OBLIGATOIRE — ex. ['#app']
+    home: [],             // menu principal
+    subjectHomes: {},     // { elec: '…', optique: '…', atom: '…', cinetique: '…' }
+    subjects: {},         // racines complètes des matières (accent couleur)
+    workspaces: [],       // cours, QCM, exos, flashcards, outils
+    cardContainers: [],   // grilles : enfants directs révélés en décalé
+    animate: [],          // sections révélées au scroll
+    exclude: [],          // jamais animés, jamais reclassés
+    navigation: [],       // headers, barres d'onglets
+
+    classMap: {},         // { 'sélecteur existant': 'ui-classe ui-autre' }
+    stateAliases: {       // classes d'état des moteurs → styles ui-*
+      selected: [],
+      correct: [],
+      wrong: [],
+      active: [],
+      disabled: []
+    },
+
+    theme: {
+      /* Sélecteurs testés via matches() sur <html> puis <body>.
+         Valeurs par défaut = conventions courantes, en LECTURE SEULE. */
+      darkWhen: [
+        '.dark', '.dark-mode', '.theme-dark', '.is-dark',
+        '[data-theme="dark"]', '[data-bs-theme="dark"]', '[data-mode="dark"]'
+      ],
+      lightWhen: [
+        '.light', '.light-mode', '.theme-light',
+        '[data-theme="light"]', '[data-mode="light"]'
+      ],
+      followSystem: false, // true : suit prefers-color-scheme si rien détecté
+      watch: true          // observe les changements de thème de l'app
+    },
+
+    motion: {
+      enabled: true,
+      threshold: 0.12,
+      rootMargin: '0px 0px -8% 0px',
+      staggerMs: 70,       // décalage entre enfants d'une même grille
+      maxStagger: 8,       // au-delà, plus de décalage supplémentaire
+      failsafeMs: 3000     // révèle tout ce qui serait resté caché
+    },
+
+    fonts: {
+      loadWebFonts: false, // true = charge Fraunces / Inter / JetBrains Mono
+      href: 'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap'
+    },
+
+    observeDom: true,      // rejoue le marquage sur le contenu dynamique
+    extraCss: ''           // CSS additionnel libre (ajouté après le patch)
+  };
+
+  /* ==========================================================================
+   *  §4  CSS — BLOC A
+   *  Le CSS est assemblé dans un tableau de morceaux puis injecté en §6.
+   *  Règle d'or : chaque sélecteur est qualifié par html.ui-patch-on ou par
+   *  une classe ui-*. Aucun sélecteur d'élément nu au niveau global.
+   * ========================================================================*/
+  var CSS = [];
+
+  /* ---------- A.1  Tokens : thème clair ---------- */
+  CSS.push(`
+html.ui-patch-on{
+  /* Surfaces & encre */
+  --ui-paper:#F4F1EA;
+  --ui-paper-2:#ECE7DD;
+  --ui-surface:#FAF8F4;
+  --ui-surface-2:#FFFFFF;
+  --ui-ink:#14161B;
+  --ui-ink-2:#363A44;
+  --ui-muted:#636875;
+  --ui-faint:#9497A1;
+  --ui-line:rgba(20,22,27,.11);
+  --ui-line-strong:rgba(20,22,27,.24);
+  --ui-overlay:rgba(20,22,27,.04);
+
+  /* Matières */
+  --ui-elec:#2F55D4;      --ui-elec-soft:rgba(47,85,212,.09);     --ui-elec-ink:#1E3A9E;
+  --ui-optique:#0E7480;   --ui-optique-soft:rgba(14,116,128,.10); --ui-optique-ink:#08525B;
+  --ui-atom:#6748BF;      --ui-atom-soft:rgba(103,72,191,.09);    --ui-atom-ink:#4A3092;
+  --ui-cinetique:#B1641A; --ui-cinetique-soft:rgba(177,100,26,.10); --ui-cinetique-ink:#83470F;
+
+  /* Accent courant (neutre hors matière) */
+  --ui-accent:var(--ui-ink);
+  --ui-accent-soft:var(--ui-overlay);
+  --ui-accent-ink:var(--ui-ink);
+  --ui-on-accent:#FAF8F4;
+
+  /* Sémantique */
+  --ui-success:#1D7348; --ui-success-bg:#E5F1E9;
+  --ui-danger:#AE2F28;  --ui-danger-bg:#F7E6E3;
+  --ui-warning:#9A5E0A; --ui-warning-bg:#F6ECDC;
+  --ui-info:#2A5A9E;    --ui-info-bg:#E5ECF6;
+
+  /* Typographie */
+  --ui-font-display:"Fraunces","Newsreader","Iowan Old Style","Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;
+  --ui-font-text:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --ui-font-mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --ui-fs-display:clamp(2.5rem, 1.2rem + 6.2vw, 6.4rem);
+  --ui-fs-h1:clamp(2rem, 1.35rem + 3vw, 3.6rem);
+  --ui-fs-h2:clamp(1.5rem, 1.15rem + 1.6vw, 2.4rem);
+  --ui-fs-h3:clamp(1.15rem, 1.05rem + .5vw, 1.45rem);
+  --ui-fs-body:clamp(1rem, .97rem + .15vw, 1.0625rem);
+  --ui-fs-small:.875rem;
+  --ui-fs-label:.72rem;
+  --ui-lh-tight:1.04;
+  --ui-lh-heading:1.18;
+  --ui-lh-body:1.62;
+
+  /* Espacements */
+  --ui-s-1:.25rem; --ui-s-2:.5rem; --ui-s-3:.75rem; --ui-s-4:1rem;
+  --ui-s-5:1.5rem; --ui-s-6:2rem;  --ui-s-7:3rem;   --ui-s-8:4rem;
+  --ui-s-9:6rem;   --ui-s-10:8rem;
+  --ui-gutter:clamp(1rem, .6rem + 2.4vw, 2.5rem);
+  --ui-section-y:clamp(3rem, 1.8rem + 6vw, 7.5rem);
+
+  /* Rayons — volontairement mesurés */
+  --ui-r-xs:3px; --ui-r-sm:6px; --ui-r-md:10px; --ui-r-lg:16px;
+
+  /* Ombres — très discrètes, teintées encre */
+  --ui-shadow-1:0 1px 0 rgba(20,22,27,.04),0 1px 2px rgba(20,22,27,.05);
+  --ui-shadow-2:0 1px 0 rgba(20,22,27,.04),0 10px 30px -14px rgba(20,22,27,.20);
+  --ui-shadow-3:0 1px 0 rgba(20,22,27,.05),0 24px 60px -24px rgba(20,22,27,.28);
+
+  /* Motion */
+  --ui-ease:cubic-bezier(.2,.7,.2,1);
+  --ui-ease-out:cubic-bezier(.16,1,.3,1);
+  --ui-dur-1:140ms; --ui-dur-2:260ms; --ui-dur-3:820ms;
+
+  /* Mise en page */
+  --ui-max:1240px;
+  --ui-max-prose:72ch;
+  --ui-tap:44px;
+  --ui-safe-t:env(safe-area-inset-top,0px);
+  --ui-safe-r:env(safe-area-inset-right,0px);
+  --ui-safe-b:env(safe-area-inset-bottom,0px);
+  --ui-safe-l:env(safe-area-inset-left,0px);
+
+  /* Textures (grille de papier millimétré, très légère) */
+  --ui-grid-line:rgba(20,22,27,.045);
+}
+`);
+
+  /* ---------- A.2  Tokens : thème sombre (piloté par data-ui-theme) ---------- */
+  CSS.push(`
+html.ui-patch-on[data-ui-theme="dark"]{
+  color-scheme:dark;
+  --ui-paper:#0E1014;
+  --ui-paper-2:#13161B;
+  --ui-surface:#161920;
+  --ui-surface-2:#1B1F27;
+  --ui-ink:#ECE7DD;
+  --ui-ink-2:#C8C3B8;
+  --ui-muted:#8F94A0;
+  --ui-faint:#666B76;
+  --ui-line:rgba(236,231,221,.09);
+  --ui-line-strong:rgba(236,231,221,.20);
+  --ui-overlay:rgba(236,231,221,.04);
+
+  --ui-elec:#7E96FF;      --ui-elec-soft:rgba(126,150,255,.13);     --ui-elec-ink:#A9BAFF;
+  --ui-optique:#4BC1C4;   --ui-optique-soft:rgba(75,193,196,.12);   --ui-optique-ink:#86DADC;
+  --ui-atom:#A78BF2;      --ui-atom-soft:rgba(167,139,242,.13);     --ui-atom-ink:#C7B4F7;
+  --ui-cinetique:#E6A050; --ui-cinetique-soft:rgba(230,160,80,.13); --ui-cinetique-ink:#F1C287;
+
+  --ui-on-accent:#0E1014;
+
+  --ui-success:#5CC28E; --ui-success-bg:rgba(92,194,142,.12);
+  --ui-danger:#F0837A;  --ui-danger-bg:rgba(240,131,122,.12);
+  --ui-warning:#E9B45E; --ui-warning-bg:rgba(233,180,94,.12);
+  --ui-info:#86AEEA;    --ui-info-bg:rgba(134,174,234,.12);
+
+  --ui-shadow-1:0 1px 0 rgba(0,0,0,.30);
+  --ui-shadow-2:0 1px 0 rgba(255,255,255,.03) inset,0 14px 36px -16px rgba(0,0,0,.65);
+  --ui-shadow-3:0 1px 0 rgba(255,255,255,.04) inset,0 28px 70px -28px rgba(0,0,0,.80);
+
+  --ui-grid-line:rgba(236,231,221,.035);
+}
+`);
+
+  /* ---------- A.3  Accents par matière ---------- */
+  CSS.push(`
+html.ui-patch-on [data-ui-subject="elec"]{
+  --ui-accent:var(--ui-elec); --ui-accent-soft:var(--ui-elec-soft); --ui-accent-ink:var(--ui-elec-ink);
+}
+html.ui-patch-on [data-ui-subject="optique"]{
+  --ui-accent:var(--ui-optique); --ui-accent-soft:var(--ui-optique-soft); --ui-accent-ink:var(--ui-optique-ink);
+}
+html.ui-patch-on [data-ui-subject="atom"]{
+  --ui-accent:var(--ui-atom); --ui-accent-soft:var(--ui-atom-soft); --ui-accent-ink:var(--ui-atom-ink);
+}
+html.ui-patch-on [data-ui-subject="cinetique"]{
+  --ui-accent:var(--ui-cinetique); --ui-accent-soft:var(--ui-cinetique-soft); --ui-accent-ink:var(--ui-cinetique-ink);
+}
+`);
+
+  /* ---------- A.4  Base (strictement limitée à .ui-root) ---------- */
+  CSS.push(`
+/* Garde-fou : une classe ui-* ne doit jamais rendre visible un élément [hidden]. */
+html.ui-patch-on [class*="ui-"][hidden]{ display:none !important; }
+
+.ui-root{
+  background-color:var(--ui-paper);
+  color:var(--ui-ink);
+  font-family:var(--ui-font-text);
+  font-size:var(--ui-fs-body);
+  line-height:var(--ui-lh-body);
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility;
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
+  -webkit-tap-highlight-color:transparent;
+  overflow-x:clip;           /* évite le débordement horizontal sans casser position:sticky */
+  transition:background-color var(--ui-dur-2) var(--ui-ease), color var(--ui-dur-2) var(--ui-ease);
+}
+.ui-root ::selection{ background:var(--ui-accent-soft); color:var(--ui-ink); }
+.ui-root :focus-visible{
+  outline:2px solid var(--ui-accent);
+  outline-offset:3px;
+  border-radius:var(--ui-r-xs);
+}
+.ui-root a.ui-link, .ui-prose a{
+  color:var(--ui-accent-ink);
+  text-decoration:underline;
+  text-decoration-thickness:1px;
+  text-underline-offset:.2em;
+  text-decoration-color:color-mix(in srgb, currentColor 40%, transparent);
+  transition:text-decoration-color var(--ui-dur-1) var(--ui-ease);
+}
+.ui-root a.ui-link:hover, .ui-prose a:hover{ text-decoration-color:currentColor; }
+`);
+
+  /* ---------- A.5  Typographie éditoriale ---------- */
+  CSS.push(`
+.ui-display, .ui-h1, .ui-h2, .ui-h3{
+  font-family:var(--ui-font-display);
+  color:var(--ui-ink);
+  font-weight:400;
+  margin:0;
+  text-wrap:balance;
+  overflow-wrap:break-word;
+  hyphens:manual;
+  font-optical-sizing:auto;
+}
+.ui-display{
+  font-size:var(--ui-fs-display);
+  line-height:var(--ui-lh-tight);
+  letter-spacing:-.025em;
+  font-variation-settings:"opsz" 144;
+}
+.ui-display em, .ui-h1 em, .ui-h2 em{
+  font-style:italic;
+  color:var(--ui-accent);
+  font-weight:400;
+}
+.ui-h1{ font-size:var(--ui-fs-h1); line-height:1.08; letter-spacing:-.02em; }
+.ui-h2{ font-size:var(--ui-fs-h2); line-height:var(--ui-lh-heading); letter-spacing:-.012em; }
+.ui-h3{
+  font-family:var(--ui-font-text);
+  font-size:var(--ui-fs-h3);
+  font-weight:600;
+  line-height:1.3;
+  letter-spacing:-.008em;
+}
+.ui-eyebrow{
+  display:inline-flex;
+  align-items:center;
+  gap:.75em;
+  margin:0;
+  font-family:var(--ui-font-mono);
+  font-size:var(--ui-fs-label);
+  font-weight:500;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--ui-muted);
+}
+.ui-eyebrow::before{
+  content:"";
+  width:2.25rem;
+  height:1px;
+  background:currentColor;
+  opacity:.55;
+  flex:none;
+}
+.ui-eyebrow .ui-num{ color:var(--ui-accent); }
+.ui-lede{
+  font-size:clamp(1.0625rem, .98rem + .45vw, 1.3rem);
+  line-height:1.55;
+  color:var(--ui-ink-2);
+  max-width:46ch;
+  margin:0;
+  text-wrap:pretty;
+}
+.ui-kicker{
+  font-family:var(--ui-font-display);
+  font-style:italic;
+  font-size:1.125rem;
+  color:var(--ui-muted);
+}
+.ui-meta{
+  font-size:var(--ui-fs-small);
+  color:var(--ui-muted);
+  line-height:1.45;
+}
+.ui-num{ font-variant-numeric:tabular-nums lining-nums; font-feature-settings:"tnum" 1,"lnum" 1; }
+.ui-mono{ font-family:var(--ui-font-mono); font-size:.92em; }
+.ui-rule{
+  border:0;
+  height:1px;
+  background:var(--ui-line);
+  margin:var(--ui-s-6) 0;
+}
+.ui-rule--strong{ background:var(--ui-line-strong); }
+`);
+
+  /* ---------- A.6  Primitives de mise en page ---------- */
+  CSS.push(`
+.ui-container{
+  width:100%;
+  max-width:var(--ui-max);
+  margin-inline:auto;
+  padding-inline:max(var(--ui-gutter), var(--ui-safe-l)) max(var(--ui-gutter), var(--ui-safe-r));
+  box-sizing:border-box;
+}
+.ui-section{
+  padding-block:var(--ui-section-y);
+  position:relative;
+}
+.ui-section + .ui-section{ border-top:1px solid var(--ui-line); }
+.ui-stack{ display:flex; flex-direction:column; gap:var(--ui-stack-gap, var(--ui-s-4)); }
+.ui-stack--lg{ --ui-stack-gap:var(--ui-s-6); }
+.ui-stack--sm{ --ui-stack-gap:var(--ui-s-2); }
+.ui-cluster{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:var(--ui-cluster-gap, var(--ui-s-3));
+}
+.ui-grid{
+  display:grid;
+  gap:var(--ui-grid-gap, clamp(1rem, .7rem + 1.2vw, 1.75rem));
+  grid-template-columns:repeat(auto-fill, minmax(min(100%, var(--ui-grid-min, 16.5rem)), 1fr));
+}
+.ui-split{
+  display:grid;
+  gap:var(--ui-s-7);
+  grid-template-columns:minmax(0,1fr);
+  align-items:start;
+}
+@media (min-width:900px){
+  .ui-split{ grid-template-columns:minmax(0,5fr) minmax(0,7fr); }
+  .ui-split--even{ grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+}
+.ui-bleed{
+  margin-inline:calc(-1 * var(--ui-gutter));
+  padding-inline:var(--ui-gutter);
+}
+`);
+
+  /* ---------- A.7  Boutons ---------- */
+  CSS.push(`
+.ui-btn{
+  --ui-btn-bg:transparent;
+  --ui-btn-fg:var(--ui-ink);
+  --ui-btn-bd:var(--ui-line-strong);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:.6em;
+  min-height:var(--ui-tap);
+  padding:.65rem 1.15rem;
+  box-sizing:border-box;
+  border:1px solid var(--ui-btn-bd);
+  border-radius:var(--ui-r-sm);
+  background:var(--ui-btn-bg);
+  color:var(--ui-btn-fg);
+  font-family:var(--ui-font-text);
+  font-size:.9375rem;
+  font-weight:600;
+  line-height:1.2;
+  letter-spacing:-.003em;
+  text-decoration:none;
+  text-align:center;
+  cursor:pointer;
+  user-select:none;
+  -webkit-user-select:none;
+  touch-action:manipulation;
+  transition:
+    background-color var(--ui-dur-1) var(--ui-ease),
+    border-color var(--ui-dur-1) var(--ui-ease),
+    color var(--ui-dur-1) var(--ui-ease),
+    box-shadow var(--ui-dur-1) var(--ui-ease),
+    transform var(--ui-dur-1) var(--ui-ease);
+}
+.ui-btn:hover{
+  --ui-btn-bd:var(--ui-ink);
+  background-color:var(--ui-overlay);
+}
+.ui-btn:active{ transform:translateY(1px); }
+.ui-btn:focus-visible{ outline:2px solid var(--ui-accent); outline-offset:3px; }
+
+.ui-btn--primary{
+  --ui-btn-bg:var(--ui-ink);
+  --ui-btn-fg:var(--ui-paper);
+  --ui-btn-bd:var(--ui-ink);
+}
+.ui-btn--primary:hover{
+  background-color:var(--ui-ink-2);
+  --ui-btn-bd:var(--ui-ink-2);
+}
+[data-ui-subject] .ui-btn--primary{
+  --ui-btn-bg:var(--ui-accent);
+  --ui-btn-bd:var(--ui-accent);
+  --ui-btn-fg:var(--ui-on-accent);
+}
+[data-ui-subject] .ui-btn--primary:hover{
+  background-color:var(--ui-accent-ink);
+  --ui-btn-bd:var(--ui-accent-ink);
+}
+html.ui-patch-on[data-ui-theme="dark"] [data-ui-subject] .ui-btn--primary:hover{
+  background-color:var(--ui-accent-ink);
+}
+.ui-btn--secondary{
+  --ui-btn-bg:var(--ui-surface-2);
+  --ui-btn-bd:var(--ui-line-strong);
+  box-shadow:var(--ui-shadow-1);
+}
+.ui-btn--ghost{
+  --ui-btn-bd:transparent;
+}
+.ui-btn--ghost:hover{ --ui-btn-bd:transparent; background-color:var(--ui-accent-soft); color:var(--ui-accent-ink); }
+.ui-btn--quiet{
+  --ui-btn-bd:transparent;
+  --ui-btn-fg:var(--ui-muted);
+  padding-inline:.6rem;
+  font-weight:500;
+}
+.ui-btn--quiet:hover{ --ui-btn-bd:transparent; --ui-btn-fg:var(--ui-ink); background:transparent; }
+.ui-btn--icon{
+  width:var(--ui-tap);
+  padding:0;
+  flex:none;
+}
+.ui-btn--sm{ min-height:36px; padding:.45rem .85rem; font-size:.875rem; }
+.ui-btn--lg{ min-height:52px; padding:.85rem 1.5rem; font-size:1rem; }
+.ui-btn--block{ display:flex; width:100%; }
+
+.ui-btn.is-active, .ui-btn[aria-pressed="true"], .ui-btn[aria-current="page"]{
+  --ui-btn-bg:var(--ui-accent-soft);
+  --ui-btn-bd:var(--ui-accent);
+  --ui-btn-fg:var(--ui-accent-ink);
+}
+.ui-btn:disabled, .ui-btn[aria-disabled="true"], .ui-btn.is-disabled{
+  opacity:.45;
+  cursor:not-allowed;
+  transform:none;
+  box-shadow:none;
+}
+
+/* Flèche éditoriale qui glisse au survol */
+.ui-btn__arrow{
+  display:inline-block;
+  transition:transform var(--ui-dur-2) var(--ui-ease-out);
+}
+.ui-btn:hover .ui-btn__arrow{ transform:translateX(4px); }
+
+/* Sur écran tactile, même les petits boutons gardent une zone de 44 px */
+@media (pointer:coarse){
+  .ui-btn--sm{ min-height:var(--ui-tap); }
+}
+`);
+
+  /* ==========================================================================
+   *  FIN DE LA PARTIE 1/3
+   *  La PARTIE 2/3 commence directement par :
+   *  §5  CSS — BLOC B  (CSS.push(...) suivants)
+   *  L'IIFE ouverte en §3 est refermée à la fin de la PARTIE 3/3.
+   * ========================================================================*/
+  /* ==========================================================================
+   *  §5  CSS — BLOC B
+   *  Cartes, accueils, matières, progression, navigation, espaces de travail,
+   *  encadrés, tableaux, formulaires, QCM, flashcards, chronomètre, outils,
+   *  KaTeX, animations, responsive.
+   *
+   *  COMPLÉMENTS À LA LISTE DES CLASSES (§2.4) introduits dans ce bloc :
+   *    .ui-resource__index __title __meta __count   (ressources d'une matière)
+   *    .ui-chapter.is-done / .is-current            (état visuel d'un chapitre)
+   *    .ui-ring__label                              (texte au centre de l'anneau)
+   *    .ui-tool__head __body __result               (calculateurs)
+   *    .ui-timer.is-warning / .is-danger            (chronomètre)
+   *    .ui-nav--sticky  .ui-nav--safe               (options de navigation)
+   *    .ui-revealed                                 (posée par le JS une fois
+   *        l'apparition terminée ; .ui-reveal et .ui-in sont alors retirées
+   *        pour rendre la main aux transitions de survol)
+   *    --ui-stagger    (posée sur <html> par le JS à partir de motion.staggerMs)
+   *    --ui-value      (0–100, valeur de .ui-ring ; posée en style inline par
+   *        l'intégration ou recopiée par le JS depuis aria-valuenow/data-value)
+   *
+   *  PRINCIPE DE SPÉCIFICITÉ : les déclarations "display" et "position" posées
+   *  sur des éléments EXISTANTS sont enveloppées dans :where() (spécificité
+   *  nulle) quand c'est possible : toute règle de l'application l'emporte,
+   *  notamment ses classes de masquage (.hidden, .active, etc.).
+   * ========================================================================*/
+
+  /* ---------- B.0  États partagés (réutilisés par stateAliases en §6) ----------
+   * STATE_DECL contient le corps CSS de chaque état. Il sert ici pour les
+   * composants ui-* et sert en §6 pour générer des règles qui s'appliquent
+   * aux classes d'état posées par les moteurs (ex. ".qcm-option.correct"),
+   * sans jamais modifier le DOM.
+   */
+  var STATE_DECL = {
+    selected:
+      'border-color:var(--ui-accent) !important;' +
+      'background-color:var(--ui-accent-soft) !important;' +
+      'box-shadow:inset 0 0 0 1px var(--ui-accent);' +
+      'color:var(--ui-ink);',
+    correct:
+      'border-color:var(--ui-success) !important;' +
+      'background-color:var(--ui-success-bg) !important;' +
+      'box-shadow:inset 4px 0 0 var(--ui-success);' +
+      'color:var(--ui-ink);',
+    wrong:
+      'border-color:var(--ui-danger) !important;' +
+      'background-color:var(--ui-danger-bg) !important;' +
+      'box-shadow:inset 4px 0 0 var(--ui-danger);' +
+      'color:var(--ui-ink);',
+    active:
+      'color:var(--ui-accent-ink) !important;' +
+      'box-shadow:inset 0 -2px 0 var(--ui-accent);',
+    disabled:
+      'opacity:.5;cursor:not-allowed;',
+    done:
+      'color:var(--ui-accent-ink);',
+    hidden:
+      'display:none !important;'
+  };
+
+  /* Garde-fou supplémentaire : classes de masquage courantes, jamais
+     annulées par un composant ui-*. (D'autres peuvent être ajoutées via
+     stateAliases.hidden dans la configuration.) */
+  CSS.push(`
+html.ui-patch-on [class*="ui-"]:is(.hidden,.is-hidden,.d-none,.hide,.u-hidden,.sr-only-hidden){ display:none !important; }
+`);
+
+  /* ---------- B.1  Cartes ---------- */
+  CSS.push(`
+.ui-card{
+  position:relative;
+  background:var(--ui-surface);
+  color:var(--ui-ink);
+  border:1px solid var(--ui-line);
+  border-radius:var(--ui-r-md);
+  padding:clamp(1.15rem, .9rem + 1vw, 1.75rem);
+  transition:
+    border-color var(--ui-dur-2) var(--ui-ease),
+    box-shadow var(--ui-dur-2) var(--ui-ease),
+    transform var(--ui-dur-2) var(--ui-ease-out),
+    background-color var(--ui-dur-2) var(--ui-ease);
+}
+html.ui-patch-on[data-ui-theme="dark"] .ui-card{ background:var(--ui-surface); }
+.ui-card--flat{
+  background:transparent;
+  border:0;
+  border-top:1px solid var(--ui-line-strong);
+  border-radius:0;
+  padding-inline:0;
+}
+.ui-card--raised{ box-shadow:var(--ui-shadow-2); border-color:transparent; }
+.ui-card--interactive{ cursor:pointer; }
+@media (hover:hover){
+  .ui-card--interactive:hover{
+    border-color:var(--ui-line-strong);
+    box-shadow:var(--ui-shadow-2);
+    transform:translateY(-3px);
+  }
+}
+/* Carte « manifeste » : inversée, pour UN élément mis en avant par écran */
+.ui-card--feature{
+  background:var(--ui-ink);
+  color:var(--ui-paper);
+  border-color:var(--ui-ink);
+}
+.ui-card--feature .ui-card__title,
+.ui-card--feature .ui-h2,
+.ui-card--feature .ui-h3{ color:var(--ui-paper); }
+.ui-card--feature .ui-card__text,
+.ui-card--feature .ui-card__meta{ color:color-mix(in srgb, var(--ui-paper) 72%, transparent); }
+
+.ui-card__eyebrow{
+  font-family:var(--ui-font-mono);
+  font-size:var(--ui-fs-label);
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--ui-accent);
+  margin:0 0 var(--ui-s-3);
+}
+.ui-card__title{
+  font-family:var(--ui-font-display);
+  font-size:clamp(1.3rem, 1.1rem + .8vw, 1.7rem);
+  font-weight:400;
+  line-height:1.15;
+  letter-spacing:-.012em;
+  margin:0 0 var(--ui-s-2);
+  color:var(--ui-ink);
+  text-wrap:balance;
+}
+.ui-card__text{ color:var(--ui-ink-2); margin:0; line-height:1.55; }
+.ui-card__meta{
+  font-size:var(--ui-fs-small);
+  color:var(--ui-muted);
+  font-variant-numeric:tabular-nums;
+}
+.ui-card__footer{
+  margin-top:var(--ui-s-5);
+  padding-top:var(--ui-s-4);
+  border-top:1px solid var(--ui-line);
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:var(--ui-s-3);
+}
+`);
+
+  /* ---------- B.2  Hero du menu principal ---------- */
+  CSS.push(`
+.ui-hero{
+  --ui-orbit-size:clamp(15rem, 40vw, 36rem);
+  position:relative;
+  overflow:clip;
+  padding-block:calc(var(--ui-section-y) * 1.05) var(--ui-section-y);
+  isolation:isolate;
+}
+/* Papier millimétré qui s'estompe : signature « carnet de labo » */
+.ui-hero::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background-image:
+    linear-gradient(var(--ui-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ui-grid-line) 1px, transparent 1px);
+  background-size:32px 32px;
+  -webkit-mask-image:radial-gradient(ellipse 65% 70% at 78% 42%, #000 15%, transparent 72%);
+          mask-image:radial-gradient(ellipse 65% 70% at 78% 42%, #000 15%, transparent 72%);
+}
+:where(.ui-hero) > :where(:not(.ui-hero__orbit)){ position:relative; z-index:1; }
+.ui-hero .ui-eyebrow{ margin-bottom:clamp(1.25rem, .8rem + 1.5vw, 2.25rem); }
+.ui-hero__title{
+  font-family:var(--ui-font-display);
+  font-size:var(--ui-fs-display);
+  line-height:var(--ui-lh-tight);
+  letter-spacing:-.03em;
+  font-weight:400;
+  margin:0;
+  max-width:13ch;
+  color:var(--ui-ink);
+  text-wrap:balance;
+  overflow-wrap:break-word;
+}
+.ui-hero__title em{ font-style:italic; color:var(--ui-muted); }
+.ui-hero__lede{
+  margin:clamp(1.25rem, .9rem + 1.4vw, 2.25rem) 0 0;
+  max-width:44ch;
+  font-size:clamp(1.0625rem, .98rem + .45vw, 1.3rem);
+  line-height:1.55;
+  color:var(--ui-ink-2);
+  text-wrap:pretty;
+}
+.ui-hero__meta{
+  display:flex;
+  flex-wrap:wrap;
+  gap:var(--ui-s-3) var(--ui-s-6);
+  margin-top:clamp(2rem, 1.4rem + 2vw, 3.5rem);
+  padding-top:var(--ui-s-4);
+  border-top:1px solid var(--ui-line);
+  font-family:var(--ui-font-mono);
+  font-size:var(--ui-fs-label);
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--ui-muted);
+  max-width:40rem;
+}
+/* Décor : orbite très lente (désactivée en reduced-motion) */
+.ui-hero__orbit{
+  position:absolute;
+  z-index:0;
+  top:calc(50% - var(--ui-orbit-size) / 2);
+  right:calc(var(--ui-orbit-size) * -0.22);
+  width:var(--ui-orbit-size);
+  height:var(--ui-orbit-size);
+  border:1px solid var(--ui-line-strong);
+  border-radius:50%;
+  pointer-events:none;
+  animation:ui-orbit 120s linear infinite;
+}
+.ui-hero__orbit::before{
+  content:"";
+  position:absolute;
+  inset:17%;
+  border:1px dashed var(--ui-line-strong);
+  border-radius:50%;
+}
+.ui-hero__orbit::after{
+  content:"";
+  position:absolute;
+  top:-5px;
+  left:calc(50% - 5px);
+  width:10px;
+  height:10px;
+  border-radius:50%;
+  background:var(--ui-hero-dot, var(--ui-elec));
+  box-shadow:0 0 0 6px var(--ui-elec-soft);
+}
+@keyframes ui-orbit{ to{ transform:rotate(360deg); } }
+`);
+
+  /* ---------- B.3  Blocs de discipline et cartes de matière ---------- */
+  CSS.push(`
+.ui-discipline{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:var(--ui-s-6);
+  padding-block:var(--ui-section-y);
+  border-top:1px solid var(--ui-line-strong);
+}
+.ui-discipline__head{
+  display:flex;
+  align-items:baseline;
+  gap:var(--ui-s-4);
+  flex-wrap:wrap;
+}
+.ui-discipline__head .ui-meta{ flex-basis:100%; max-width:34ch; }
+.ui-discipline__index{
+  font-family:var(--ui-font-display);
+  font-style:italic;
+  font-weight:400;
+  font-size:clamp(3rem, 2rem + 5vw, 6.5rem);
+  line-height:.9;
+  color:var(--ui-faint);
+}
+@supports (-webkit-text-stroke:1px black){
+  .ui-discipline__index{
+    color:transparent;
+    -webkit-text-stroke:1px var(--ui-ink-2);
+  }
+}
+.ui-discipline__grid{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:clamp(1rem, .7rem + 1.2vw, 1.75rem);
+}
+
+/* Carte de matière : grande, typographique, avec un glyphe scientifique */
+.ui-subject-card{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:var(--ui-s-3);
+  width:100%;
+  min-height:clamp(15rem, 12rem + 8vw, 21rem);
+  box-sizing:border-box;
+  padding:clamp(1.35rem, 1rem + 1.4vw, 2.25rem);
+  overflow:hidden;
+  isolation:isolate;
+  background:var(--ui-surface);
+  color:var(--ui-ink);
+  border:1px solid var(--ui-line);
+  border-radius:var(--ui-r-lg);
+  text-align:left;
+  text-decoration:none;
+  font:inherit;
+  cursor:pointer;
+  transition:
+    transform var(--ui-dur-2) var(--ui-ease-out),
+    box-shadow var(--ui-dur-2) var(--ui-ease),
+    border-color var(--ui-dur-2) var(--ui-ease);
+}
+/* Filet d'accent qui se déploie au survol */
+.ui-subject-card::before{
+  content:"";
+  position:absolute;
+  left:0; right:0; bottom:0;
+  height:3px;
+  background:var(--ui-accent);
+  transform:scaleX(.12);
+  transform-origin:left;
+  transition:transform var(--ui-dur-3) var(--ui-ease-out);
+}
+/* Glyphe : automatique via ::after, ou explicite via .ui-subject-card__glyph */
+.ui-subject-card::after,
+.ui-subject-card__glyph{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  top:clamp(.75rem, 2vw, 1.5rem);
+  right:clamp(.75rem, 2vw, 1.5rem);
+  width:clamp(5.5rem, 4rem + 6vw, 9.5rem);
+  aspect-ratio:1;
+  background:var(--ui-accent);
+  opacity:.75;
+  pointer-events:none;
+  -webkit-mask:var(--ui-glyph) center / contain no-repeat;
+          mask:var(--ui-glyph) center / contain no-repeat;
+  transition:transform var(--ui-dur-3) var(--ui-ease-out), opacity var(--ui-dur-2) var(--ui-ease);
+}
+.ui-subject-card:has(.ui-subject-card__glyph)::after{ content:none; }
+@media (hover:hover){
+  .ui-subject-card:hover{
+    transform:translateY(-4px);
+    box-shadow:var(--ui-shadow-3);
+    border-color:color-mix(in srgb, var(--ui-accent) 45%, var(--ui-line));
+  }
+  .ui-subject-card:hover::before{ transform:scaleX(1); }
+  .ui-subject-card:hover::after,
+  .ui-subject-card:hover .ui-subject-card__glyph{ transform:rotate(-8deg) scale(1.06); opacity:1; }
+  .ui-subject-card:hover .ui-subject-card__cta::after{ transform:translateX(5px); }
+}
+.ui-subject-card:focus-visible{ outline:2px solid var(--ui-accent); outline-offset:4px; }
+.ui-subject-card:active{ transform:translateY(-1px); }
+
+.ui-subject-card__index{
+  font-family:var(--ui-font-mono);
+  font-size:var(--ui-fs-label);
+  letter-spacing:.14em;
+  color:var(--ui-accent);
+  display:inline-flex;
+  align-items:center;
+  gap:.6em;
+}
+.ui-subject-card__index::after{
+  content:"";
+  width:1.75rem;
+  height:1px;
+  background:currentColor;
+  opacity:.5;
+}
+.ui-subject-card__title{
+  font-family:var(--ui-font-display);
+  font-size:clamp(1.85rem, 1.4rem + 1.8vw, 2.9rem);
+  font-weight:400;
+  line-height:1.02;
+  letter-spacing:-.022em;
+  color:var(--ui-ink);
+  margin-top:auto;
+  max-width:12ch;
+  overflow-wrap:break-word;
+}
+.ui-subject-card__desc{
+  color:var(--ui-ink-2);
+  font-size:.975rem;
+  line-height:1.5;
+  max-width:36ch;
+  margin:0;
+}
+.ui-subject-card__stats{
+  display:flex;
+  flex-wrap:wrap;
+  gap:.35rem 1.1rem;
+  font-family:var(--ui-font-mono);
+  font-size:.75rem;
+  color:var(--ui-muted);
+  font-variant-numeric:tabular-nums;
+}
+.ui-subject-card__cta{
+  display:inline-flex;
+  align-items:center;
+  gap:.55em;
+  min-height:var(--ui-tap);
+  margin-top:var(--ui-s-2);
+  font-weight:600;
+  font-size:.9375rem;
+  color:var(--ui-accent-ink);
+}
+.ui-subject-card__cta::after{
+  content:"→";
+  content:"→" / "";
+  display:inline-block;
+  transition:transform var(--ui-dur-2) var(--ui-ease-out);
+}
+
+/* Glyphes scientifiques (SVG en masque, couleur = accent de la matière) */
+html.ui-patch-on [data-ui-subject="elec"]{
+  --ui-glyph:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M4 60 C16 22 28 22 40 60 S64 98 76 60 S100 22 116 60'/%3E%3Cpath d='M4 86 H24 V70 H44 V86 H64 V70 H84 V86 H104 V70 H116' stroke-opacity='.45'/%3E%3Cpath d='M60 6 V20 M54 14 H66' stroke-opacity='.6'/%3E%3C/svg%3E");
+}
+html.ui-patch-on [data-ui-subject="optique"]{
+  --ui-glyph:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Cellipse cx='60' cy='60' rx='7' ry='44'/%3E%3Cpath d='M4 28 L60 40 L112 86 M4 60 H116 M4 92 L60 80 L112 34' stroke-opacity='.8'/%3E%3Ccircle cx='96' cy='60' r='2.5' fill='black'/%3E%3C/svg%3E");
+}
+html.ui-patch-on [data-ui-subject="atom"]{
+  --ui-glyph:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='none' stroke='black' stroke-width='1.5'%3E%3Cellipse cx='60' cy='60' rx='52' ry='18'/%3E%3Cellipse cx='60' cy='60' rx='52' ry='18' transform='rotate(60 60 60)' stroke-opacity='.75'/%3E%3Cellipse cx='60' cy='60' rx='52' ry='18' transform='rotate(-60 60 60)' stroke-opacity='.55'/%3E%3Ccircle cx='60' cy='60' r='5' fill='black'/%3E%3C/svg%3E");
+}
+html.ui-patch-on [data-ui-subject="cinetique"]{
+  --ui-glyph:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M14 8 V106 H116' stroke-opacity='.55'/%3E%3Cpath d='M14 18 C38 72 66 92 114 98'/%3E%3Cpath d='M14 106 C38 52 66 32 114 26' stroke-dasharray='3 5'/%3E%3C/svg%3E");
+}
+`);
+
+  /* ---------- B.4  Accueil d'une matière ---------- */
+  CSS.push(`
+.ui-subject-home{ position:relative; }
+.ui-subject-hero{
+  position:relative;
+  overflow:clip;
+  isolation:isolate;
+  padding:clamp(2rem, 1.2rem + 4vw, 5rem) clamp(1.25rem, .8rem + 2.5vw, 3rem);
+  border-radius:var(--ui-r-lg);
+  background:
+    linear-gradient(180deg, var(--ui-accent-soft), transparent 85%),
+    var(--ui-surface);
+  border:1px solid color-mix(in srgb, var(--ui-accent) 22%, var(--ui-line));
+}
+.ui-subject-hero::after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  right:-4%;
+  bottom:-12%;
+  width:clamp(10rem, 30vw, 22rem);
+  aspect-ratio:1;
+  background:var(--ui-accent);
+  opacity:.14;
+  pointer-events:none;
+  -webkit-mask:var(--ui-glyph) center / contain no-repeat;
+          mask:var(--ui-glyph) center / contain no-repeat;
+}
+.ui-subject-hero .ui-eyebrow{ color:var(--ui-accent-ink); margin-bottom:var(--ui-s-4); }
+.ui-subject-hero .ui-h1, .ui-subject-hero .ui-display{ max-width:14ch; }
+.ui-subject-hero .ui-lede{ margin-top:var(--ui-s-4); }
+
+/* Statistiques : tableau éditorial à filets (technique du gap de 1px) */
+.ui-stats{
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap:1px;
+  background:var(--ui-line);
+  border:1px solid var(--ui-line);
+  border-radius:var(--ui-r-md);
+  overflow:hidden;
+  margin-block:var(--ui-s-6);
+}
+.ui-stat{
+  display:flex;
+  flex-direction:column;
+  gap:.3rem;
+  padding:clamp(1rem, .8rem + .8vw, 1.5rem);
+  background:var(--ui-stat-bg, var(--ui-paper));
+  min-width:0;
+}
+.ui-stat__value{
+  font-family:var(--ui-font-display);
+  font-size:clamp(1.75rem, 1.3rem + 1.6vw, 2.6rem);
+  line-height:1;
+  letter-spacing:-.02em;
+  color:var(--ui-ink);
+  font-variant-numeric:tabular-nums lining-nums;
+}
+.ui-stat__label{
+  font-family:var(--ui-font-mono);
+  font-size:var(--ui-fs-label);
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--ui-muted);
+}
+
+/* Ressources (Fiches, Flashcards, QCM, Exercices, Outils) */
+.ui-resource-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap:1px;
+  background:var(--ui-line);
+  border:1px solid var(--ui-line);
+  border-radius:var(--ui-r-lg);
+  overflow:hidden;
+}
+.ui-resource{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:var(--ui-s-2);
+  min-height:10rem;
+  min-width:0;
+  box-sizing:border-box;
+  padding:clamp(1.15rem, .9rem + 1vw, 1.75rem);
+  background:var(--ui-paper);
+  color:var(--ui-ink);
+  border:0;
+  border-radius:0;
+  font:inherit;
+  text-align:left;
+  text-decoration:none;
+  cursor:pointer;
+  transition:background-color var(--ui-dur-2) var(--ui-ease);
+}
+.ui-resource__index{
+  font-family:var(--ui-font-mono);
+  font-size:var(--ui-fs-label);
+  letter-spacing:.14em;
+  color:var(--ui-accent);
+}
+.ui-resource__title{
+  font-family:var(--ui-font-display);
+  font-size:clamp(1.3rem, 1.15rem + .6vw, 1.6rem);
+  line-height:1.12;
+  letter-spacing:-.012em;
+  margin-top:auto;
+  color:var(--ui-ink);
+}
+.ui-resource__meta{ font-size:var(--ui-fs-small); color:var(--ui-muted); }
+.ui-resource__count{
+  position:absolute;
+  top:clamp(1.15rem, .9rem + 1vw, 1.75rem);
+  right:clamp(1.15rem, .9rem + 1vw, 1.75rem);
+  font-family:var(--ui-font-mono);
+  font-size:.8125rem;
+  color:var(--ui-muted);
+  font-variant-numeric:tabular-nums;
+}
+@media (hover:hover){
+  .ui-resource:hover{ background:var(--ui-accent-soft); }
+  .ui-resource:hover .ui-resource__title{ color:var(--ui-accent-ink); }
+}
+.ui-resource:focus-visible{ outline:2px solid var(--ui-accent); outline-offset:-3px; }
+
+/* Chapitres : sommaire de revue scientifique */
+.ui-chapters{
+  list-style:none;
+  margin:0;
+  padding:0;
+  border-top:1px solid var(--ui-line-strong);
+  counter-reset:ui-chapter;
+}
+.ui-chapter{
+  display:grid;
+  grid-template-columns:minmax(2.5rem, 3.5rem) minmax(0,1fr) auto;
+  align-items:center;
+  gap:var(--ui-s-2) var(--ui-s-4);
+  width:100%;
+  min-height:calc(var(--ui-tap) + 1rem);
+  box-sizing:border-box;
+  padding:var(--ui-s-4) var(--ui-s-2);
+  background:transparent;
+  color:var(--ui-ink);
+  border:0;
+  border-bottom:1px solid var(--ui-line);
+  border-radius:0;
+  font:inherit;
+  text-align:left;
+  text-decoration:none;
+  cursor:pointer;
+  transition:background-color var(--ui-dur-2) var(--ui-ease);
+}
+.ui-chapter__num{
+  font-family:var(--ui-font-mono);
+  font-size:.8125rem;
+  color:var(--ui-accent);
+  font-variant-numeric:tabular-nums;
+}
+.ui-chapter__title{
+  font-family:var(--ui-font-display);
+  font-size:clamp(1.1rem, 1rem + .5vw, 1.35rem);
+  line-height:1.25;
+  letter-spacing:-.008em;
+  min-width:0;
+  overflow-wrap:break-word;
+  transition:transform var(--ui-dur-2) var(--ui-ease-out);
+}
+.ui-chapter__meta{
+  font-size:var(--ui-fs-small);
+  color:var(--ui-muted);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+@media (hover:hover){
+  .ui-chapter:hover{ background:var(--ui-accent-soft); }
+  .ui-chapter:hover .ui-chapter__title{ transform:translateX(4px); }
+}
+.ui-chapter:focus-visible{ outline:2px solid var(--ui-accent); outline-offset:-2px; }
+.ui-chapter.is-done .ui-chapter__num{
+  color:var(--ui-on-accent);
+  background:var(--ui-accent);
+  border-radius:var(--ui-r-xs);
+  padding:.1rem .35rem;
+  justify-self:start;
+}
+.ui-chapter.is-current{ box-shadow:inset 3px 0 0 var(--ui-accent); }
+`);
+
+  /* ---------- B.5  Progression ---------- */
+  CSS.push(`
+.ui-progress{
+  position:relative;
+  width:100%;
+  height:6px;
+  background:var(--ui-line);
+  border-radius:999px;
+  overflow:hidden;
+}
+.ui-progress--thin{ height:3px; }
+/* La largeur reste pilotée par l'application (jamais définie ici). */
+.ui-progress__bar{
+  height:100%;
+  background:var(--ui-accent);
+  border-radius:inherit;
+  transition:width 700ms var(--ui-ease-out);
+}
+html.ui-patch-on:not([data-ui-theme]) .ui-progress__bar,
+.ui-home .ui-progress__bar{ background:var(--ui-accent, var(--ui-ink)); }
+
+/* Anneau CSS : --ui-value de 0 à 100 */
+.ui-ring{
+  --ui-ring-size:76px;
+  --ui-ring-w:5px;
+  position:relative;
+  display:inline-grid;
+  place-items:center;
+  width:var(--ui-ring-size);
+  height:var(--ui-ring-size);
+  flex:none;
+}
+.ui-ring::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:50%;
+  background:conic-gradient(var(--ui-accent) calc(var(--ui-value, 0) * 1%), var(--ui-line) 0);
+  -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - var(--ui-ring-w)), #000 calc(100% - var(--ui-ring-w) + 1px));
+          mask:radial-gradient(farthest-side, transparent calc(100% - var(--ui-ring-w)), #000 calc(100% - var(--ui-ring-w) + 1px));
+}
+.ui-ring__label, .ui-ring > *{
+  position:relative;
+  font-family:var(--ui-font-mono);
+  font-size:.8125rem;
+  font-variant-numeric:tabular-nums;
+  color:var(--ui-ink);
+}
+`);
+
+  /* ---------- B.6  Navigation ---------- */
+  CSS.push(`
+/* .ui-nav : purement visuel. Le positionnement reste celui de l'app,
+   sauf si l'intégration ajoute explicitement .ui-nav--sticky. */
+.ui-nav{
+  background:var(--ui-paper);
+  background:color-mix(in srgb, var(--ui-paper) 86%, transparent);
+  -webkit-backdrop-filter:saturate(1.4) blur(14px);
+          backdrop-filter:saturate(1.4) blur(14px);
+  border-bottom:1px solid var(--ui-line);
+  color:var(--ui-ink);
+}
+.ui-nav--sticky{ position:sticky; top:0; z-index:50; }
+.ui-nav--safe{
+  padding-top:max(var(--ui-s-2), var(--ui-safe-t));
+  padding-left:max(var(--ui-gutter), var(--ui-safe-l));
+  padding-right:max(var(--ui-gutter), var(--ui-safe-r));
+}
+
+.ui-tabs{
+  display:flex;
+  gap:var(--ui-s-1);
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  scroll-snap-type:x proximity;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+  border-bottom:1px solid var(--ui-line);
+  max-width:100%;
+}
+.ui-tabs::-webkit-scrollbar{ display:none; }
+.ui-tab{
+  flex:none;
+  display:inline-flex;
+  align-items:center;
+  gap:.5em;
+  min-height:var(--ui-tap);
+  padding:.55rem .95rem;
+  scroll-snap-align:start;
+  background:transparent;
+  color:var(--ui-muted);
+  border:0;
+  border-radius:var(--ui-r-sm) var(--ui-r-sm) 0 0;
+  font-family:var(--ui-font-text);
+  font-size:.9375rem;
+  font-weight:500;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:color var(--ui-dur-1) var(--ui-ease), box-shadow var(--ui-dur-1) var(--ui-ease), background-color var(--ui-dur-1) var(--ui-ease);
+}
+.ui-tab:hover{ color:var(--ui-ink); background:var(--ui-overlay); }
+.ui-tab.is-active, .ui-tab[aria-selected="true"], .ui-tab[aria-current="page"], .ui-tab[aria-current="true"]{
+  color:var(--ui-accent-ink);
+  box-shadow:inset 0 -2px 0 var(--ui-accent);
+}
+.ui-tab:focus-visible{ outline:2px solid var(--ui-accent); outline-offset:-2px; }
+
+.ui-breadcrumb{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:.35rem .6rem;
+  font-family:var(--ui-font-mono);
+  font-size:var(--ui-fs-label);
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--ui-muted);
+}
+.ui-breadcrumb a{ color:inherit; text-decoration:none; }
+.ui-breadcrumb a:hover{ color:var(--ui-ink); }
+
+.ui-chip{
+  display:inline-flex;
+  align-items:center;
+  gap:.4em;
+  min-height:28px;
+  padding:.2rem .6rem;
+  border:1px solid var(--ui-line-strong);
+  border-radius:var(--ui-r-xs);
+  background:transparent;
+  color:var(--ui-ink-2);
+  font-family:var(--ui-font-mono);
+  font-size:.75rem;
+  letter-spacing:.04em;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.ui-chip--accent{ border-color:transparent; background:var(--ui-accent-soft); color:var(--ui-accent-ink); }
+`);
+
+  /* ---------- B.7  Espaces de travail : prose, consignes, solutions ---------- */
+  CSS.push(`
+/* Dans un workspace : aucune animation décorative, durées longues annulées */
+.ui-workspace{ --ui-dur-3:0ms; }
+.ui-workspace .ui-card--interactive:hover,
+.ui-workspace .ui-subject-card:hover{ transform:none; }
+.ui-workspace .ui-progress__bar{ transition:none; }
+
+.ui-prose{
+  max-width:var(--ui-max-prose);
+  color:var(--ui-ink);
+  font-size:var(--ui-fs-body);
+  line-height:var(--ui-lh-body);
+  overflow-wrap:break-word;
+}
+.ui-prose > * + *{ margin-top:1em; }
+.ui-prose h1, .ui-prose h2, .ui-prose h3, .ui-prose h4{
+  font-family:var(--ui-font-display);
+  font-weight:400;
+  color:var(--ui-ink);
+  line-height:var(--ui-lh-heading);
+  letter-spacing:-.012em;
+  text-wrap:balance;
+}
+.ui-prose h1{ font-size:var(--ui-fs-h1); margin-top:0; }
+.ui-prose h2{
+  font-size:var(--ui-fs-h2);
+  margin-top:2.2em;
+  padding-top:.9em;
+  border-top:1px solid var(--ui-line);
+}
+.ui-prose h3{
+  font-family:var(--ui-font-text);
+  font-weight:600;
+  font-size:var(--ui-fs-h3);
+  margin-top:1.8em;
+}
+.ui-prose h4{
+  font-family:var(--ui-font-text);
+  font-weight:600;
+  font-size:1.0625rem;
+  margin-top:1.5em;
+}
+.ui-prose p{ margin-block:0; text-wrap:pretty; }
+.ui-prose ul, .ui-prose ol{ padding-left:1.35em; }
+.ui-prose li + li{ margin-top:.4em; }
+.ui-prose li::marker{ color:var(--ui-accent); }
+.ui-prose strong{ font-weight:650; color:var(--ui-ink); }
+.ui-prose code{
+  font-family:var(--ui-font-mono);
+  font-size:.88em;
+  padding:.1em .35em;
+  border-radius:var(--ui-r-xs);
+  background:var(--ui-overlay);
+  border:1px solid var(--ui-line);
+}
+.ui-prose blockquote{
+  margin-inline:0;
+  padding-left:1.1em;
+  border-left:2px solid var(--ui-accent);
+  color:var(--ui-ink-2);
+  font-family:var(--ui-font-display);
+  font-style:italic;
+}
+.ui-prose hr{ border:0; height:1px; background:var(--ui-line); margin-block:2em; }
+.ui-prose img, .ui-prose svg, .ui-prose canvas{ max-width:100%; height:auto; }
+
+/* Hiérarchie question / consigne / solution */
+.ui-question{
+  font-size:clamp(1.0625rem, 1rem + .3vw, 1.2rem);
+  font-weight:600;
+  line-height:1.5;
+  color:var(--ui-ink);
+  margin:0 0 var(--ui-s-3);
+  text-wrap:pretty;
+}
+.ui-instruction{
+  font-size:var(--ui-fs-small);
+  color:var(--ui-muted);
+  line-height:1.5;
+  margin:0 0 var(--ui-s-4);
+  padding-left:.8rem;
+  border-left:2px solid var(--ui-line-strong);
+}
+.ui-solution{
+  margin-top:var(--ui-s-5);
+  padding:var(--ui-s-5);
+  border:1px solid color-mix(in srgb, var(--ui-success) 30%, var(--ui-line));
+  border-left:3px solid var(--ui-success);
+  border-radius:var(--ui-r-sm);
+  background:color-mix(in srgb, var(--ui-success-bg) 55%, var(--ui-surface));
+  color:var(--ui-ink);
+}
+`);
+
+  /* ---------- B.8  Encadrés (définition, méthode, correction…) ---------- */
+  CSS.push(`
+.ui-callout{
+  --ui-callout-c:var(--ui-accent);
+  --ui-callout-bg:var(--ui-surface);
+  position:relative;
+  margin-block:var(--ui-s-5);
+  padding:clamp(1rem, .85rem + .7vw, 1.5rem) clamp(1rem, .85rem + .9vw, 1.75rem);
+  background:var(--ui-callout-bg);
+  border:1px solid var(--ui-line);
+  border-left:3px solid var(--ui-callout-c);
+  border-radius:var(--ui-r-sm);
+  color:var(--ui-ink);
+  overflow-wrap:break-word;
+}
+.ui-callout > :first-child{ margin-top:0; }
+.ui-callout > :last-child{ margin-bottom:0; }
+.ui-callout__title{
+  display:flex;
+  align-items:center;
+  gap:.6em;
+  margin:0 0 var(--ui-s-3);
+  font-family:var(--ui-font-mono);
+  font-size:var(--ui-fs-label);
+  font-weight:500;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--ui-callout-c);
+}
+.ui-callout__title::before{
+  content:"";
+  width:.5rem;
+  height:.5rem;
+  flex:none;
+  background:var(--ui-callout-c);
+  border-radius:1px;
+}
+.ui-callout--definition{
+  --ui-callout-c:var(--ui-accent);
+  --ui-callout-bg:color-mix(in srgb, var(--ui-accent-soft) 70%, var(--ui-surface));
+}
+.ui-callout--theorem{
+  --ui-callout-c:var(--ui-accent-ink);
+  --ui-callout-bg:var(--ui-surface);
+  border-left-width:1px;
+  box-shadow:inset 3px 0 0 var(--ui-callout-c), var(--ui-shadow-1);
+}
+.ui-callout--method{
+  --ui-callout-c:var(--ui-info);
+  --ui-callout-bg:color-mix(in srgb, var(--ui-info-bg) 60%, var(--ui-surface));
+}
+.ui-callout--correction{
+  --ui-callout-c:var(--ui-success);
+  --ui-callout-bg:color-mix(in srgb, var(--ui-success-bg) 55%, var(--ui-surface));
+}
+.ui-callout--warning{
+  --ui-callout-c:var(--ui-warning);
+  --ui-callout-bg:color-mix(in srgb, var(--ui-warning-bg) 65%, var(--ui-surface));
+}
+.ui-callout--example{
+  --ui-callout-c:var(--ui-muted);
+  --ui-callout-bg:transparent;
+  border-style:dashed;
+  border-left-style:solid;
+}
+`);
+
+  /* ---------- B.9  Tableaux ---------- */
+  CSS.push(`
+.ui-table-wrap{
+  max-width:100%;
+  overflow-x:auto;
+  -webkit-overflow-scrolling:touch;
+  margin-block:var(--ui-s-5);
+  border:1px solid var(--ui-line);
+  border-radius:var(--ui-r-sm);
+  background:var(--ui-surface);
+}
+.ui-table{
+  width:100%;
+  border-collapse:collapse;
+  border-spacing:0;
+  font-size:.95rem;
+  line-height:1.45;
+  font-variant-numeric:tabular-nums;
+  color:var(--ui-ink);
+  background:var(--ui-surface);
+}
+.ui-table-wrap .ui-table{ margin:0; background:transparent; }
+.ui-table th, .ui-table td{
+  padding:.7rem .9rem;
+  text-align:left;
+  vertical-align:top;
+  border-bottom:1px solid var(--ui-line);
+}
+.ui-table thead th{
+  font-weight:600;
+  font-size:.875rem;
+  color:var(--ui-ink-2);
+  background:var(--ui-paper-2);
+  border-bottom:1px solid var(--ui-line-strong);
+  white-space:nowrap;
+}
+.ui-table tbody tr:nth-child(even) td{ background:var(--ui-overlay); }
+.ui-table tbody tr:last-child td{ border-bottom:0; }
+@media (hover:hover){
+  .ui-table tbody tr:hover td{ background:var(--ui-accent-soft); }
+}
+.ui-table caption{
+  caption-side:bottom;
+  padding:.6rem .9rem;
+  font-size:var(--ui-fs-small);
+  color:var(--ui-muted);
+  text-align:left;
+}
+`);
+
+  /* ---------- B.10  Formulaires (calculateurs) ---------- */
+  CSS.push(`
+.ui-root{ accent-color:var(--ui-accent); }
+.ui-field{
+  display:flex;
+  flex-direction:column;
+  gap:.4rem;
+  min-width:0;
+}
+.ui-field > label, .ui-field__label{
+  font-size:.875rem;
+  font-weight:600;
+  color:var(--ui-ink-2);
+}
+.ui-field__hint{ font-size:.8125rem; color:var(--ui-muted); }
+.ui-input, .ui-select{
+  width:100%;
+  max-width:100%;
+  min-height:var(--ui-tap);
+  box-sizing:border-box;
+  padding:.6rem .8rem;
+  font-family:var(--ui-font-text);
+  font-size:16px;          /* 16 px minimum : évite le zoom automatique iOS */
+  line-height:1.3;
+  color:var(--ui-ink);
+  background:var(--ui-surface-2);
+  border:1px solid var(--ui-line-strong);
+  border-radius:var(--ui-r-sm);
+  font-variant-numeric:tabular-nums;
+  transition:border-color var(--ui-dur-1) var(--ui-ease), box-shadow var(--ui-dur-1) var(--ui-ease);
+}
+html.ui-patch-on[data-ui-theme="dark"] .ui-input,
+html.ui-patch-on[data-ui-theme="dark"] .ui-select{ background:var(--ui-paper-2); }
+.ui-input::placeholder{ color:var(--ui-faint); }
+.ui-input:hover, .ui-select:hover{ border-color:var(--ui-muted); }
+.ui-input:focus, .ui-select:focus{
+  outline:none;
+  border-color:var(--ui-accent);
+  box-shadow:0 0 0 3px var(--ui-accent-soft);
+}
+.ui-input:disabled, .ui-select:disabled{ opacity:.55; cursor:not-allowed; }
+.ui-input[aria-invalid="true"], .ui-input.is-invalid{
+  border-color:var(--ui-danger);
+  box-shadow:0 0 0 3px var(--ui-danger-bg);
+}
+.ui-select{
+  -webkit-appearance:none;
+  appearance:none;
+  padding-right:2.4rem;
+  background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='gray' stroke-width='1.5'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right .85rem center;
+  background-size:12px 8px;
+}
+`);
+
+  /* ---------- B.11  QCM : réponses ---------- */
+  CSS.push(`
+.ui-answer{
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:.75rem;
+  width:100%;
+  min-height:calc(var(--ui-tap) + 4px);
+  box-sizing:border-box;
+  padding:.8rem 1rem;
+  margin:0 0 .6rem;
+  background:var(--ui-surface);
+  color:var(--ui-ink);
+  border:1px solid var(--ui-line-strong);
+  border-radius:var(--ui-r-sm);
+  font:inherit;
+  line-height:1.45;
+  text-align:left;
+  cursor:pointer;
+  touch-action:manipulation;
+  transition:border-color var(--ui-dur-1) var(--ui-ease), background-color var(--ui-dur-1) var(--ui-ease), box-shadow var(--ui-dur-1) var(--ui-ease);
+}
+@media (hover:hover){
+  .ui-answer:hover{ border-color:var(--ui-ink-2); background:var(--ui-overlay); }
+}
+.ui-answer:focus-visible{ outline:2px solid var(--ui-accent); outline-offset:2px; }
+.ui-answer:disabled, .ui-answer[aria-disabled="true"]{ cursor:default; }
+`);
+
+  /* États des réponses générés depuis STATE_DECL (ordre : selected → correct
+     → wrong, pour qu'une réponse corrigée l'emporte sur une sélection). */
+  CSS.push(
+    '.ui-answer.is-selected,.ui-answer[aria-checked="true"],.ui-answer[aria-pressed="true"],' +
+    '.ui-answer:has(input:checked){' + STATE_DECL.selected + '}\n' +
+    '.ui-answer.is-correct{' + STATE_DECL.correct + '}\n' +
+    '.ui-answer.is-wrong{' + STATE_DECL.wrong + '}\n' +
+    '.ui-answer.is-disabled{' + STATE_DECL.disabled + '}\n'
+  );
+
+  /* ---------- B.12  Flashcards, chronomètre, outils, formules, retours ---------- */
+  CSS.push(`
+/* Faces de flashcard : AUCUN transform / position / overflow / transition de
+   transform, pour ne jamais interférer avec le retournement de l'app. */
+.ui-flashcard-surface{
+  background:var(--ui-surface-2);
+  color:var(--ui-ink);
+  border:1px solid var(--ui-line-strong);
+  border-radius:var(--ui-r-lg);
+  box-shadow:var(--ui-shadow-2);
+  font-size:clamp(1.0625rem, 1rem + .4vw, 1.25rem);
+  line-height:1.5;
+}
+html.ui-patch-on[data-ui-theme="dark"] .ui-flashcard-surface{ background:var(--ui-surface); }
+
+/* Chronomètre : chiffres tabulaires, aucune animation */
+.ui-timer{
+  display:inline-flex;
+  align-items:center;
+  gap:.5rem;
+  min-height:36px;
+  padding:.3rem .75rem;
+  font-family:var(--ui-font-mono);
+  font-size:1.0625rem;
+  font-weight:500;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:.02em;
+  color:var(--ui-ink);
+  background:var(--ui-surface);
+  border:1px solid var(--ui-line-strong);
+  border-radius:var(--ui-r-sm);
+  animation:none !important;
+  transition:none !important;
+}
+.ui-timer.is-warning{ color:var(--ui-warning); border-color:var(--ui-warning); background:var(--ui-warning-bg); }
+.ui-timer.is-danger{ color:var(--ui-danger); border-color:var(--ui-danger); background:var(--ui-danger-bg); }
+
+/* Outils / calculateurs */
+.ui-tool{
+  background:var(--ui-surface);
+  border:1px solid var(--ui-line);
+  border-radius:var(--ui-r-md);
+  overflow:hidden;
+}
+.ui-tool__head{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:var(--ui-s-2) var(--ui-s-4);
+  padding:var(--ui-s-4) var(--ui-s-5);
+  border-bottom:1px solid var(--ui-line);
+  background:var(--ui-paper-2);
+}
+.ui-tool__body{
+  display:grid;
+  gap:var(--ui-s-4);
+  grid-template-columns:repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  padding:var(--ui-s-5);
+}
+.ui-tool__result{
+  padding:var(--ui-s-4) var(--ui-s-5);
+  border-top:1px dashed var(--ui-line-strong);
+  font-family:var(--ui-font-mono);
+  font-variant-numeric:tabular-nums;
+  color:var(--ui-accent-ink);
+  overflow-x:auto;
+}
+
+/* Bloc de formule mise en valeur */
+.ui-formula{
+  margin-block:var(--ui-s-5);
+  padding:var(--ui-s-4) var(--ui-s-5);
+  background:var(--ui-surface);
+  border:1px solid var(--ui-line);
+  border-radius:var(--ui-r-sm);
+  overflow-x:auto;
+  overflow-y:hidden;
+  -webkit-overflow-scrolling:touch;
+  text-align:center;
+  max-width:100%;
+}
+
+/* Retours (feedback) */
+.ui-feedback--success, .ui-feedback--error, .ui-feedback--info{
+  padding:.75rem 1rem;
+  border-radius:var(--ui-r-sm);
+  border:1px solid;
+  font-size:.95rem;
+  line-height:1.5;
+}
+.ui-feedback--success{ color:var(--ui-success); background:var(--ui-success-bg); border-color:color-mix(in srgb, var(--ui-success) 35%, transparent); }
+.ui-feedback--error{ color:var(--ui-danger); background:var(--ui-danger-bg); border-color:color-mix(in srgb, var(--ui-danger) 35%, transparent); }
+.ui-feedback--info{ color:var(--ui-info); background:var(--ui-info-bg); border-color:color-mix(in srgb, var(--ui-info) 35%, transparent); }
+`);
+
+  /* ---------- B.13  Sécurité KaTeX / mhchem ---------- */
+  CSS.push(`
+/* Seul .katex-display reçoit un défilement horizontal sur petits écrans.
+   Aucune taille, police ou interligne n'est modifiée DANS .katex. */
+.ui-root .katex-display{
+  max-width:100%;
+  overflow-x:auto;
+  overflow-y:hidden;
+  -webkit-overflow-scrolling:touch;
+  padding-block:.2em;
+}
+/* Protection : neutralise les capitales / l'interlettrage hérités des
+   labels ui-* (eyebrows, titres d'encadrés) si une formule s'y trouve. */
+.ui-root [class*="ui-"] .katex{
+  text-transform:none;
+  letter-spacing:normal;
+}
+.ui-root .katex{ color:inherit; }
+`);
+
+  /* ---------- B.14  Animations d'apparition (accueils uniquement) ----------
+   * L'état caché N'EXISTE QUE sous html.ui-motion-ready (posé par le JS après
+   * création réussie de l'IntersectionObserver). Sans JS : tout est visible.
+   */
+  CSS.push(`
+html.ui-motion-ready .ui-reveal{
+  transition:
+    opacity var(--ui-dur-3) var(--ui-ease-out),
+    transform var(--ui-dur-3) var(--ui-ease-out);
+  transition-delay:calc(var(--ui-i, 0) * var(--ui-stagger, 70ms));
+}
+html.ui-motion-ready .ui-reveal:not(.ui-in){
+  opacity:0;
+  transform:translate3d(0, 26px, 0);
+}
+html.ui-motion-ready .ui-reveal--fade:not(.ui-in){ transform:none; }
+html.ui-motion-ready .ui-reveal--rise:not(.ui-in){ transform:translate3d(0, 48px, 0); }
+html.ui-motion-ready .ui-reveal--title{ transition-duration:1000ms; }
+html.ui-motion-ready .ui-reveal--title:not(.ui-in){ transform:translate3d(0, .32em, 0); }
+html.ui-motion-ready .ui-reveal.ui-in{ opacity:1; transform:none; }
+
+/* Le filet de l'eyebrow se dessine à l'apparition */
+html.ui-motion-ready .ui-reveal .ui-eyebrow::before,
+html.ui-motion-ready .ui-reveal.ui-eyebrow::before{
+  transform-origin:left;
+  transition:transform 900ms var(--ui-ease-out) 200ms;
+}
+html.ui-motion-ready .ui-reveal:not(.ui-in) .ui-eyebrow::before,
+html.ui-motion-ready .ui-reveal.ui-eyebrow:not(.ui-in)::before{ transform:scaleX(0); }
+
+/* Jamais d'apparition dans un espace de travail ni dans une zone exclue */
+html.ui-motion-ready :is(.ui-workspace, [data-ui-no-motion]) .ui-reveal,
+html.ui-motion-ready .ui-workspace.ui-reveal,
+html.ui-motion-ready [data-ui-no-motion].ui-reveal{
+  opacity:1 !important;
+  transform:none !important;
+  transition:none !important;
+}
+.ui-workspace .ui-hero__orbit{ animation:none; }
+
+/* Mouvement réduit : préférence système OU classe posée par le JS */
+@media (prefers-reduced-motion: reduce){
+  html.ui-patch-on .ui-reveal{ opacity:1 !important; transform:none !important; transition:none !important; }
+  html.ui-patch-on .ui-reveal .ui-eyebrow::before{ transform:none !important; transition:none !important; }
+  html.ui-patch-on .ui-hero__orbit{ animation:none !important; }
+  html.ui-patch-on .ui-root *,
+  html.ui-patch-on .ui-root *::before,
+  html.ui-patch-on .ui-root *::after{ scroll-behavior:auto !important; }
+  html.ui-patch-on [class*="ui-"]{ transition-duration:1ms !important; }
+}
+html.ui-reduced-motion .ui-reveal{ opacity:1 !important; transform:none !important; transition:none !important; }
+html.ui-reduced-motion .ui-hero__orbit{ animation:none !important; }
+html.ui-reduced-motion [class*="ui-"]{ transition-duration:1ms !important; }
+`);
+
+  /* ---------- B.15  Responsive ----------
+   * Paliers : ≤359 (320), 360–479 (360/390/430), ≥640, ≥768, ≥1024, ≥1440.
+   */
+  CSS.push(`
+/* Tablette */
+@media (min-width:640px){
+  .ui-discipline__grid{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+}
+@media (min-width:768px){
+  .ui-hero__meta{ gap:var(--ui-s-3) var(--ui-s-7); }
+  .ui-chapter{ padding-inline:var(--ui-s-3); }
+}
+/* Ordinateur : la discipline devient une composition asymétrique */
+@media (min-width:1024px){
+  .ui-discipline{
+    grid-template-columns:minmax(0,4fr) minmax(0,8fr);
+    gap:var(--ui-s-8);
+    align-items:start;
+  }
+  .ui-discipline__head{
+    position:sticky;
+    top:calc(var(--ui-s-7) + var(--ui-safe-t));
+    flex-direction:column;
+    align-items:flex-start;
+    gap:var(--ui-s-3);
+  }
+  .ui-hero{ padding-block:calc(var(--ui-section-y) * 1.25) var(--ui-section-y); }
+}
+@media (min-width:1440px){
+  html.ui-patch-on{ --ui-max:1320px; }
+}
+
+/* Téléphone */
+@media (max-width:639px){
+  .ui-hero{ --ui-orbit-size:clamp(12rem, 70vw, 18rem); }
+  .ui-hero__orbit{
+    top:calc(var(--ui-orbit-size) * -0.28);
+    right:calc(var(--ui-orbit-size) * -0.38);
+    opacity:.55;
+  }
+  .ui-hero__meta{ gap:var(--ui-s-2) var(--ui-s-5); }
+  .ui-subject-card{ min-height:13.5rem; border-radius:var(--ui-r-md); }
+  .ui-subject-card::after, .ui-subject-card__glyph{ width:5rem; opacity:.6; }
+  .ui-subject-hero{ border-radius:var(--ui-r-md); }
+  .ui-stats{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .ui-resource{ min-height:8rem; }
+  .ui-chapter{
+    grid-template-columns:2.25rem minmax(0,1fr);
+    padding-inline:0;
+  }
+  .ui-chapter__meta{ grid-column:2; white-space:normal; }
+  .ui-callout{ border-radius:var(--ui-r-xs); }
+  .ui-tool__head, .ui-tool__body, .ui-tool__result{ padding-inline:var(--ui-s-4); }
+  .ui-btn--block-mobile{ display:flex; width:100%; }
+  /* Tableau non enveloppé : défilement horizontal plutôt que débordement */
+  .ui-table{ display:block; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  .ui-table-wrap .ui-table{ display:table; }
+  .ui-table th, .ui-table td{ padding:.6rem .7rem; }
+}
+/* Très petits écrans (320 px) */
+@media (max-width:359px){
+  html.ui-patch-on{
+    --ui-fs-display:2.25rem;
+    --ui-fs-h1:1.85rem;
+    --ui-gutter:.875rem;
+  }
+  .ui-eyebrow{ letter-spacing:.1em; }
+  .ui-eyebrow::before{ width:1.25rem; }
+  .ui-subject-card{ padding:1.15rem; }
+  .ui-subject-card__title{ font-size:1.7rem; }
+  .ui-stats{ grid-template-columns:minmax(0,1fr); }
+  .ui-tab{ padding-inline:.7rem; font-size:.875rem; }
+  .ui-answer{ padding:.75rem .8rem; }
+}
+/* Safe areas iOS en bas de l'écran pour les conteneurs de l'app */
+@supports (padding:max(0px)){
+  .ui-root{ padding-bottom:max(0px, var(--ui-safe-b)); }
+}
+
+/* Contraste forcé (Windows) : on garde les contours */
+@media (forced-colors: active){
+  .ui-card, .ui-answer, .ui-callout, .ui-subject-card, .ui-resource, .ui-chapter, .ui-input, .ui-select{ border:1px solid CanvasText; }
+  .ui-subject-card::after, .ui-subject-card__glyph, .ui-subject-hero::after, .ui-hero::before, .ui-hero__orbit{ display:none; }
+}
+
+/* Impression : tout visible, décor retiré */
+@media print{
+  html.ui-patch-on .ui-reveal{ opacity:1 !important; transform:none !important; }
+  .ui-hero__orbit, .ui-hero::before, .ui-subject-card::after, .ui-subject-hero::after{ display:none !important; }
+  .ui-nav{ -webkit-backdrop-filter:none; backdrop-filter:none; position:static; }
+  .ui-root{ background:#fff; color:#000; }
+}
+`);
+
+  /* ==========================================================================
+   *  FIN DE LA PARTIE 2/3
+   *  La PARTIE 3/3 commence directement par :
+   *  §6  JavaScript (utilitaires, injection du CSS, thème, marquage,
+   *      stateAliases à partir de STATE_DECL, animations), puis §7, §8,
+   *  et referme l'IIFE ouverte en §3.
+   * ========================================================================*/
+  /* ==========================================================================
+   *  §6  JAVASCRIPT
+   *  Le JavaScript ajoute uniquement des classes ui-*, des attributs data-ui-*
+   *  et des propriétés CSS --ui-*. Il observe aussi le scroll et le DOM.
+   *  Il ne lit jamais le texte pédagogique et ne le modifie jamais.
+   *
+   *  CLÉS DE CONFIGURATION COMPLÉMENTAIRES (facultatives, absentes de DEFAULTS
+   *  et lues avec une valeur de repli) :
+   *    theme.defaultTheme : 'light' | 'dark'  thème si rien n'est détecté
+   *                         (défaut 'light'). Mettre 'dark' si l'app est
+   *                         sombre par défaut SANS classe ni attribut.
+   *    motion.auto        : true (défaut) → dans .ui-home / .ui-subject-home,
+   *                         anime automatiquement les composants ui-* connus
+   *                         (voir AUTO_GROUPS / AUTO_SINGLES ci-dessous).
+   *    motion.replay      : false (défaut) → le contenu re-rendu dans une
+   *                         zone déjà révélée apparaît SANS animation (pas
+   *                         d'animation répétitive au retour sur l'accueil).
+   *    cspNonce           : chaîne. Nonce posé sur les <style> injectés si
+   *                         l'application utilise une Content-Security-Policy.
+   *
+   *  ATTRIBUTS COMPLÉMENTAIRES reconnus dans le HTML :
+   *    data-ui-reveal="fade|rise|title"  variante d'apparition d'un élément
+   *    data-ui-no-motion                 exclut un sous-arbre des animations
+   *
+   *  SÉMANTIQUE DE "exclude" : les éléments exclus (et leurs descendants) ne
+   *  sont jamais animés et ne reçoivent AUCUNE classe via classMap. Il faut y
+   *  placer seulement ce qui doit rester totalement intact : modales, toasts,
+   *  canvas, widgets tiers. Un chronomètre situé dans un workspace est déjà
+   *  protégé des animations. Ne l'ajoutez à exclude que si vous ne voulez pas
+   *  non plus lui appliquer .ui-timer.
+   * ========================================================================*/
+
+  /* ---------- 6.1  État interne ---------- */
+  var REVEAL_CLASSES = ['ui-reveal', 'ui-reveal--fade', 'ui-reveal--title', 'ui-reveal--rise', 'ui-in'];
+  var SKIP_TAGS = /^(SCRIPT|STYLE|TEMPLATE|LINK|META|NOSCRIPT|BR|HR)$/;
+  var AUTO_GROUPS = [            // enfants directs révélés en décalé
+    '.ui-hero', '.ui-subject-hero', '.ui-discipline__grid',
+    '.ui-resource-grid', '.ui-stats', '.ui-chapters', '.ui-grid'
+  ];
+  var AUTO_SINGLES = [           // éléments révélés individuellement
+    '.ui-discipline__head', '.ui-section > .ui-h2', '.ui-section > .ui-eyebrow'
+  ];
+  var DECOR_CLASSES = ['ui-hero__orbit', 'ui-subject-card__glyph'];
+  var STATE_ORDER = ['selected', 'active', 'done', 'correct', 'wrong', 'disabled', 'hidden'];
+  var FINALIZE_MS = 1150;        // durée max d'apparition + marge
+
+  var state = {
+    userCfg: null,
+    cfg: null,
+    started: false,
+    retried: false,
+    initialScanDone: false,
+    roots: [],
+    io: null,
+    mo: null,
+    themeMo: null,
+    ioFired: false,
+    pending: [],
+    timers: [],
+    mqlCleanups: [],
+    rescanTimer: 0,
+    failsafeTimer: 0
+  };
+  var touched = (typeof WeakMap === 'function') ? new WeakMap() : null;
+  var seenZones = (typeof WeakSet === 'function') ? new WeakSet() : null;
+  var selectorCache = {};
+
+  /* ---------- 6.2  Utilitaires ---------- */
+  function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+
+  function isPlainObject(v) {
+    return v !== null && typeof v === 'object' &&
+      Object.prototype.toString.call(v) === '[object Object]';
+  }
+
+  /* Fusion profonde : les objets sont fusionnés et les tableaux remplacés. */
+  function merge(base, extra) {
+    var out = {}, k, v;
+    for (k in base) {
+      if (!has(base, k)) { continue; }
+      v = base[k];
+      out[k] = isPlainObject(v) ? merge(v, {}) : (Array.isArray(v) ? v.slice() : v);
+    }
+    if (isPlainObject(extra)) {
+      for (k in extra) {
+        if (!has(extra, k)) { continue; }
+        v = extra[k];
+        if (isPlainObject(v) && isPlainObject(out[k])) { out[k] = merge(out[k], v); }
+        else if (isPlainObject(v)) { out[k] = merge({}, v); }
+        else if (Array.isArray(v)) { out[k] = v.slice(); }
+        else if (v !== undefined) { out[k] = v; }
+      }
+    }
+    return out;
+  }
+
+  function toList(v) {
+    if (typeof v === 'string') { return v.trim() ? [v.trim()] : []; }
+    if (Array.isArray(v)) {
+      return v.filter(function (s) { return typeof s === 'string' && s.trim(); })
+              .map(function (s) { return s.trim(); });
+    }
+    return [];
+  }
+
+  function log() {
+    if (!state.cfg || !state.cfg.debug || !window.console) { return; }
+    try { console.info.apply(console, ['[ui-refresh]'].concat([].slice.call(arguments))); } catch (e) {}
+  }
+  function warn() {
+    if (!window.console) { return; }
+    try { console.warn.apply(console, ['[ui-refresh]'].concat([].slice.call(arguments))); } catch (e) {}
+  }
+  /* Chaque étape est isolée : une erreur n'interrompt jamais l'application. */
+  function guard(label, fn) {
+    try { return fn(); }
+    catch (err) { warn('Étape ignorée « ' + label + ' » :', err); return undefined; }
+  }
+
+  function isValidSelector(sel) {
+    if (typeof sel !== 'string' || !sel.trim()) { return false; }
+    if (has(selectorCache, sel)) { return selectorCache[sel]; }
+    var ok = !/[{}]|<\//.test(sel);
+    if (ok) {
+      try { document.createDocumentFragment().querySelector(sel); }
+      catch (e) { ok = false; }
+    }
+    if (!ok) { warn('Sélecteur invalide ignoré :', sel); }
+    selectorCache[sel] = ok;
+    return ok;
+  }
+
+  function matches(el, sel) {
+    if (!el || el.nodeType !== 1) { return false; }
+    var fn = el.matches || el.msMatchesSelector || el.webkitMatchesSelector;
+    try { return !!(fn && fn.call(el, sel)); } catch (e) { return false; }
+  }
+
+  function closest(el, sel) {
+    if (!el || !isValidSelector(sel)) { return null; }
+    if (el.closest) { try { return el.closest(sel); } catch (e) { return null; } }
+    while (el && el.nodeType === 1) { if (matches(el, sel)) { return el; } el = el.parentElement; }
+    return null;
+  }
+
+  function closestAny(el, sels) {
+    var list = toList(sels);
+    for (var i = 0; i < list.length; i++) { if (closest(el, list[i])) { return true; } }
+    return false;
+  }
+
+  function uniq(arr) {
+    if (typeof Set === 'function') { return Array.from(new Set(arr)); }
+    return arr.filter(function (x, i) { return arr.indexOf(x) === i; });
+  }
+
+  /* Résout des sélecteurs UNIQUEMENT à l'intérieur des racines, racines
+     comprises. */
+  function findAll(sels) {
+    var out = [];
+    toList(sels).forEach(function (sel) {
+      if (!isValidSelector(sel)) { return; }
+      state.roots.forEach(function (root) {
+        if (matches(root, sel)) { out.push(root); }
+        try { Array.prototype.push.apply(out, root.querySelectorAll(sel)); } catch (e) {}
+      });
+    });
+    return uniq(out);
+  }
+
+  /* ---------- 6.3  Écritures traçables (annulées par destroy()) ---------- */
+  function entryFor(el) {
+    if (!touched) { return null; }
+    var e = touched.get(el);
+    if (!e) { e = { classes: [], attrs: [], props: [] }; touched.set(el, e); }
+    return e;
+  }
+
+  function addClasses(el, classes) {
+    if (!el || !el.classList) { return; }
+    var list = typeof classes === 'string' ? classes.split(/\s+/) : (classes || []);
+    list.forEach(function (c) {
+      if (!c) { return; }
+      if (!/^ui-[a-z0-9_-]+$/i.test(c)) { warn('Classe refusée (préfixe ui- requis) :', c); return; }
+      if (el.classList.contains(c)) { return; }
+      el.classList.add(c);
+      var e = entryFor(el);
+      if (e && e.classes.indexOf(c) < 0) { e.classes.push(c); }
+    });
+  }
+
+  function setAttr(el, name, value, overwrite) {
+    if (!el || name.indexOf('data-ui-') !== 0) { return; }
+    var prev = el.getAttribute(name);
+    if (prev !== null && !overwrite) { return; }
+    if (prev === null) { var e = entryFor(el); if (e && e.attrs.indexOf(name) < 0) { e.attrs.push(name); } }
+    if (prev !== value) { el.setAttribute(name, value); }
+  }
+
+  function setProp(el, name, value) {
+    if (!el || !el.style || name.indexOf('--ui-') !== 0) { return; }
+    if (!el.style.getPropertyValue(name)) {
+      var e = entryFor(el); if (e && e.props.indexOf(name) < 0) { e.props.push(name); }
+    }
+    el.style.setProperty(name, value);
+  }
+
+  function later(fn, ms) {
+    var id = setTimeout(function () {
+      var i = state.timers.indexOf(id); if (i > -1) { state.timers.splice(i, 1); }
+      guard('timer', fn);
+    }, ms);
+    state.timers.push(id);
+    return id;
+  }
+
+  function onMedia(query, fn) {
+    if (!window.matchMedia) { return null; }
+    var mql;
+    try { mql = window.matchMedia(query); } catch (e) { return null; }
+    if (fn) {
+      if (mql.addEventListener) {
+        mql.addEventListener('change', fn);
+        state.mqlCleanups.push(function () { mql.removeEventListener('change', fn); });
+      } else if (mql.addListener) {
+        mql.addListener(fn);
+        state.mqlCleanups.push(function () { mql.removeListener(fn); });
+      }
+    }
+    return mql;
+  }
+
+  function prefersReduced() {
+    try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+    catch (e) { return false; }
+  }
+
+  /* ---------- 6.4  Injection CSS / polices ---------- */
+  function makeStyle(id, text) {
+    var s = document.createElement('style');
+    s.id = id;
+    s.setAttribute('data-ui-patch', VERSION);
+    if (state.cfg && state.cfg.cspNonce) { s.setAttribute('nonce', state.cfg.cspNonce); }
+    /* textContent sur NOTRE balise <style> uniquement (jamais sur l'app). */
+    s.textContent = text;
+    (document.head || document.documentElement).appendChild(s);
+    return s;
+  }
+
+  function injectCss() {
+    if (document.getElementById(STYLE_ID)) { return; }
+    makeStyle(STYLE_ID, CSS.join('\n'));
+  }
+
+  function injectFonts(cfg) {
+    if (!cfg.fonts || !cfg.fonts.loadWebFonts || !cfg.fonts.href) { return; }
+    if (document.getElementById(FONT_LINK_ID)) { return; }
+    var l = document.createElement('link');
+    l.id = FONT_LINK_ID;
+    l.rel = 'stylesheet';
+    l.href = cfg.fonts.href;
+    (document.head || document.documentElement).appendChild(l);
+  }
+
+  /* ---------- 6.5  stateAliases → CSS généré (aucune écriture DOM) ---------- */
+  function splitSelectorList(sel) {
+    var out = [], cur = '', depth = 0, q = null, ch, i;
+    for (i = 0; i < sel.length; i++) {
+      ch = sel.charAt(i);
+      if (q) { cur += ch; if (ch === q && sel.charAt(i - 1) !== '\\') { q = null; } continue; }
+      if (ch === '"' || ch === "'") { q = ch; cur += ch; continue; }
+      if (ch === '(' || ch === '[') { depth++; }
+      else if (ch === ')' || ch === ']') { depth--; }
+      if (ch === ',' && depth === 0) { if (cur.trim()) { out.push(cur.trim()); } cur = ''; continue; }
+      cur += ch;
+    }
+    if (cur.trim()) { out.push(cur.trim()); }
+    return out;
+  }
+
+  function scopeSelector(sel) {
+    if (/^html(?![\w-])/i.test(sel)) { return 'html.ui-patch-on' + sel.slice(4); }
+    if (/^:root(?![\w-])/.test(sel)) { return 'html.ui-patch-on' + sel.slice(5); }
+    return 'html.ui-patch-on ' + sel;
+  }
+
+  function buildAliasCss(cfg) {
+    var aliases = cfg.stateAliases || {}, out = [];
+    Object.keys(aliases).forEach(function (k) {
+      if (STATE_ORDER.indexOf(k) < 0) { warn('stateAliases : état inconnu ignoré :', k); }
+    });
+    STATE_ORDER.forEach(function (st) {
+      var decl = STATE_DECL[st];
+      if (!decl) { return; }
+      toList(aliases[st]).forEach(function (raw) {
+        splitSelectorList(raw).forEach(function (sel) {
+          if (!isValidSelector(sel)) { return; }
+          out.push(scopeSelector(sel) + '{' + decl + '}');
+        });
+      });
+    });
+    return out.join('\n');
+  }
+
+  function injectAliases(cfg) {
+    var old = document.getElementById(ALIAS_STYLE_ID);
+    if (old && old.parentNode) { old.parentNode.removeChild(old); }
+    var css = buildAliasCss(cfg);
+    if (typeof cfg.extraCss === 'string' && cfg.extraCss.trim()) {
+      css += '\n/* extraCss */\n' + cfg.extraCss;
+    }
+    if (css.trim()) { makeStyle(ALIAS_STYLE_ID, css); }
+  }
+
+  /* ---------- 6.6  Thème : LECTURE du système existant ---------- */
+  function themeTargets() {
+    return [document.documentElement, document.body].concat(state.roots)
+      .filter(function (el, i, a) { return el && a.indexOf(el) === i; });
+  }
+
+  function detectTheme() {
+    var t = (state.cfg && state.cfg.theme) || {};
+    var dark = toList(t.darkWhen), light = toList(t.lightWhen);
+    var targets = themeTargets(), i, j;
+    for (i = 0; i < targets.length; i++) {
+      for (j = 0; j < dark.length; j++) { if (isValidSelector(dark[j]) && matches(targets[i], dark[j])) { return 'dark'; } }
+      for (j = 0; j < light.length; j++) { if (isValidSelector(light[j]) && matches(targets[i], light[j])) { return 'light'; } }
+    }
+    if (t.followSystem) {
+      try { if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) { return 'dark'; } } catch (e) {}
+    }
+    return t.defaultTheme === 'dark' ? 'dark' : 'light';
+  }
+
+  function syncTheme() {
+    if (!state.started) { return; }
+    var html = document.documentElement, next = detectTheme();
+    if (html.getAttribute('data-ui-theme') !== next) {
+      html.setAttribute('data-ui-theme', next);
+      log('Thème synchronisé :', next);
+    }
+  }
+
+  function watchTheme(cfg) {
+    var t = cfg.theme || {};
+    if (t.followSystem) { onMedia('(prefers-color-scheme: dark)', syncTheme); }
+    if (t.watch === false || typeof MutationObserver !== 'function') { return; }
+    state.themeMo = new MutationObserver(function (muts) {
+      for (var i = 0; i < muts.length; i++) {
+        var a = muts[i].attributeName || '';
+        if (a === 'style' || a.indexOf('data-ui-') === 0) { continue; }
+        syncTheme();
+        return;
+      }
+    });
+    themeTargets().forEach(function (el) {
+      state.themeMo.observe(el, { attributes: true });
+    });
+  }
+
+  /* ---------- 6.7  Marquage des zones et classMap ---------- */
+  function markZones(cfg) {
+    findAll(cfg.home).forEach(function (el) {
+      addClasses(el, 'ui-home');
+      setAttr(el, 'data-ui-zone', 'home');
+    });
+    var known = SUBJECT_KEYS;
+    [cfg.subjectHomes, cfg.subjects].forEach(function (map) {
+      if (!isPlainObject(map)) { return; }
+      Object.keys(map).forEach(function (k) {
+        if (known.indexOf(k) < 0) { warn('Clé de matière inconnue ignorée :', k, '(attendu : ' + known.join(', ') + ')'); }
+      });
+    });
+    known.forEach(function (key) {
+      findAll(cfg.subjects && cfg.subjects[key]).forEach(function (el) {
+        setAttr(el, 'data-ui-subject', key);
+      });
+      findAll(cfg.subjectHomes && cfg.subjectHomes[key]).forEach(function (el) {
+        addClasses(el, 'ui-subject-home');
+        setAttr(el, 'data-ui-subject', key);
+        setAttr(el, 'data-ui-zone', 'subject-home');
+      });
+    });
+    findAll(cfg.workspaces).forEach(function (el) {
+      addClasses(el, 'ui-workspace');
+      setAttr(el, 'data-ui-zone', 'work');
+    });
+    findAll(cfg.navigation).forEach(function (el) { addClasses(el, 'ui-nav'); });
+  }
+
+  function applyClassMap(cfg) {
+    var map = cfg.classMap;
+    if (!isPlainObject(map)) { return; }
+    Object.keys(map).forEach(function (sel) {
+      var cls = map[sel];
+      if (typeof cls !== 'string' || !cls.trim()) { return; }
+      findAll(sel).forEach(function (el) {
+        if (closestAny(el, cfg.exclude)) { return; }
+        addClasses(el, cls);
+      });
+    });
+  }
+
+  /* Anneaux : recopie aria-valuenow / data-value → --ui-value (0–100). */
+  function syncRing(ring) {
+    if (!ring || !ring.getAttribute) { return; }
+    var raw = ring.getAttribute('data-value'), v;
+    if (raw === null) {
+      raw = ring.getAttribute('aria-valuenow');
+      if (raw === null) { return; }       // valeur posée à la main en inline : respectée
+      var min = parseFloat(ring.getAttribute('aria-valuemin')) || 0;
+      var max = parseFloat(ring.getAttribute('aria-valuemax'));
+      if (!isFinite(max)) { max = 100; }
+      v = max > min ? ((parseFloat(raw) - min) / (max - min)) * 100 : 0;
+    } else {
+      v = parseFloat(raw);
+    }
+    if (!isFinite(v)) { return; }
+    setProp(ring, '--ui-value', String(Math.max(0, Math.min(100, Math.round(v * 10) / 10))));
+  }
+  function syncRings() { findAll('.ui-ring').forEach(syncRing); }
+
+  /* ---------- 6.8  Animations d'apparition ---------- */
+  function zoneOf(el) { return closest(el, '.ui-home, .ui-subject-home'); }
+
+  function motionBlocked(el, cfg) {
+    if (closest(el, '.ui-workspace, [data-ui-no-motion]')) { return true; }
+    if (closestAny(el, cfg.exclude) || closestAny(el, cfg.workspaces)) { return true; }
+    return false;
+  }
+
+  /* Ne jamais animer un élément dont l'app pilote déjà opacity/transform. */
+  function canTakeReveal(el) {
+    if (SKIP_TAGS.test(el.tagName)) { return false; }
+    for (var i = 0; i < DECOR_CLASSES.length; i++) { if (el.classList.contains(DECOR_CLASSES[i])) { return false; } }
+    if (el.classList.contains('ui-revealed') || el.classList.contains('ui-in')) { return false; }
+    if (el.style && (el.style.transform || el.style.opacity || el.style.translate)) { return false; }
+    if (window.getComputedStyle) {
+      var cs = window.getComputedStyle(el);
+      if (cs.position === 'fixed') { return false; }
+      if (!el.classList.contains('ui-reveal')) {
+        if (cs.transform && cs.transform !== 'none') { return false; }
+        if (parseFloat(cs.opacity) < 1) { return false; }
+      }
+    }
+    return true;
+  }
+
+  function variantFor(el) {
+    var v = el.getAttribute('data-ui-reveal');
+    if (v === 'fade' || v === 'rise' || v === 'title') { return 'ui-reveal--' + v; }
+    if (matches(el, '.ui-hero__title, .ui-display, .ui-h1')) { return 'ui-reveal--title'; }
+    return '';
+  }
+
+  function prepare(el, cfg, staggerParent) {
+    if (!state.io || !el || el.nodeType !== 1) { return; }
+    if (state.pending.indexOf(el) > -1) { return; }
+    var zone = zoneOf(el);
+    if (!zone || motionBlocked(el, cfg) || !canTakeReveal(el)) { return; }
+    if (!(cfg.motion && cfg.motion.replay) && state.initialScanDone && seenZones && seenZones.has(zone)) { return; }
+    if (staggerParent) { addClasses(staggerParent, 'ui-stagger'); }
+    addClasses(el, ['ui-reveal', variantFor(el)].filter(Boolean));
+    state.pending.push(el);
+    try { state.io.observe(el); } catch (e) { finalize(el); }
+  }
+
+  function childrenOf(container) {
+    return Array.prototype.filter.call(container.children || [], function (c) { return c.nodeType === 1; });
+  }
+
+  function prepareReveals(cfg) {
+    if (!state.io) { return; }
+    findAll(cfg.animate).forEach(function (el) { prepare(el, cfg, null); });
+    findAll(cfg.cardContainers).forEach(function (box) {
+      if (motionBlocked(box, cfg)) { return; }
+      childrenOf(box).forEach(function (c) { prepare(c, cfg, box); });
+    });
+    var zones = findAll('.ui-home, .ui-subject-home');
+    zones.forEach(function (zone) {
+      try {
+        Array.prototype.forEach.call(zone.querySelectorAll('.ui-reveal:not(.ui-in), [data-ui-reveal]'), function (el) {
+          prepare(el, cfg, null);
+        });
+      } catch (e) {}
+      if (cfg.motion && cfg.motion.auto === false) { return; }
+      AUTO_SINGLES.forEach(function (sel) {
+        try { Array.prototype.forEach.call(zone.querySelectorAll(sel), function (el) { prepare(el, cfg, null); }); } catch (e) {}
+      });
+      AUTO_GROUPS.forEach(function (sel) {
+        var boxes = [];
+        if (matches(zone, sel)) { boxes.push(zone); }
+        try { Array.prototype.push.apply(boxes, zone.querySelectorAll(sel)); } catch (e) {}
+        boxes.forEach(function (box) {
+          childrenOf(box).forEach(function (c) { prepare(c, cfg, box); });
+        });
+      });
+    });
+  }
+
+  function onIntersect(entries) {
+    state.ioFired = true;
+    var cfg = state.cfg, m = (cfg && cfg.motion) || {};
+    var step = Math.max(0, Number(m.staggerMs) || 0);
+    var cap = Math.max(0, Number(m.maxStagger) || 0);
+    var batch = entries.filter(function (e) { return e.isIntersecting || e.intersectionRatio > 0; });
+    batch.sort(function (a, b) {
+      var ra = a.boundingClientRect, rb = b.boundingClientRect;
+      return (ra.top - rb.top) || (ra.left - rb.left);
+    });
+    var parents = [], counts = [];
+    batch.forEach(function (e) {
+      var el = e.target, i = 0, p = el.parentElement;
+      if (p && p.classList.contains('ui-stagger')) {
+        var k = parents.indexOf(p);
+        if (k < 0) { parents.push(p); counts.push(0); k = parents.length - 1; }
+        i = Math.min(counts[k], cap);
+        counts[k]++;
+      }
+      reveal(el, i, step);
+    });
+  }
+
+  function reveal(el, i, step) {
+    var idx = state.pending.indexOf(el);
+    if (idx > -1) { state.pending.splice(idx, 1); }
+    if (state.io) { try { state.io.unobserve(el); } catch (e) {} }
+    if (i) { setProp(el, '--ui-i', String(i)); }
+    addClasses(el, 'ui-in');
+    var zone = zoneOf(el);
+    if (zone && seenZones) { seenZones.add(zone); }
+    later(function () { finalize(el); }, FINALIZE_MS + (i || 0) * (step || 0));
+  }
+
+  /* Fin d'apparition : on retire l'état d'animation pour rendre la main aux
+     transitions normales (survol des cartes, etc.). */
+  function finalize(el) {
+    var idx = state.pending.indexOf(el);
+    if (idx > -1) { state.pending.splice(idx, 1); }
+    if (state.io) { try { state.io.unobserve(el); } catch (e) {} }
+    REVEAL_CLASSES.forEach(function (c) { el.classList.remove(c); });
+    if (el.style && el.style.getPropertyValue('--ui-i')) { el.style.removeProperty('--ui-i'); }
+    addClasses(el, 'ui-revealed');
+  }
+
+  function revealAll() {
+    state.pending.slice().forEach(finalize);
+    state.pending = [];
+  }
+
+  function disableMotion(reason) {
+    revealAll();
+    var html = document.documentElement;
+    html.classList.remove('ui-motion-ready');
+    if (state.io) { try { state.io.disconnect(); } catch (e) {} state.io = null; }
+    log('Animations désactivées :', reason);
+  }
+
+  /* Filet de sécurité : si l'observer ne s'est jamais déclenché, tout est
+     révélé. Sinon, les éléments visibles à l'écran sont révélés. */
+  function scheduleFailsafe() {
+    var ms = Number(state.cfg && state.cfg.motion && state.cfg.motion.failsafeMs) || 3000;
+    if (state.failsafeTimer) { clearTimeout(state.failsafeTimer); }
+    state.failsafeTimer = setTimeout(function () {
+      state.failsafeTimer = 0;
+      guard('failsafe', function () {
+        if (!state.pending.length) { return; }
+        if (!state.ioFired) { disableMotion('IntersectionObserver inactif (failsafe)'); return; }
+        var vh = window.innerHeight || document.documentElement.clientHeight;
+        state.pending.slice().forEach(function (el) {
+          var r = el.getBoundingClientRect();
+          if ((r.width || r.height) && r.bottom > 0 && r.top < vh) { reveal(el, 0, 0); }
+        });
+      });
+    }, ms);
+  }
+
+  function setupMotion(cfg) {
+    var m = cfg.motion || {}, html = document.documentElement;
+    if (prefersReduced()) { addClasses(html, 'ui-reduced-motion'); }
+    onMedia('(prefers-reduced-motion: reduce)', function (e) {
+      if (e && e.matches) { addClasses(html, 'ui-reduced-motion'); disableMotion('prefers-reduced-motion'); }
+      else { html.classList.remove('ui-reduced-motion'); }
+    });
+    if (m.enabled === false || prefersReduced()) { return false; }
+    if (typeof window.IntersectionObserver !== 'function') { log('IntersectionObserver indisponible : tout reste visible.'); return false; }
+    try {
+      state.io = new IntersectionObserver(function (entries) {
+        try { onIntersect(entries); } catch (err) { warn('Erreur animation :', err); disableMotion('erreur'); }
+      }, {
+        threshold: typeof m.threshold === 'number' ? m.threshold : 0.12,
+        rootMargin: typeof m.rootMargin === 'string' ? m.rootMargin : '0px 0px -8% 0px'
+      });
+    } catch (e) { state.io = null; return false; }
+    setProp(html, '--ui-stagger', (Math.max(0, Number(m.staggerMs) || 0)) + 'ms');
+    addClasses(html, 'ui-motion-ready');   // l'état caché n'existe qu'à partir d'ici
+    return true;
+  }
+
+  /* ---------- 6.9  Scan et observation du DOM dynamique ---------- */
+  function scan() {
+    if (!state.started) { return; }
+    var cfg = state.cfg;
+    guard('zones', function () { markZones(cfg); });
+    guard('classMap', function () { applyClassMap(cfg); });
+    guard('rings', syncRings);
+    guard('reveal', function () { prepareReveals(cfg); });
+    if (state.io && state.pending.length) { scheduleFailsafe(); }
+    state.initialScanDone = true;
+  }
+
+  function scheduleRescan() {
+    if (state.rescanTimer) { clearTimeout(state.rescanTimer); }
+    state.rescanTimer = setTimeout(function () { state.rescanTimer = 0; scan(); }, 120);
+  }
+
+  function observeDom(cfg) {
+    if (cfg.observeDom === false || typeof MutationObserver !== 'function') { return; }
+    state.mo = new MutationObserver(function (muts) {
+      var need = false;
+      for (var i = 0; i < muts.length; i++) {
+        var m = muts[i];
+        if (m.type === 'childList' && !need) {
+          /* Seuls les ajouts d'éléments déclenchent un rescan : la mise à
+             jour d'un texte (chronomètre, score) est ignorée. */
+          for (var j = 0; j < m.addedNodes.length; j++) {
+            if (m.addedNodes[j].nodeType === 1) { need = true; break; }
+          }
+        } else if (m.type === 'attributes') {
+          var ring = closest(m.target, '.ui-ring');
+          if (ring) { guard('ring', function () { syncRing(ring); }); }
+        }
+      }
+      if (need) { scheduleRescan(); }
+    });
+    state.roots.forEach(function (r) {
+      state.mo.observe(r, {
+        childList: true, subtree: true,
+        attributes: true, attributeFilter: ['aria-valuenow', 'data-value']
+      });
+    });
+  }
+
+  /* ==========================================================================
+   *  §7  API PUBLIQUE ET DÉMARRAGE
+   *
+   *  window.APP_UI_PATCH = {
+   *    __loaded, version,
+   *    init(config)  → (re)démarre avec une configuration ; renvoie true/false
+   *    refresh()     → rescanne (à appeler après un rendu atypique) ;
+   *                    redémarre si les racines ont été remplacées
+   *    syncTheme()   → relit le thème de l'app (si basculé via style inline)
+   *    revealAll()   → révèle immédiatement tout élément en attente
+   *    destroy()     → annule TOUT ce que le patch a ajouté
+   *    getConfig()   → copie de la configuration effective
+   *    isActive()    → booléen
+   *  }
+   *  Aucune de ces méthodes n'est requise : le démarrage est automatique.
+   * ========================================================================*/
+  function resolveRoots(cfg) {
+    var out = [];
+    toList(cfg.roots).forEach(function (sel) {
+      if (!isValidSelector(sel)) { return; }
+      try { Array.prototype.push.apply(out, document.querySelectorAll(sel)); } catch (e) {}
+    });
+    return uniq(out);
+  }
+
+  function start(userCfg) {
+    if (state.started) { destroy(); }
+    if (userCfg !== undefined) { state.userCfg = userCfg; }
+    var cfg = merge(DEFAULTS, state.userCfg || {});
+    state.cfg = cfg;
+    if (cfg.enabled === false) { log('Patch désactivé par configuration.'); return false; }
+
+    guard('css', injectCss);
+    guard('fonts', function () { injectFonts(cfg); });
+
+    var roots = resolveRoots(cfg);
+    if (!roots.length) {
+      if (toList(cfg.roots).length) {
+        log('Aucune racine trouvée pour', cfg.roots, '— nouvel essai au chargement complet.');
+        if (!state.retried && document.readyState !== 'complete') {
+          state.retried = true;
+          window.addEventListener('load', function () { guard('retry', function () { start(); }); }, { once: true });
+        }
+      } else {
+        log('Aucune configuration "roots" : patch inerte (CSS seul).');
+      }
+      return false;
+    }
+
+    state.roots = roots;
+    state.started = true;
+    state.initialScanDone = false;
+    state.ioFired = false;
+
+    var html = document.documentElement;
+    addClasses(html, 'ui-patch-on');
+    roots.forEach(function (r) { addClasses(r, 'ui-root'); });
+
+    guard('aliases', function () { injectAliases(cfg); });
+    guard('theme', function () { syncTheme(); watchTheme(cfg); });
+    guard('motion', function () { setupMotion(cfg); });
+    scan();
+    guard('observe', function () { observeDom(cfg); });
+
+    log('Actif —', roots.length, 'racine(s),', state.pending.length, 'élément(s) à révéler.');
+    return true;
+  }
+
+  function destroy() {
+    if (state.io) { try { state.io.disconnect(); } catch (e) {} state.io = null; }
+    if (state.mo) { try { state.mo.disconnect(); } catch (e) {} state.mo = null; }
+    if (state.themeMo) { try { state.themeMo.disconnect(); } catch (e) {} state.themeMo = null; }
+    state.mqlCleanups.forEach(function (fn) { try { fn(); } catch (e) {} });
+    state.mqlCleanups = [];
+    state.timers.forEach(clearTimeout); state.timers = [];
+    if (state.rescanTimer) { clearTimeout(state.rescanTimer); state.rescanTimer = 0; }
+    if (state.failsafeTimer) { clearTimeout(state.failsafeTimer); state.failsafeTimer = 0; }
+
+    var html = document.documentElement;
+    html.classList.remove('ui-motion-ready');   // rend tout visible en premier
+
+    if (touched) {
+      var nodes = [html];
+      try {
+        Array.prototype.push.apply(nodes, document.querySelectorAll(
+          '[class*="ui-"], [data-ui-subject], [data-ui-zone], [style*="--ui-"]'));
+      } catch (e) {}
+      uniq(nodes).forEach(function (el) {
+        var e = touched.get(el);
+        if (!e) { return; }
+        e.classes.forEach(function (c) { el.classList.remove(c); });
+        e.attrs.forEach(function (a) { el.removeAttribute(a); });
+        e.props.forEach(function (p) { el.style.removeProperty(p); });
+        touched.delete(el);
+      });
+    }
+    ['ui-patch-on', 'ui-motion-ready', 'ui-reduced-motion'].forEach(function (c) { html.classList.remove(c); });
+    html.removeAttribute('data-ui-theme');
+    html.style.removeProperty('--ui-stagger');
+
+    var alias = document.getElementById(ALIAS_STYLE_ID);
+    if (alias && alias.parentNode) { alias.parentNode.removeChild(alias); }
+
+    state.pending = [];
+    state.roots = [];
+    state.started = false;
+    state.initialScanDone = false;
+    return true;
+  }
+
+  function refresh() {
+    if (!state.started) { return start(); }
+    var detached = state.roots.some(function (r) { return !document.documentElement.contains(r); });
+    if (detached) { return start(); }
+    syncTheme();
+    scan();
+    return true;
+  }
+
+  window.APP_UI_PATCH = {
+    __loaded: true,
+    version: VERSION,
+    init: function (config) { return guard('init', function () { return start(config || window.APP_UI_PATCH_CONFIG || {}); }) || false; },
+    refresh: function () { return guard('refresh', refresh) || false; },
+    syncTheme: function () { guard('syncTheme', syncTheme); },
+    revealAll: function () { guard('revealAll', revealAll); },
+    destroy: function () {
+      guard('destroy', destroy);
+      var s = document.getElementById(STYLE_ID);
+      if (s && s.parentNode) { s.parentNode.removeChild(s); }
+      var f = document.getElementById(FONT_LINK_ID);
+      if (f && f.parentNode) { f.parentNode.removeChild(f); }
+    },
+    getConfig: function () { return state.cfg ? merge(state.cfg, {}) : null; },
+    isActive: function () { return state.started; }
+  };
+
+  function boot() {
+    guard('boot', function () { start(window.APP_UI_PATCH_CONFIG || {}); });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot, { once: true });
+  } else {
+    boot();
+  }
+
+  /* ==========================================================================
+   *  §8  PROCÉDURE DE FUSION ET CHECKLIST DE VÉRIFICATION
+   *  (L'auteur du patch n'a PAS testé le HTML final, qu'il ne possède pas.
+   *   Chaque point doit être vérifié après fusion.)
+   * ==========================================================================
+   *
+   *  PROCÉDURE CONSEILLÉE POUR L'IA DE FUSION
+   *  ----------------------------------------
+   *   1. Lire le HTML : repérer la racine, le menu principal, les 4 accueils
+   *      de matière, les vues de travail (cours, fiches, flashcards, QCM,
+   *      exercices, outils), la navigation et le système de thème.
+   *   2. Repérer les classes d'état des moteurs (selected, correct, wrong,
+   *      active, flipped, done…) et la façon dont les vues sont masquées.
+   *   3. Écrire window.APP_UI_PATCH_CONFIG avec des sélecteurs RÉELS (§2.3).
+   *   4. Remplir classMap avec parcimonie : composants visuels seulement.
+   *      Ne jamais mapper ui-reveal, ui-workspace ou ui-home via classMap
+   *      (utiliser les clés dédiées).
+   *   5. Remplir stateAliases avec les classes d'état réelles.
+   *   6. Ajouts HTML facultatifs (§2.6) : enveloppes et classes ui-* sur les
+   *      accueils uniquement, à l'extérieur des conteneurs parcourus par
+   *      les moteurs. Ne jamais déplacer d'élément porteur d'id ou d'écouteur.
+   *   7. Placer la config puis le patch en fin de <body>, APRÈS les scripts.
+   *   8. Activer debug:true pour vérifier dans la console, puis le remettre
+   *      à false.
+   *   9. Si le CSS existant de l'app entre en conflit avec un composant ui-*
+   *      (ex. un .card avec !important), ne pas supprimer le CSS d'origine :
+   *      ajouter une règle ciblée dans extraCss.
+   *
+   *  CHECKLIST APRÈS FUSION (cocher chaque ligne)
+   *  --------------------------------------------
+   *  Navigation
+   *   [ ] Le menu principal ouvre les 4 matières (Électricité, Optique,
+   *       Atomistique, Cinétique) ; chaque matière a son accent de couleur.
+   *   [ ] Retour à l'accueil, changement d'onglet et bouton « précédent »
+   *       fonctionnent comme avant.
+   *   [ ] Aucune vue masquée n'est réaffichée par erreur ([hidden],
+   *       .hidden, display:none conservés).
+   *  Contenus et moteurs
+   *   [ ] Cours et fiches : ouverture, défilement et sommaires inchangés.
+   *   [ ] QCM : sélection, validation, correction, score ; les états
+   *       sélectionné / correct / faux sont bien distincts (stateAliases).
+   *   [ ] Flashcards : retournement intact (aucun transform du patch),
+   *       navigation suivante / précédente, compteur.
+   *   [ ] Exercices type DS : énoncés, indices, corrections dépliables.
+   *   [ ] Chronomètres : démarrage, pause, remise à zéro ; aucun
+   *       mouvement ni décalage des chiffres (tabular-nums).
+   *   [ ] Calculateurs : saisie, unités, résultats identiques à avant.
+   *   [ ] Progression : valeurs identiques avant et après le patch,
+   *       sauvegarde et rechargement OK, rien n'est réinitialisé.
+   *  Formules
+   *   [ ] KaTeX : formules en ligne et centrées correctement rendues ;
+   *       défilement horizontal des longues formules sur mobile.
+   *   [ ] mhchem (\ce{…}) : flèches, états, charges corrects.
+   *   [ ] Formules dans les encadrés et les cartes : pas de majuscules
+   *       forcées ni d'interlettrage parasite.
+   *  Thème
+   *   [ ] Le bouton de thème de l'app bascule clair / sombre ;
+   *       html[data-ui-theme] suit immédiatement.
+   *   [ ] Contraste lisible dans les deux thèmes (texte, encadrés,
+   *       réponses QCM, tableaux, champs).
+   *   [ ] Le choix de thème est toujours mémorisé par l'app.
+   *  Responsive (320, 360, 390, 430, 768, 1024, 1440 px)
+   *   [ ] Aucun débordement horizontal (tester document.documentElement
+   *       .scrollWidth === clientWidth).
+   *   [ ] Titres sans débordement ; cartes à la largeur de l'écran.
+   *   [ ] Zones tactiles ≥ 44 px ; onglets défilables au doigt.
+   *   [ ] Tableaux et formules lisibles (défilement interne si besoin).
+   *   [ ] iPhone avec encoche : safe areas respectées (barre, bas de page).
+   *   [ ] Pas de zoom automatique iOS au focus des champs (16 px).
+   *  Animations
+   *   [ ] Accueils : apparition douce, cartes décalées, une seule fois.
+   *   [ ] Espaces de travail : AUCUNE animation d'apparition.
+   *   [ ] Mode « réduire les animations » du système : tout apparaît
+   *       immédiatement, l'orbite décorative est figée.
+   *   [ ] JavaScript du patch désactivé ou en erreur : tout reste visible.
+   *   [ ] Aucun élément ne reste invisible après 3 s (failsafe).
+   *  Intégrité technique
+   *   [ ] Console sans erreur ni avertissement [ui-refresh] inattendu.
+   *   [ ] Aucun conflit de noms globaux (seul window.APP_UI_PATCH est créé).
+   *   [ ] localStorage identique avant et après un parcours complet.
+   *   [ ] window.APP_UI_PATCH.destroy() restaure l'apparence d'origine
+   *       sans casser l'app (test de réversibilité).
+   *
+   *  FIN DU FICHIER ui-refresh.patch.js
+   * ========================================================================*/
+
+})(typeof window !== 'undefined' ? window : null,
+   typeof document !== 'undefined' ? document : null);
+
+

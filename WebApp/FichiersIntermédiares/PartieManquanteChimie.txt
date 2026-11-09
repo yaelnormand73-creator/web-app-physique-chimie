@@ -1,0 +1,999 @@
+<script>
+(function () {
+  'use strict';
+
+  const P = window.PHY;
+
+  if (!P) {
+    console.error('Impossible de charger les données de physique.');
+    return;
+  }
+
+  if (P.__revisionContenuAjoute) return;
+  P.__revisionContenuAjoute = true;
+
+  P.fiches = P.fiches || [];
+  P.cards = P.cards || [];
+  P.qcm = P.qcm || [];
+
+  /* =====================================================================
+     FICHES DE RÉVISION
+     ===================================================================== */
+  P.fiches.push(
+  {
+    id: 'fiche_001',
+    title: 'Conventions de signes et mesures algébriques',
+    th: 'meth',
+    exam: ['cc2', 'ccf'],
+    html: `
+      <h3>Orientation de l'axe optique</h3>
+      <p>L'axe optique est orienté dans le <b>sens de propagation de la lumière incidente</b> (en général de gauche à droite). L'axe transversal est orienté vers le haut. Dans les annales (CC2 2025), les angles sont comptés positivement dans le sens trigonométrique ; certains sujets (CCF 2017) précisent au contraire que les angles ne sont pas orientés : lisez toujours l'en-tête.</p>
+      <div class="box def">
+        <div class="box-title">Mesure algébrique</div>
+        $\\overline{AB}$ est positive si l'on va de A vers B dans le sens positif de l'axe, négative sinon.
+        $$\\overline{AB}=-\\overline{BA} \\qquad \\overline{AC}=\\overline{AB}+\\overline{BC}\\ \\text{(Chasles)}$$
+      </div>
+      <h3>Lecture des signes</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Système</th><th>Objet réel</th><th>Image réelle</th><th>Autre</th></tr>
+        <tr><td>Lentille (origine O)</td><td>$\\overline{OA}\\lt 0$</td><td>$\\overline{OA'}\\gt 0$</td><td>$f'\\gt 0$ : convergente</td></tr>
+        <tr><td>Dioptre plan (origine H)</td><td>$\\overline{HA}\\lt 0$</td><td>$\\overline{HA'}\\gt 0$</td><td>$\\gamma=+1$</td></tr>
+        <tr><td>Miroir (origine S ou H)</td><td>$\\overline{SA}\\lt 0$</td><td>$\\overline{SA'}\\lt 0$ (la lumière repart)</td><td>$\\overline{SC}\\lt 0$ : concave</td></tr>
+      </table></div>
+      <div class="box key">
+        <div class="box-title">Grandissement</div>
+        $\\gamma\\gt 0$ : image droite ; $\\gamma\\lt 0$ : image renversée ; $|\\gamma|\\gt 1$ : image agrandie.
+      </div>
+      <div class="box warn">
+        <div class="box-title">Piège n°1 des copies</div>
+        L'énoncé donne des <b>distances</b> (positives). C'est à vous de mettre le signe : « objet à 30 cm devant la lentille » se traduit par $\\overline{OA}=-30$ cm.
+      </div>
+      <h3>Unités</h3>
+      <p>Vergence en dioptries : $1\\ \\delta = 1\\ \\text{m}^{-1}$. Il faut donc toujours exprimer $f'$ en mètres avant de calculer $V=1/f'$. Les angles des formules approchées ($\\tan\\alpha\\approx\\alpha$) sont en <b>radians</b>.</p>
+    `
+  },
+  {
+    id: 'fiche_002',
+    title: 'Méthode générale de résolution d\u2019un exercice d\u2019optique',
+    th: 'meth',
+    exam: ['cc2', 'ccf'],
+    html: `
+      <div class="box met">
+        <div class="box-title">Les 6 étapes</div>
+        <ol>
+          <li><b>Schéma</b> : placer les éléments, indiquer le sens de la lumière, orienter l'axe.</li>
+          <li><b>Chaîne d'images</b> : écrire $AB \\xrightarrow{S_1} A_1B_1 \\xrightarrow{S_2} A'B'$.</li>
+          <li><b>Pour chaque système</b> : choisir l'origine (O, H, S), traduire les données en mesures algébriques.</li>
+          <li><b>Passage d'un système au suivant</b> par Chasles : $\\overline{O_2A_1}=\\overline{O_2O_1}+\\overline{O_1A_1}=\\overline{O_1A_1}-e$.</li>
+          <li><b>Calcul littéral d'abord</b>, application numérique ensuite (avec unités).</li>
+          <li><b>Contrôle</b> : signe cohérent avec la nature (image sur écran donc réelle), ordre de grandeur réaliste.</li>
+        </ol>
+      </div>
+      <h3>Nature d'un objet intermédiaire</h3>
+      <p>L'image $A_1$ donnée par $S_1$ sert d'objet à $S_2$. Si $A_1$ se trouve <b>avant</b> $S_2$, c'est un objet réel pour $S_2$. Si $A_1$ se trouve <b>après</b> $S_2$ (la lumière rencontre $S_2$ avant d'avoir convergé), c'est un objet <b>virtuel</b>.</p>
+      <div class="box ex">
+        <div class="box-title">Exemple (création pédagogique)</div>
+        $f'_1=10$ cm, $e=\\overline{O_1O_2}=7$ cm, objet à l'infini : $\\overline{O_1A_1}=10$ cm donc $\\overline{O_2A_1}=10-7=+3$ cm $\\gt 0$ : objet virtuel pour $L_2$.
+      </div>
+      <h3>Tracés</h3>
+      <p>Rayons réels en traits pleins, prolongements (rayons virtuels) en pointillés, flèche indiquant le sens de propagation sur chaque rayon.</p>
+      <h3>Angles et objets à l'infini</h3>
+      <p>Pour un objet à l'infini vu sous l'angle $\\alpha$ : l'image est dans le plan focal image, de taille $|A_1B_1|=f'_1\\,|\\alpha|$ (rayon passant par le centre optique, conditions de Gauss).</p>
+    `
+  },
+  {
+    id: 'fiche_003',
+    title: 'Erreurs classiques et réflexes de DS',
+    th: 'meth',
+    exam: ['cc2', 'ccf'],
+    html: `
+      <div class="box warn">
+        <div class="box-title">Les erreurs les plus fréquentes</div>
+        <ul>
+          <li>Oublier le signe moins d'un objet réel ($\\overline{OA}\\lt 0$).</li>
+          <li>Calculer une vergence avec $f'$ en cm : $f'=5$ cm donne $V=20\\ \\delta$, pas $0{,}2$.</li>
+          <li>Confondre <b>grandissement</b> $\\gamma$ (rapport de tailles, sans unité) et <b>grossissement</b> $G$ (rapport d'angles).</li>
+          <li>Écrire la conjugaison du dioptre plan à l'envers : c'est $\\dfrac{n_2}{\\overline{HA'}}=\\dfrac{n_1}{\\overline{HA}}$, avec $n_1$ le milieu de l'<b>objet</b>.</li>
+          <li>Oublier que la lumière revient en arrière après un miroir : une image réelle d'un miroir est <b>devant</b> lui.</li>
+          <li>Utiliser $\\tan\\alpha\\approx\\alpha$ avec des degrés ou des minutes d'arc : convertir en radians ($1' = \\pi/(180\\times 60)\\approx 2{,}9\\times10^{-4}$ rad).</li>
+          <li>Oublier que l'objet de la 2<sup>e</sup> lentille peut être virtuel.</li>
+          <li>Dire qu'une image virtuelle « n'existe pas » : elle est visible à l'œil (à travers le système), mais pas sur un écran.</li>
+        </ul>
+      </div>
+      <div class="box key">
+        <div class="box-title">Réflexes de vérification</div>
+        <ul>
+          <li>Image sur un écran, sur une rétine, sur une plaque photo : elle doit être <b>réelle</b>.</li>
+          <li>Lunette ou télescope afocal : $\\overline{O_1O_2}=f'_1+f'_2$ et $|G|=|f'_1/f'_2|$.</li>
+          <li>Dioptre plan et miroir plan : $\\gamma=+1$ toujours.</li>
+          <li>Pouvoir séparateur : comparer $|G|\\times$(angle à l'œil nu) au pouvoir séparateur de l'œil.</li>
+        </ul>
+      </div>
+    `
+  },
+  {
+    id: 'fiche_004',
+    title: 'Les trois modèles de la lumière et les principes de l\u2019optique géométrique',
+    th: 'princ',
+    exam: ['cc2', 'ccf'],
+    html: `
+      <h3>Trois façons de décrire la lumière</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Modèle</th><th>La lumière est…</th><th>Phénomènes expliqués</th><th>Échelle</th></tr>
+        <tr><td>Optique physique</td><td>une onde électromagnétique</td><td>interférences, diffraction, polarisation</td><td>obstacles $\\sim\\lambda$ ou $\\lt\\lambda$</td></tr>
+        <tr><td>Optique quantique</td><td>des photons</td><td>couleur des objets, spectres, laser</td><td>$\\ll\\lambda$</td></tr>
+        <tr><td>Optique géométrique</td><td>des rayons lumineux</td><td>réflexion, réfraction, dispersion, images</td><td>$d\\gg\\lambda$</td></tr>
+      </table></div>
+      <div class="box def">
+        <div class="box-title">Condition de validité</div>
+        L'optique géométrique est valable tant que $\\lambda\\ll d$, où $d$ est la taille des ouvertures et des obstacles. Sinon, la diffraction devient importante.
+      </div>
+      <h3>Principe de Fermat (1657)</h3>
+      <p>La lumière suit une trajectoire telle que la durée du parcours est minimale. Dans un milieu homogène, cette durée est proportionnelle à la longueur parcourue, donc le trajet est une ligne droite.</p>
+      <div class="box key">
+        <div class="box-title">Les trois principes</div>
+        <ol>
+          <li>Dans un milieu <b>homogène, transparent, isotrope</b>, la lumière se propage en ligne droite.</li>
+          <li>Les rayons lumineux sont <b>indépendants</b> (pas d'interférences en optique géométrique).</li>
+          <li><b>Retour inverse</b> : le trajet suivi est indépendant du sens de parcours.</li>
+        </ol>
+      </div>
+      <h3>Vocabulaire</h3>
+      <ul>
+        <li><b>Homogène</b> : même composition (même indice) en tout point. <b>Isotrope</b> : mêmes propriétés dans toutes les directions.</li>
+        <li><b>Transparent</b> : laisse passer la lumière sans atténuation. <b>Absorbant</b> : en laisse passer une partie. <b>Opaque</b> : ne la laisse pas passer.</li>
+        <li>Faisceau <b>convergent</b> (vers un point), <b>divergent</b> (issu d'un point), <b>parallèle</b> (source à l'infini).</li>
+        <li>Lumière <b>monochromatique</b> (une seule $\\lambda$, laser) ; <b>polychromatique</b> à spectre continu (Soleil) ou discret (lampe à vapeur de sodium).</li>
+      </ul>
+    `
+  },
+  {
+    id: 'fiche_005',
+    title: 'Indice de réfraction, vitesse, longueur d\u2019onde et loi de Cauchy',
+    th: 'princ',
+    exam: ['cc2'],
+    html: `
+      <div class="box def">
+        <div class="box-title">Indice de réfraction (sans unité)</div>
+        $$n=\\frac{c}{v}\\qquad c\\approx 3{,}00\\times10^{8}\\ \\text{m·s}^{-1}$$
+        Comme $v\\le c$, on a $n\\ge 1$ ($n=1$ dans le vide, $n\\approx1$ dans l'air). Plus $n$ est grand, plus le milieu est <b>réfringent</b> et plus la lumière y est ralentie.
+      </div>
+      <div class="table-wrap"><table>
+        <tr><th>Milieu</th><th>Air</th><th>Eau</th><th>Verre</th><th>Cristal</th><th>Diamant</th></tr>
+        <tr><td>$n$</td><td>≈ 1</td><td>1,33</td><td>1,5</td><td>1,6</td><td>2,42</td></tr>
+        <tr><td>$v$ (km/s)</td><td>≈ 300 000</td><td>225 000</td><td>200 000</td><td>188 000</td><td>124 000</td></tr>
+      </table></div>
+      <h3>Fréquence et longueur d'onde</h3>
+      <div class="box key">
+        <div class="box-title">Ce qui change et ce qui ne change pas</div>
+        La <b>fréquence</b> $f$ ne dépend que de la source : elle ne change pas d'un milieu à l'autre.
+        $$\\lambda_0=\\frac{c}{f}=cT\\qquad \\lambda=\\frac{v}{f}=\\frac{\\lambda_0}{n}$$
+        Dans un milieu matériel, la longueur d'onde est donc plus courte ($\\lambda\\lt\\lambda_0$). C'est pourquoi on caractérise une radiation par sa longueur d'onde <b>dans le vide</b>.
+      </div>
+      <h3>Dispersion : loi empirique de Cauchy (domaine visible)</h3>
+      $$n(\\lambda)=A+\\frac{B}{\\lambda^2}\\qquad A\\ \\text{sans unité},\\ B\\ \\text{en m}^2$$
+      <p>$n$ augmente quand $\\lambda$ diminue : $n_{\\text{bleu}}\\gt n_{\\text{rouge}}$. On détermine $A$ et $B$ en traçant $n$ en fonction de $1/\\lambda^2$ : on obtient une droite de pente $B$ et d'ordonnée à l'origine $A$. L'indice dépend aussi de la température, de la pression et de l'humidité.</p>
+      <div class="box ex">
+        <div class="box-title">Application (inspirée du TD 1)</div>
+        Fibre de 3 km, $n_b=1{,}48$ : $t=\\dfrac{nL}{c}=\\dfrac{1{,}48\\times3000}{3\\times10^8}=14{,}8\\ \\mu$s. Pour le rouge ($n_r=1{,}45$) : 14,5 µs. Le rouge, moins ralenti, arrive en premier.
+      </div>
+    `
+  },
+  {
+    id: 'fiche_006',
+    title: 'Lois de Snell-Descartes',
+    th: 'snell',
+    exam: ['cc2', 'ccf'],
+    html: `
+      <h3>Vocabulaire</h3>
+      <p><b>Dioptre</b> : surface séparant deux milieux transparents d'indices différents. <b>Point d'incidence</b> I. <b>Normale</b> : droite perpendiculaire au dioptre en I. <b>Plan d'incidence</b> : plan contenant le rayon incident et la normale. Tous les angles sont mesurés <b>par rapport à la normale</b>.</p>
+      <div class="box def">
+        <div class="box-title">Les trois lois</div>
+        <ol>
+          <li>Les rayons réfléchi et réfracté sont dans le plan d'incidence.</li>
+          <li>Réflexion : $i_1'=i_1$.</li>
+          <li>Réfraction : $$n_1\\sin i_1=n_2\\sin i_2$$</li>
+        </ol>
+      </div>
+      <div class="table-wrap"><table>
+        <tr><th>Situation</th><th>Conséquence</th></tr>
+        <tr><td>$n_2\\gt n_1$ (vers plus réfringent)</td><td>le rayon se rapproche de la normale : $i_2\\lt i_1$. La réfraction existe toujours, avec $i_2\\le i_{2l}$ où $\\sin i_{2l}=n_1/n_2$.</td></tr>
+        <tr><td>$n_2\\lt n_1$ (vers moins réfringent)</td><td>le rayon s'éloigne de la normale : $i_2\\gt i_1$. Réflexion totale possible.</td></tr>
+        <tr><td>$n_1=n_2$</td><td>pas de déviation ni de réflexion.</td></tr>
+      </table></div>
+      <div class="box key">
+        <div class="box-title">Approximation paraxiale (conditions de Gauss)</div>
+        Pour de petits angles en radians : $\\sin i\\approx\\tan i\\approx i$, d'où $n_1 i_1\\approx n_2 i_2$.
+      </div>
+      <h3>Lame à faces parallèles (vitre)</h3>
+      <p>$n_{\\text{air}}\\sin i=n\\sin r=n_{\\text{air}}\\sin i'$ donc $i'=i$ : le rayon émergent est <b>parallèle</b> au rayon incident, simplement décalé latéralement. Si les faces ne sont pas parallèles, on obtient un prisme et le rayon est dévié.</p>
+      <h3>Réflexion spéculaire ou diffuse</h3>
+      <p>Une surface lisse (rugosité $\\lt\\lambda/4$) réfléchit dans une seule direction (miroir). Une surface rugueuse diffuse la lumière dans toutes les directions (écran, verre dépoli).</p>
+      <div class="box ex">
+        <div class="box-title">Exemple (inspiré du TD 1.2.3)</div>
+        Air vers verre ($n=1{,}47$), $i=40^\\circ$ : $\\sin r=\\sin40^\\circ/1{,}47=0{,}437$, donc $r\\approx25{,}9^\\circ$.
+      </div>
+    `
+  },
+  {
+    id: 'fiche_007',
+    title: 'Angle limite, réflexion totale, fibre optique et prisme à réflexion totale',
+    th: 'snell',
+    exam: ['cc2'],
+    html: `
+      <div class="box def">
+        <div class="box-title">Angle critique (passage vers un milieu moins réfringent, $n_1\\gt n_2$)</div>
+        $$\\sin i_c=\\frac{n_2}{n_1}$$
+        Si $i_1\\gt i_c$, il n'y a plus de rayon réfracté : toute la lumière est réfléchie. C'est la <b>réflexion totale</b>.
+      </div>
+      <div class="table-wrap"><table>
+        <tr><th>Interface</th><th>$i_c$</th></tr>
+        <tr><td>eau ($n=1{,}33$) / air</td><td>≈ 48,8°</td></tr>
+        <tr><td>verre ($n=1{,}5$) / air</td><td>≈ 41,8°</td></tr>
+        <tr><td>verre ($n=1{,}47$) / air</td><td>≈ 42,9°</td></tr>
+      </table></div>
+      <div class="box warn">
+        <div class="box-title">Condition double</div>
+        La réflexion totale nécessite à la fois $n_1\\gt n_2$ <b>et</b> $i_1\\gt i_c$. Elle est impossible en entrant dans un milieu plus réfringent.
+      </div>
+      <h3>Prisme isocèle rectangle (périscope, CC2 2016 et TD 2.3.2)</h3>
+      <p>La lumière entre et sort sous incidence normale, donc sans déviation. Sur l'hypoténuse, l'angle d'incidence vaut 45°. Pour une réflexion totale :</p>
+      $$\\sin45^\\circ\\ge\\frac{1}{n}\\iff n\\ge\\sqrt2\\approx1{,}41$$
+      <p>Deux prismes de ce type placés tête-bêche renvoient la lumière en sens inverse (deux réflexions de 90°).</p>
+      <h3>Fibre optique à saut d'indice (TD 2.2.2)</h3>
+      <p>Le cœur ($n_c$) est entouré d'une gaine ($n_g\\lt n_c$). Le rayon reste guidé si l'angle $i$ sur la gaine vérifie $\\sin i\\ge n_g/n_c$. À l'entrée, la condition devient :</p>
+      $$\\sin\\theta_{\\max}=\\sqrt{n_c^2-n_g^2}$$
+      <div class="box ex">
+        <div class="box-title">Nénuphar et grenouille (inspiré du TD 2.3.1)</div>
+        Les pieds de la grenouille, à la profondeur $h$ sous le centre du nénuphar, ne sont pas visibles si tous les rayons qui pourraient sortir passent sous le nénuphar. Il faut donc $R_0=h\\tan i_c=10\\times\\tan48{,}8^\\circ\\approx11{,}4$ cm.
+      </div>
+    `
+  },
+  {
+    id: 'fiche_008',
+    title: 'Le prisme et la dispersion',
+    th: 'snell',
+    exam: ['cc2'],
+    html: `
+      <h3>Définition</h3>
+      <p>Milieu transparent limité par deux faces planes non parallèles formant un dièdre d'angle A (angle du prisme). L'intersection des faces est l'<b>arête</b>, la face opposée est la <b>base</b>.</p>
+      <div class="box def">
+        <div class="box-title">Formules du prisme dans l'air</div>
+        $$\\sin i=n\\sin r\\qquad \\sin i'=n\\sin r'$$
+        $$A=r+r'\\qquad D=i+i'-A$$
+        $i$ : incidence sur la 1<sup>re</sup> face ; $r,r'$ : angles intérieurs ; $i'$ : émergence ; $D$ : déviation totale.
+      </div>
+      <div class="box key">
+        <div class="box-title">Petits angles (A et i petits)</div>
+        $i\\approx nr$ et $i'\\approx nr'$, donc $D\\approx n(r+r')-A=(n-1)A$.
+      </div>
+      <div class="box met">
+        <div class="box-title">Complément classique (non présent dans le cours transcrit)</div>
+        La déviation est minimale quand le trajet est symétrique ($i=i'$, $r=r'=A/2$) : $n=\\dfrac{\\sin\\frac{A+D_m}{2}}{\\sin\\frac A2}$.
+      </div>
+      <h3>Dispersion</h3>
+      <p>D'après la loi de Cauchy, $n$ augmente quand $\\lambda$ diminue :</p>
+      $$\\lambda_{\\text{bleu}}\\lt\\lambda_{\\text{rouge}}\\Rightarrow n_{\\text{bleu}}\\gt n_{\\text{rouge}}\\Rightarrow D_{\\text{bleu}}\\gt D_{\\text{rouge}}$$
+      <p>Le violet et le bleu sont donc les plus déviés, le rouge le moins. Le prisme décompose la lumière blanche en spectre : c'est le principe de l'arc-en-ciel.</p>
+      <div class="box warn">
+        <div class="box-title">Aberration chromatique</div>
+        Une lentille est dispersive : les différentes couleurs ne focalisent pas au même point, d'où une image floue aux contours irisés. On la corrige par des associations de lentilles ou par des filtres. Les miroirs ne présentent pas d'aberration chromatique, car la loi de la réflexion ne dépend pas de $n$.
+      </div>
+    `
+  },
+  {
+    id: 'fiche_009',
+    title: 'Systèmes optiques : objets et images réels ou virtuels',
+    th: 'sys',
+    exam: ['cc2', 'ccf'],
+    html: `
+      <h3>Types de systèmes</h3>
+      <ul>
+        <li><b>Dioptrique</b> : uniquement des dioptres (lentilles, lunettes).</li>
+        <li><b>Catoptrique</b> : uniquement des miroirs.</li>
+        <li><b>Catadioptrique</b> : dioptres et miroirs (télescope de Newton avec son oculaire).</li>
+        <li><b>Centré</b> : symétrie de révolution autour de l'axe optique, orienté dans le sens de la lumière.</li>
+      </ul>
+      <div class="box def">
+        <div class="box-title">Espaces objet et image</div>
+        <b>Système dioptrique</b> : espace objet réel avant la face d'entrée, espace image réel après la face de sortie.<br>
+        <b>Miroir</b> : l'espace objet réel et l'espace image réel sont tous deux <b>avant</b> le miroir, car la lumière repart en arrière.
+      </div>
+      <div class="table-wrap"><table>
+        <tr><th></th><th>Réel</th><th>Virtuel</th></tr>
+        <tr><td>Objet</td><td>avant la face d'entrée ; faisceau incident <b>divergent</b></td><td>après la face d'entrée ; faisceau incident <b>convergent</b></td></tr>
+        <tr><td>Image</td><td>après la face de sortie ; faisceau émergent <b>convergent</b> ; visible sur un écran</td><td>avant la face de sortie ; faisceau émergent <b>divergent</b> ; visible à l'œil, pas sur un écran</td></tr>
+      </table></div>
+      <h3>Conjugaison</h3>
+      <p>A et A' sont <b>conjugués</b> : $A\\xrightarrow{S.O.}A'$. Un objet (ou une image) à l'infini correspond à un faisceau de rayons parallèles.</p>
+      <div class="box key">
+        <div class="box-title">Associations</div>
+        $A\\xrightarrow{S_1}A_1\\xrightarrow{S_2}A'$ : $A_1$ est l'image intermédiaire de $S_1$ et l'objet de $S_2$ (réel ou virtuel selon sa position par rapport à $S_2$).
+      </div>
+    `
+  },
+  {
+    id: 'fiche_010',
+    title: 'Stigmatisme, conditions de Gauss, conjugaison et grandissement',
+    th: 'sys',
+    exam: ['cc2', 'ccf'],
+    html: `
+      <div class="box def">
+        <div class="box-title">Stigmatisme</div>
+        <b>Rigoureux</b> : tous les rayons issus de A passent exactement par A' (exemple : miroir plan pour tout point ; miroir sphérique seulement pour C et S).<br>
+        <b>Approché</b> : les rayons passent presque par A'. C'est le cas de la plupart des systèmes dans les conditions de Gauss.
+      </div>
+      <div class="box key">
+        <div class="box-title">Conditions de Gauss</div>
+        <ul>
+          <li>Objets de faible étendue, proches de l'axe optique.</li>
+          <li>Rayons peu inclinés par rapport à l'axe (rayons paraxiaux).</li>
+        </ul>
+        Conséquences : $\\sin\\theta\\approx\\tan\\theta\\approx\\theta$ (rad), stigmatisme et aplanétisme approchés, relations de conjugaison valables.
+      </div>
+      <div class="box met">
+        <div class="box-title">Justifier les conditions de Gauss (CCF 2014)</div>
+        Montrer que l'angle sous lequel l'objet est vu est petit : la Lune est vue sous 0,0092 rad ≪ 1 rad, donc l'approximation est valable.
+      </div>
+      <h3>Grandissement transversal</h3>
+      $$\\gamma=\\frac{\\overline{A'B'}}{\\overline{AB}}\\quad\\text{(sans unité)}$$
+      <p>$\\gamma\\gt0$ : image droite ; $\\gamma\\lt0$ : image renversée ; $|\\gamma|\\gt1$ : image agrandie.</p>
+      <p>Pour des systèmes en série : $\\gamma=\\gamma_1\\times\\gamma_2\\times\\dots$</p>
+      <h3>Relation de conjugaison</h3>
+      <p>Relation algébrique qui donne la position de A' en fonction de celle de A. Elle dépend du système (voir les fiches dioptres, miroirs, lentilles).</p>
+    `
+  },
+  {
+    id: 'fiche_011',
+    title: 'Le miroir plan',
+    th: 'plan',
+    exam: ['cc2'],
+    html: `
+      <div class="box def">
+        <div class="box-title">Image par un miroir plan</div>
+        L'image A' est le <b>symétrique orthogonal</b> de A par rapport au plan du miroir. Le stigmatisme est <b>rigoureux</b>.
+        $$\\overline{HA'}=-\\overline{HA}\\quad\\text{soit}\\quad \\frac1{\\overline{HA'}}+\\frac1{\\overline{HA}}=0\\qquad\\gamma=+1$$
+        H est le projeté orthogonal de A sur le miroir.
+      </div>
+      <ul>
+        <li>Objet réel : image virtuelle (derrière le miroir), droite, de même taille.</li>
+        <li>Objet virtuel (faisceau convergent vers un point derrière le miroir) : image réelle, devant le miroir.</li>
+        <li>Image non superposable à l'objet s'il est chiral : une main gauche donne une main droite.</li>
+      </ul>
+      <div class="box met">
+        <div class="box-title">Champ de vision et taille minimale du miroir</div>
+        On trace la droite qui relie l'œil à l'<b>image</b> du point visé : le point où elle coupe le plan du miroir est le point de réflexion. Pour se voir en entier, il faut un miroir vertical de hauteur au moins $h/2$, quelle que soit la distance au miroir (théorème de Thalès dans le triangle œil / image).
+      </div>
+      <div class="box ex">
+        <div class="box-title">Mesurer une façade dans un rétroviseur (inspiré du CC2 2020)</div>
+        Façade à 20 m du rétroviseur : son image est à 20 m derrière lui. L'œil est à 1 m du rétroviseur, de largeur 20 cm, que l'image remplit exactement. Par Thalès : $\\dfrac{d}{20+1}=\\dfrac{0{,}20}{1}$, donc $d\\approx4{,}2$ m.
+      </div>
+    `
+  },
+  {
+    id: 'fiche_012',
+    title: 'Le dioptre plan et la profondeur apparente',
+    th: 'plan',
+    exam: ['cc2'],
+    html: `
+      <div class="box def">
+        <div class="box-title">Conjugaison dans les conditions de Gauss</div>
+        $$\\frac{n_2}{\\overline{HA'}}=\\frac{n_1}{\\overline{HA}}\\iff\\overline{HA'}=\\frac{n_2}{n_1}\\overline{HA}\\qquad\\gamma=+1$$
+        $n_1$ : milieu de l'objet (incidence) ; $n_2$ : milieu de l'observateur ; H : projeté de A sur le dioptre.
+      </div>
+      <div class="box met">
+        <div class="box-title">Démonstration (à savoir refaire)</div>
+        Soit I le point d'incidence. $\\tan i_1=\\dfrac{HI}{|HA|}$ et $\\tan i_2=\\dfrac{HI}{|HA'|}$. Dans les conditions de Gauss, $n_1 i_1=n_2 i_2$ et $\\tan i\\approx i$, d'où $n_1/|HA|=n_2/|HA'|$. A et A' étant du même côté, on obtient la relation algébrique.
+      </div>
+      <div class="box key">
+        <div class="box-title">À retenir</div>
+        Objet réel donne image virtuelle, du même côté du dioptre. Vu depuis l'air ($n_2=1$), un objet dans l'eau paraît <b>plus proche</b> de la surface : $|HA'|=|HA|/n$.
+      </div>
+      <div class="box ex">
+        <div class="box-title">Exemple (création pédagogique)</div>
+        Poisson à 1 m sous l'eau ($n=4/3$), axe orienté vers le haut : $\\overline{HA}=-1$ m, d'où $\\overline{HA'}=\\dfrac{1}{4/3}\\times(-1)=-0{,}75$ m. Un pêcheur dont les yeux sont 1,40 m au-dessus de l'eau voit le poisson à $1{,}40+0{,}75=2{,}15$ m.
+      </div>
+      <div class="box warn">
+        <div class="box-title">Taille et angle</div>
+        $\\gamma=+1$ : l'image a la même taille que l'objet. Mais elle est plus proche de l'œil, donc vue sous un angle plus grand : l'objet paraît plus gros (bonus du CC2 2015).
+      </div>
+    `
+  },
+  {
+    id: 'fiche_013',
+    title: 'Associations de dioptres plans, lames et miroir + vitre',
+    th: 'plan',
+    exam: ['cc2'],
+    html: `
+      <h3>Méthode</h3>
+      <p>On enchaîne les dioptres un par un : $A\\xrightarrow{D_1}A_1\\xrightarrow{D_2}A'$. À chaque étape, on change d'origine avec Chasles : $\\overline{H_2A_1}=\\overline{H_2H_1}+\\overline{H_1A_1}$.</p>
+      <div class="box key">
+        <div class="box-title">Résultat général (vu depuis l'air)</div>
+        Chaque couche d'épaisseur $e_k$ et d'indice $n_k$ semble avoir l'épaisseur $e_k/n_k$. Pour deux couches (CC2 2015) :
+        $$\\overline{H_2P_2}=\\frac{\\overline{H_1P}}{n_1}-\\frac{e_2}{n_2}$$
+      </div>
+      <div class="box def">
+        <div class="box-title">Lame à faces parallèles</div>
+        Une lame d'épaisseur $e$ et d'indice $n$, observée sous incidence quasi normale, rapproche l'image de l'observateur de :
+        $$\\Delta=e\\left(1-\\frac1n\\right)$$
+      </div>
+      <div class="box ex">
+        <div class="box-title">Miroir sous une couche d'eau (inspiré du TD 3.2.4)</div>
+        Œil à 25 cm d'un miroir, recouvert ensuite de 10 cm d'eau ($n=4/3$). La lumière traverse l'eau deux fois : décalage total $2e(1-1/n)=2\\times10\\times0{,}25=5$ cm. L'image se rapproche de l'œil de 5 cm (45 cm au lieu de 50 cm).
+      </div>
+      <div class="box met">
+        <div class="box-title">Miroir + vitre (type CC2 2018)</div>
+        Chaîne : dioptre air/verre, puis miroir, puis dioptre verre/air. L'axe change de sens après le miroir : refaire un schéma avec la nouvelle orientation avant d'appliquer la 3<sup>e</sup> conjugaison.
+      </div>
+    `
+  },
+  {
+    id: 'fiche_014',
+    title: 'Lentilles minces : foyers, distance focale et vergence',
+    th: 'lent',
+    exam: ['cc2', 'ccf'],
+    html: `
+      <h3>Définitions</h3>
+      <p>Une lentille est un milieu transparent limité par deux dioptres, dont au moins un n'est pas plan. Elle est <b>mince</b> si son épaisseur est négligeable devant son diamètre.</p>
+      <div class="table-wrap"><table>
+        <tr><th></th><th>Convergente</th><th>Divergente</th></tr>
+        <tr><td>Forme</td><td>bords minces (biconvexe, plan-convexe, ménisque convergent)</td><td>bords épais (biconcave, plan-concave, ménisque divergent)</td></tr>
+        <tr><td>$f'=\\overline{OF'}$</td><td>$\\gt0$ ($F'$ après O)</td><td>$\\lt0$ ($F'$ avant O)</td></tr>
+        <tr><td>Symbole</td><td>double flèche ↕</td><td>flèches inversées</td></tr>
+      </table></div>
+      <div class="box def">
+        <div class="box-title">Points remarquables</div>
+        <b>O</b>, centre optique : tout rayon qui passe par O n'est pas dévié.<br>
+        <b>F'</b>, foyer image : image d'un point à l'infini sur l'axe.<br>
+        <b>F</b>, foyer objet : son image est à l'infini sur l'axe.<br>
+        $\\overline{OF}=-\\overline{OF'}$ (foyers symétriques par rapport à O).
+      </div>
+      <div class="box key">
+        <div class="box-title">Vergence</div>
+        $$V=\\frac{1}{f'}\\qquad V\\ \\text{en}\\ \\delta=\\text{m}^{-1},\\ f'\\ \\text{en m}$$
+        Exemples : $f'=5$ cm donne $V=+20\\ \\delta$ ; $V=-40\\ \\delta$ donne $f'=-2{,}5$ cm.
+      </div>
+      <p><b>Plan focal image</b> : plan perpendiculaire à l'axe en F'. Un faisceau parallèle incliné converge en un foyer secondaire de ce plan.</p>
+    `
+  },
+  {
+    id: 'fiche_015',
+    title: 'Lentilles minces : les trois rayons et les constructions',
+    th: 'lent',
+    exam: ['cc2', 'ccf'],
+    html: `
+      <div class="box def">
+        <div class="box-title">Les trois rayons caractéristiques issus de B</div>
+        <ol>
+          <li>Le rayon qui passe par <b>O</b> n'est pas dévié.</li>
+          <li>Le rayon <b>parallèle à l'axe</b> ressort en passant par <b>F'</b> (ou son prolongement passe par F' pour une lentille divergente).</li>
+          <li>Le rayon qui passe par <b>F</b> (ou dont le prolongement passe par F) ressort <b>parallèle à l'axe</b>.</li>
+        </ol>
+        Deux rayons suffisent ; le troisième sert à vérifier.
+      </div>
+      <h3>Cas types pour une lentille convergente (objet réel)</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Position de l'objet</th><th>Image</th></tr>
+        <tr><td>à l'infini</td><td>dans le plan focal image (réelle)</td></tr>
+        <tr><td>avant $2F$ ($\\overline{OA}\\lt-2f'$)</td><td>réelle, renversée, plus petite, entre F' et 2F'</td></tr>
+        <tr><td>en $2F$</td><td>réelle, renversée, même taille, en 2F' ($\\gamma=-1$)</td></tr>
+        <tr><td>entre 2F et F</td><td>réelle, renversée, agrandie, au-delà de 2F'</td></tr>
+        <tr><td>en F</td><td>à l'infini</td></tr>
+        <tr><td>entre F et O</td><td>virtuelle, droite, agrandie (loupe)</td></tr>
+      </table></div>
+      <div class="box key">
+        <div class="box-title">Lentille divergente</div>
+        Un objet réel donne <b>toujours</b> une image virtuelle, droite et réduite, située entre F' et O.
+      </div>
+      <div class="box met">
+        <div class="box-title">Rayon quelconque</div>
+        On trace le rayon parallèle passant par O. Il coupe le plan focal image en un foyer secondaire $\\Phi'$. Le rayon émergent passe par $\\Phi'$.
+      </div>
+      <div class="box warn">
+        <div class="box-title">Retrouver l'objet à partir de l'image (CC2 2016)</div>
+        On remonte les rayons grâce au retour inverse : le rayon qui ressort parallèle à l'axe venait de F ; le rayon qui ressort par F' arrivait parallèle à l'axe. Rayons virtuels en pointillés.
+      </div>
+    `
+  },
+  {
+    id: 'fiche_016',
+    title: 'Lentilles minces : conjugaison et grandissement',
+    th: 'lent',
+    exam: ['cc2', 'ccf'],
+    html: `
+      <div class="box def">
+        <div class="box-title">Formules de Descartes (origine au centre O)</div>
+        $$\\frac{1}{\\overline{OA'}}-\\frac{1}{\\overline{OA}}=\\frac{1}{\\overline{OF'}}=V\\qquad \\gamma=\\frac{\\overline{A'B'}}{\\overline{AB}}=\\frac{\\overline{OA'}}{\\overline{OA}}$$
+        Valables pour une lentille mince dans les conditions de Gauss, toutes les longueurs étant algébriques.
+      </div>
+      <div class="box ex">
+        <div class="box-title">Exemple 1 (création pédagogique)</div>
+        $f'=10$ cm, $\\overline{OA}=-15$ cm : $\\dfrac1{\\overline{OA'}}=\\dfrac1{10}-\\dfrac1{15}=\\dfrac1{30}$, donc $\\overline{OA'}=+30$ cm (image réelle) et $\\gamma=\\dfrac{30}{-15}=-2$ (renversée, deux fois plus grande).
+      </div>
+      <div class="box ex">
+        <div class="box-title">Exemple 2 : objet virtuel (inspiré du TD 6.2.3)</div>
+        $f'=-1$ cm, $\\overline{OA}=+2$ cm : $\\dfrac1{\\overline{OA'}}=-1+\\dfrac12=-\\dfrac12$, donc $\\overline{OA'}=-2$ cm (virtuelle) et $\\gamma=-1$.
+      </div>
+      <div class="box met">
+        <div class="box-title">Trouver f' à partir d'une image sur écran</div>
+        Objet et écran distants de D, avec $\\overline{OA'}-\\overline{OA}=D$. Si l'on connaît $\\gamma$, on a $\\overline{OA'}=\\gamma\\,\\overline{OA}$, ce qui donne deux équations. Exemple : $\\gamma=-1$ et $D=1{,}50$ m donnent $\\overline{OA}=-0{,}75$ m, $\\overline{OA'}=0{,}75$ m, puis $V=\\dfrac1{0{,}75}+\\dfrac1{0{,}75}\\approx2{,}67\\ \\delta$.
+      </div>
+      <div class="box warn">
+        <div class="box-title">Complément (non présent dans le cours transcrit)</div>
+        Pour obtenir une image réelle d'un objet réel sur un écran avec une lentille convergente, il faut $D\\ge4f'$.
+      </div>
+      <p><b>Objet à l'infini vu sous l'angle α</b> : $|\\overline{A'B'}|=f'|\\alpha|$ (rayon non dévié passant par O).</p>
+    `
+  },
+  {
+    id: 'fiche_017',
+    title: 'Associations de lentilles : accolées, séparées, téléobjectif',
+    th: 'lent',
+    exam: ['ccf'],
+    html: `
+      <div class="box def">
+        <div class="box-title">Lentilles minces accolées (même centre O)</div>
+        $$V=V_1+V_2+\\dots\\qquad \\gamma=\\gamma_1\\gamma_2\\dots$$
+        Exemple : $f'_1=5$ cm ($V_1=20\\ \\delta$) accolée à $V_2=-10\\ \\delta$ : $V=10\\ \\delta$, donc $f'=10$ cm.
+      </div>
+      <div class="box met">
+        <div class="box-title">Lentilles séparées de $e=\\overline{O_1O_2}$</div>
+        <ol>
+          <li>Conjugaison pour $L_1$ : on obtient $\\overline{O_1A_1}$ et $\\gamma_1$.</li>
+          <li>$\\overline{O_2A_1}=\\overline{O_1A_1}-e$, puis on regarde le signe : négatif, objet réel pour $L_2$ ; positif, objet virtuel.</li>
+          <li>Conjugaison pour $L_2$ : on obtient $\\overline{O_2A'}$ et $\\gamma_2$.</li>
+          <li>$\\gamma=\\gamma_1\\gamma_2$.</li>
+        </ol>
+        Attention : la règle $V=V_1+V_2$ ne s'applique <b>pas</b> à des lentilles séparées.
+      </div>
+      <h3>Le téléobjectif (CCF 2016 et 2019)</h3>
+      <p>Une lentille convergente $L_1$ est suivie d'une lentille divergente $L_2$, placée avant $F'_1$. L'image intermédiaire $A_1B_1$ est un <b>objet virtuel</b> pour $L_2$, qui l'agrandit ($\\gamma_2\\gt1$) et la repousse plus loin.</p>
+      <div class="box ex">
+        <div class="box-title">Exemple (création pédagogique, données du type CCF 2019)</div>
+        $f'_1=10$ cm, $f'_2=-5$ cm, $e=7$ cm, objet à l'infini. $\\overline{O_1A_1}=10$ cm, donc $\\overline{O_2A_1}=+3$ cm. Ensuite $\\dfrac1{\\overline{O_2A'}}=-\\dfrac15+\\dfrac13=\\dfrac2{15}$, donc $\\overline{O_2A'}=7{,}5$ cm et $\\gamma_2=2{,}5$.<br>L'image est 2,5 fois plus grande qu'avec $L_1$ seule. Elle équivaut à celle d'une lentille unique de focale 25 cm, avec un encombrement de seulement 14,5 cm au lieu de 25 cm.
+      </div>
+      <div class="box key">
+        <div class="box-title">Intérêt du téléobjectif</div>
+        Une grande focale équivalente (grande image) dans un appareil compact.
+      </div>
+    `
+  },
+  {
+    id: 'fiche_018',
+    title: 'Puissance, grossissement, pouvoir séparateur et loupe',
+    th: 'instr',
+    exam: ['cc2', 'ccf'],
+    html: `
+      <div class="box def">
+        <div class="box-title">Grandeurs d'un instrument</div>
+        <b>Diamètre apparent</b> : angle sous lequel on voit un objet, $\\alpha\\approx AB/d$ (rad).<br>
+        <b>Puissance</b> : $P=\\dfrac{|\\alpha'|}{|AB|}$ en δ (m<sup>-1</sup>), où $\\alpha'$ est l'angle sous lequel on voit l'image à travers l'instrument. Si l'image est à l'infini, on parle de <b>puissance intrinsèque</b> $P_i$.<br>
+        <b>Grossissement</b> : $G=\\dfrac{\\alpha'}{\\alpha}$ (sans unité).<br>
+        <b>Grossissement commercial</b> : $\\alpha$ est pris pour l'objet placé à $d=0{,}25$ m de l'œil, d'où $G_c=P\\,d=\\dfrac P4$.
+      </div>
+      <div class="box key">
+        <div class="box-title">Pouvoir séparateur de l'œil</div>
+        Plus petit angle $\\varepsilon$ permettant de distinguer deux points (de l'ordre de $3\\times10^{-4}$ rad, soit environ 1′). Avec un instrument de grossissement $G$, deux points vus sous l'angle $\\alpha$ sont séparés si $|G|\\alpha\\ge\\varepsilon$.
+      </div>
+      <h3>La loupe</h3>
+      <p>C'est une lentille convergente. Il faut placer l'objet entre F et O (image virtuelle, droite, agrandie) ou <b>en F</b> (image à l'infini, observation sans fatigue de l'œil).</p>
+      <div class="box def">
+        <div class="box-title">Formules de la loupe (objet en F ou œil en F')</div>
+        $$P_i=\\frac1{f'}=V\\qquad G=\\frac{\\alpha'}{\\alpha}=\\frac{AB/f'}{AB/d}=\\frac{d}{f'}\\qquad G_c=\\frac1{4f'}$$
+        Ordre de grandeur : $5\\ \\delta\\lt P_i\\lt50\\ \\delta$.
+      </div>
+      <div class="box ex">
+        <div class="box-title">Exemple (inspiré du CC2 2025)</div>
+        $f'=4{,}0$ cm et $d=25$ cm : $G=25/4=6{,}25$.
+      </div>
+    `
+  },
+  {
+    id: 'fiche_019',
+    title: 'Le microscope',
+    th: 'instr',
+    exam: ['ccf'],
+    html: `
+      <h3>Composition</h3>
+      <ul>
+        <li><b>Objectif</b> $L_1$ : convergent, de focale très courte (de l'ordre du mm). Il donne une image intermédiaire $A_1B_1$ réelle, renversée et agrandie.</li>
+        <li><b>Oculaire</b> $L_2$ : convergent, de focale de l'ordre du cm. Il joue le rôle de loupe.</li>
+        <li><b>Intervalle optique</b> : $\\Delta=\\overline{F'_1F_2}$, environ 15 à 20 cm.</li>
+      </ul>
+      <div class="box key">
+        <div class="box-title">Image finale à l'infini</div>
+        Il faut $A_1=F_2$ (image intermédiaire dans le plan focal objet de l'oculaire). Dans ce cas, $\\overline{O_1O_2}=\\overline{O_1A_1}+f'_2$.
+      </div>
+      <div class="box def">
+        <div class="box-title">Puissance et grossissement</div>
+        $$P=|\\gamma_1|\\,P_2=\\frac{|\\gamma_1|}{f'_2}\\qquad G_c=|\\gamma_1|\\,G_{c2}=\\frac{P}{4}$$
+        Complément classique (non présent dans le cours transcrit) : $P_i=\\dfrac{\\Delta}{f'_1f'_2}$.
+      </div>
+      <div class="box ex">
+        <div class="box-title">Exemple (inspiré du TD 8.2.1)</div>
+        $f'_1=10$ mm, $\\overline{O_1A}=-11$ mm : $\\overline{O_1A_1}=110$ mm, $\\gamma_1=-10$ ; un cheveu de 100 µm donne une image de 1 mm. Avec $f'_2=20$ mm et une image finale à l'infini : $\\overline{O_1O_2}=130$ mm, $P=10/0{,}020=500\\ \\delta$, $G_c=125$.
+      </div>
+      <div class="box warn">
+        <div class="box-title">Piège</div>
+        L'objet doit être placé juste <b>avant</b> $F_1$ (un peu plus loin que $f'_1$) : un petit déplacement de l'objet déplace beaucoup l'image intermédiaire.
+      </div>
+    `
+  },
+  {
+    id: 'fiche_020',
+    title: 'Lunettes afocales : Kepler et Galilée',
+    th: 'instr',
+    exam: ['cc2', 'ccf'],
+    html: `
+      <div class="box def">
+        <div class="box-title">Système afocal</div>
+        Il donne d'un objet à l'infini une image à l'infini (faisceau parallèle en entrée et en sortie). Condition : $F'_1=F_2$, soit
+        $$\\overline{O_1O_2}=f'_1+f'_2$$
+      </div>
+      <div class="table-wrap"><table>
+        <tr><th></th><th>Kepler (astronomique)</th><th>Galilée</th></tr>
+        <tr><td>Objectif</td><td>convergent</td><td>convergent</td></tr>
+        <tr><td>Oculaire</td><td>convergent ($f'_2\\gt0$)</td><td>divergent ($f'_2\\lt0$)</td></tr>
+        <tr><td>Objet de l'oculaire</td><td>réel ($A_1$ avant $L_2$)</td><td>virtuel ($A_1$ après $L_2$)</td></tr>
+        <tr><td>Longueur</td><td>$f'_1+f'_2$</td><td>$f'_1-|f'_2|$ (plus courte)</td></tr>
+        <tr><td>Image finale</td><td>renversée, $G\\lt0$</td><td>droite, $G\\gt0$</td></tr>
+      </table></div>
+      <div class="box met">
+        <div class="box-title">Démonstration du grossissement (à savoir refaire)</div>
+        Le rayon issu de $B_\\infty$ passant par $O_1$ n'est pas dévié : $|\\alpha|=\\dfrac{|A_1B_1|}{f'_1}$.<br>
+        $A_1B_1$ est dans le plan focal objet de $L_2$ ; le rayon de $B_1$ passant par $O_2$ donne la direction de l'émergence : $|\\alpha'|=\\dfrac{|A_1B_1|}{|f'_2|}$.<br>
+        $$G=\\frac{\\alpha'}{\\alpha}=-\\frac{f'_1}{f'_2}=-f'_1V_2$$
+      </div>
+      <div class="box ex">
+        <div class="box-title">Exemples (créations pédagogiques)</div>
+        Kepler, $f'_1=55$ cm et $f'_2=6$ mm : $G\\approx-92$.<br>
+        Galilée, $f'_1=2{,}00$ m et $V_2=-40\\ \\delta$ : $f'_2=-2{,}5$ cm, $\\overline{O_1O_2}=1{,}975$ m et $G=+80$.
+      </div>
+      <div class="box key">
+        <div class="box-title">Grand grossissement</div>
+        Il faut un objectif de grande focale et un oculaire de petite focale.
+      </div>
+    `
+  },
+  {
+    id: 'fiche_021',
+    title: 'Les miroirs sphériques',
+    th: 'sphe',
+    exam: ['ccf'],
+    html: `
+      <p>Portion de sphère réfléchissante de centre C, de sommet S, de rayon $R=\\overline{SC}$. L'axe est orienté dans le sens de la lumière <b>incidente</b>.</p>
+      <div class="table-wrap"><table>
+        <tr><th></th><th>Concave</th><th>Convexe</th></tr>
+        <tr><td>$\\overline{SC}$</td><td>$\\lt0$ (C devant le miroir)</td><td>$\\gt0$ (C derrière)</td></tr>
+        <tr><td>Nature</td><td>convergent (foyer réel)</td><td>divergent (foyer virtuel)</td></tr>
+      </table></div>
+      <div class="box def">
+        <div class="box-title">Formules (conditions de Gauss)</div>
+        $$\\overline{SF}=\\overline{SF'}=\\frac{\\overline{SC}}{2}\\quad(F=F'\\ \\text{au milieu de}\\ [SC])$$
+        $$\\frac1{\\overline{SA'}}+\\frac1{\\overline{SA}}=\\frac2{\\overline{SC}}\\qquad \\frac1{\\overline{CA'}}+\\frac1{\\overline{CA}}=\\frac2{\\overline{CS}}$$
+        $$\\gamma=-\\frac{\\overline{SA'}}{\\overline{SA}}=\\frac{\\overline{CA'}}{\\overline{CA}}$$
+        Si $\\overline{SC}\\to\\infty$, on retrouve le miroir plan : $\\overline{SA'}=-\\overline{SA}$.
+      </div>
+      <div class="box warn">
+        <div class="box-title">Signes : objet et image</div>
+        Objet réel : $\\overline{SA}\\lt0$. Image <b>réelle</b> : $\\overline{SA'}\\lt0$ (devant le miroir, car la lumière repart). Image virtuelle : $\\overline{SA'}\\gt0$.<br>
+        Convention de vergence : le cours transcrit écrit $V=2/\\overline{SC}$ (donc $V\\lt0$ pour un miroir concave convergent), alors que beaucoup d'ouvrages utilisent $V=-2/\\overline{SC}$. Retenez surtout : <b>concave = convergent</b>.
+      </div>
+      <h3>Stigmatisme</h3>
+      <p>Rigoureux uniquement pour C (son image est C) et pour S. Ailleurs, il est approché dans les conditions de Gauss.</p>
+      <h3>Rayons utiles</h3>
+      <ul><li>Un rayon passant par C revient sur lui-même.</li><li>Un rayon parallèle à l'axe repart en passant par F.</li><li>Un rayon passant par F repart parallèle à l'axe.</li><li>Un rayon arrivant en S repart symétriquement par rapport à l'axe.</li></ul>
+      <div class="box ex">
+        <div class="box-title">Exemple (inspiré du TD 10.2.3)</div>
+        Miroir concave, $\\overline{SC}=-30$ cm, $\\overline{SA}=-60$ cm : $\\dfrac1{\\overline{SA'}}=-\\dfrac1{15}+\\dfrac1{60}=-\\dfrac1{20}$, donc $\\overline{SA'}=-20$ cm (réelle) et $\\gamma=-\\dfrac13$.
+      </div>
+    `
+  },
+  {
+    id: 'fiche_022',
+    title: 'Les dioptres sphériques',
+    th: 'sphe',
+    exam: ['ccf'],
+    html: `
+      <p>Portion de sphère (centre C, sommet S) séparant deux milieux d'indices $n_1$ (côté de la lumière incidente) et $n_2$.</p>
+      <div class="box def">
+        <div class="box-title">Conjugaison (conditions de Gauss)</div>
+        $$\\frac{n_2}{\\overline{SA'}}-\\frac{n_1}{\\overline{SA}}=\\frac{n_2-n_1}{\\overline{SC}}=V$$
+        $$\\overline{SF'}=\\frac{n_2\\,\\overline{SC}}{n_2-n_1}\\qquad\\overline{SF}=-\\frac{n_1\\,\\overline{SC}}{n_2-n_1}$$
+        $$\\gamma=\\frac{n_1\\,\\overline{SA'}}{n_2\\,\\overline{SA}}=\\frac{\\overline{CA'}}{\\overline{CA}}$$
+        $V\\gt0$ : convergent ; $V\\lt0$ : divergent. Ici les foyers ne sont <b>pas</b> symétriques : $\\dfrac{\\overline{SF'}}{\\overline{SF}}=-\\dfrac{n_2}{n_1}$.
+      </div>
+      <div class="box ex">
+        <div class="box-title">Exemple (inspiré du TD 11.2.1)</div>
+        $n_1=1{,}5$, $n_2=1$, $\\overline{SC}=-5$ cm : $V=\\dfrac{-0{,}5}{-0{,}05}=+10\\ \\delta$ (convergent), $\\overline{SF'}=+10$ cm, $\\overline{SF}=-15$ cm.<br>Pour $\\overline{SA}=-7{,}5$ cm : $\\dfrac1{\\overline{SA'}}=\\dfrac{1{,}5}{-7{,}5}+0{,}1=-0{,}1$, donc $\\overline{SA'}=-10$ cm (virtuelle) et $\\gamma=\\dfrac{1{,}5\\times(-10)}{1\\times(-7{,}5)}=+2$.
+      </div>
+      <div class="box key">
+        <div class="box-title">Cas particulier</div>
+        Si $\\overline{SC}\\to\\infty$, on retrouve le dioptre plan : $\\dfrac{n_2}{\\overline{SA'}}=\\dfrac{n_1}{\\overline{SA}}$.
+      </div>
+      <div class="box met">
+        <div class="box-title">Modèle de l'œil réduit (TD 11.3)</div>
+        L'œil est assimilé à un dioptre sphérique air/milieu d'indice 1,333. L'image d'un objet à l'infini doit se former sur la rétine : $\\overline{SF'}=\\overline{SE}$. En accommodant, l'œil diminue $\\overline{SC}$, ce qui augmente $V$.
+      </div>
+    `
+  },
+  {
+    id: 'fiche_023',
+    title: 'Le télescope de Newton',
+    th: 'tele',
+    exam: ['ccf'],
+    html: `
+      <h3>Composition (système catadioptrique)</h3>
+      <ul>
+        <li><b>Objectif</b> : miroir sphérique (ou parabolique) <b>concave</b> $M_1$, de focale $f'_1$.</li>
+        <li><b>Miroir secondaire plan</b> $M_2$, incliné à 45° : il dévie le faisceau de 90° vers le côté du tube.</li>
+        <li><b>Oculaire</b> : lentille convergente $L_2$ de focale $f'_2$, qui joue le rôle de loupe.</li>
+      </ul>
+      <div class="box met">
+        <div class="box-title">Chaîne d'images (mise au point, œil au repos)</div>
+        $$A_\\infty B_\\infty\\xrightarrow{M_1}A_1B_1\\xrightarrow{M_2}A'_1B'_1\\xrightarrow{L_2}A_2B_2\\ \\text{à l'infini}$$
+        <ol>
+          <li>$A_1B_1$ est réelle, réduite, dans le plan focal de $M_1$ : $A_1=F_1$ et $|A_1B_1|=f'_1\\,\\theta_0$.</li>
+          <li>$M_2$ en donne l'image symétrique $A'_1B'_1$ (de même taille, $\\gamma=+1$), décalée de 90°. Si H est le centre de $M_2$ : $HA'_1=HA_1$.</li>
+          <li>La mise au point place $A'_1$ en $F_2$ : l'image finale est à l'infini et le télescope est <b>afocal</b>.</li>
+        </ol>
+      </div>
+      <div class="box def">
+        <div class="box-title">Grossissement</div>
+        $$\\theta_0\\approx\\frac{A_1B_1}{f'_1}\\qquad\\theta_2\\approx\\frac{A_1B_1}{f'_2}\\qquad G=\\frac{\\theta_2}{\\theta_0}=\\frac{f'_1}{f'_2}$$
+        Un oculaire de focale plus courte augmente G, mais réduit la luminosité et le champ.
+      </div>
+      <div class="box ex">
+        <div class="box-title">Exemple (inspiré du TD 12.2.1)</div>
+        $f'_1=50$ cm, $SH=45$ cm : $F_1$ est 5 cm après H sur le trajet, donc $HA'_1=5$ cm. Avec $f'_2=5$ cm, l'oculaire est à $OH=5+5=10$ cm de H, et $G=50/5=10$.
+      </div>
+      <div class="box warn">
+        <div class="box-title">Pourquoi un petit miroir secondaire ?</div>
+        Il est placé sur le trajet de la lumière incidente : trop grand, il masquerait une partie du miroir primaire et réduirait la luminosité.
+      </div>
+      <p><b>Variante (TD 12.2.2)</b> : le télescope de Cassegrain utilise un secondaire <b>convexe</b>. La lumière ressort par un trou percé au centre du primaire.</p>
+    `
+  },
+  {
+    id: 'fiche_024',
+    title: 'Le modèle de l\u2019œil : accommodation et pouvoir séparateur',
+    th: 'instr',
+    exam: ['cc2'],
+    html: `
+      <h3>Modèle {lentille + écran} (type CC2 2023)</h3>
+      <p>Le cristallin est modélisé par une lentille de vergence variable, la rétine par un écran à distance fixe $\\overline{OE}$. Pour voir net, l'image doit se former sur l'écran : $\\overline{OA'}=\\overline{OE}$.</p>
+      <div class="box def">
+        <div class="box-title">Vergence nécessaire</div>
+        $$V=\\frac1{\\overline{OE}}-\\frac1{\\overline{OA}}$$
+        Objet à l'infini : $V_\\infty=1/\\overline{OE}$. Objet proche : $V\\gt V_\\infty$, c'est l'<b>accommodation</b>.
+      </div>
+      <div class="box ex">
+        <div class="box-title">Exemple (création pédagogique)</div>
+        $\\overline{OE}=20$ mm : $V_\\infty=1/0{,}020=50\\ \\delta$. Objet à 25 cm : $V=50+\\dfrac{1}{0{,}25}=54\\ \\delta$.<br>
+        Taille sur la rétine d'un objet à l'infini vu sous l'angle α : $|A'B'|=\\overline{OE}\\,|\\alpha|$.
+      </div>
+      <div class="box key">
+        <div class="box-title">Vocabulaire</div>
+        <b>Punctum remotum</b> : point le plus éloigné vu net sans accommoder (à l'infini pour un œil normal).<br>
+        <b>Punctum proximum</b> : point le plus proche vu net (environ 25 cm pour un œil normal).<br>
+        <b>Pouvoir séparateur</b> : environ $3\\times10^{-4}$ rad. Il est lié à l'écart entre deux cellules de la rétine : $\\varepsilon\\approx\\dfrac{\\text{écart}}{\\text{distance focale}}$.
+      </div>
+    `
+  }
+  );
+
+  /* =====================================================================
+     FLASHCARDS
+     ===================================================================== */
+  P.cards.push(
+  /* ---------- meth ---------- */
+  { id: 'card_001', th: 'meth', q: `Comment oriente-t-on l'axe optique ?`, a: `Dans le <b>sens de propagation de la lumière incidente</b>, en général de gauche à droite. L'axe transversal est orienté vers le haut. Toutes les mesures algébriques ($\\overline{OA}$, $\\overline{SA}$…) se lisent par rapport à ce sens.` },
+  { id: 'card_002', th: 'meth', q: `Que signifient $\\overline{OA}\\lt 0$ et $\\overline{OA'}\\gt 0$ pour une lentille ?`, a: `$\\overline{OA}\\lt0$ : A est avant la lentille, c'est un <b>objet réel</b>.<br>$\\overline{OA'}\\gt0$ : A' est après la lentille, c'est une <b>image réelle</b>, observable sur un écran.` },
+  { id: 'card_003', th: 'meth', q: `Deux lentilles sont distantes de $e=\\overline{O_1O_2}$. Comment obtenir $\\overline{O_2A_1}$ à partir de $\\overline{O_1A_1}$ ?`, a: `Par Chasles : $\\overline{O_2A_1}=\\overline{O_2O_1}+\\overline{O_1A_1}=\\overline{O_1A_1}-e$.<br>Si le résultat est positif, $A_1$ est après $L_2$ : c'est un <b>objet virtuel</b> pour $L_2$.` },
+  { id: 'card_004', th: 'meth', q: `Comment interpréter $\\gamma=-0{,}5$ ?`, a: `Le signe moins indique une image <b>renversée</b>. $|\\gamma|=0{,}5$ indique une image <b>deux fois plus petite</b> que l'objet. Le signe de γ ne dit rien de la nature réelle ou virtuelle de l'image.` },
+  { id: 'card_005', th: 'meth', q: `Piège d'unités : quelle est la vergence d'une lentille de focale $f'=-25$ cm ?`, a: `On convertit d'abord en mètres : $f'=-0{,}25$ m, donc $V=\\dfrac{1}{-0{,}25}=-4\\ \\delta$ (lentille divergente). Avec $f'$ en cm, on trouverait $-0{,}04$, ce qui est faux.` },
+  { id: 'card_006', th: 'meth', q: `Pour un miroir, une image réelle correspond-elle à $\\overline{SA'}\\gt0$ ou à $\\overline{SA'}\\lt0$ ?`, a: `À $\\overline{SA'}\\lt0$. Après réflexion, la lumière repart vers l'arrière : l'espace image réel est <b>devant</b> le miroir, du côté de l'objet réel. Une image derrière le miroir ($\\overline{SA'}\\gt0$) est virtuelle.` },
+  { id: 'card_007', th: 'meth', q: `Comment traiter un système formé de plusieurs éléments (dioptres, lentilles, miroirs) ?`, a: `On écrit la chaîne $AB\\to A_1B_1\\to A_2B_2\\to\\dots$ L'image donnée par un élément sert d'objet au suivant. Pour chaque élément : on prend sa propre origine, on applique sa conjugaison, puis on change d'origine par Chasles. Le grandissement total est le produit des grandissements.` },
+  { id: 'card_008', th: 'meth', q: `Comment convertir un angle de 1′ (une minute d'arc) en radians ?`, a: `$1'=\\dfrac{1}{60}$° $=\\dfrac{\\pi}{180\\times60}\\approx2{,}9\\times10^{-4}$ rad. Les formules $\\tan\\alpha\\approx\\alpha$ exigent des radians.` },
+  { id: 'card_009', th: 'meth', q: `Comment trace-t-on les rayons réels et les rayons virtuels ?`, a: `Rayons réels : traits pleins, avec une flèche dans le sens de la lumière. Rayons virtuels (prolongements) : <b>pointillés</b>. Un point où seuls des prolongements se croisent est un objet ou une image virtuel.` },
+  { id: 'card_010', th: 'meth', q: `On trouve $\\overline{OA'}=-12$ cm pour une image projetée sur un écran. Que conclure ?`, a: `C'est une erreur : une image sur un écran est réelle, donc $\\overline{OA'}\\gt0$. Vérifiez le signe de $\\overline{OA}$ (objet réel donc négatif) et celui de $f'$.` },
+  { id: 'card_011', th: 'meth', q: `Quelle est la différence entre grandissement et grossissement ?`, a: `<b>Grandissement</b> $\\gamma=\\overline{A'B'}/\\overline{AB}$ : rapport de <b>tailles</b>, sans unité.<br><b>Grossissement</b> $G=\\alpha'/\\alpha$ : rapport d'<b>angles</b> (avec et sans l'instrument), sans unité. Pour un instrument afocal, l'image est à l'infini : γ n'a pas de sens, on utilise G.` },
+
+  /* ---------- princ ---------- */
+  { id: 'card_012', th: 'princ', q: `Quand l'optique géométrique est-elle valable ?`, a: `Quand les dimensions $d$ des ouvertures et des obstacles sont grandes devant la longueur d'onde : $\\lambda\\ll d$. Sinon, la diffraction (optique physique) devient importante.` },
+  { id: 'card_013', th: 'princ', q: `Quels sont les trois modèles de la lumière et ce que chacun explique ?`, a: `<b>Physique</b> (onde) : interférences, diffraction, polarisation.<br><b>Quantique</b> (photons) : couleur des objets, spectres, laser.<br><b>Géométrique</b> (rayons) : réflexion, réfraction, dispersion, formation des images.` },
+  { id: 'card_014', th: 'princ', q: `Énoncez le principe de Fermat. Quelle conséquence dans un milieu homogène ?`, a: `La lumière suit une trajectoire telle que la durée du parcours est minimale. Dans un milieu homogène, la vitesse est constante : la durée est proportionnelle à la longueur, donc le trajet est une <b>ligne droite</b>.` },
+  { id: 'card_015', th: 'princ', q: `Quels sont les trois principes de l'optique géométrique ?`, a: `1. Propagation rectiligne dans un milieu homogène, transparent et isotrope.<br>2. Indépendance des rayons lumineux.<br>3. Retour inverse : le trajet ne dépend pas du sens de parcours.` },
+  { id: 'card_016', th: 'princ', q: `Définition, unité et valeur minimale de l'indice de réfraction ?`, a: `$n=\\dfrac{c}{v}$, sans unité. Comme $v\\le c$, on a $n\\ge1$ ($n=1$ dans le vide, $n\\approx1$ dans l'air). Plus $n$ est grand, plus le milieu est réfringent.` },
+  { id: 'card_017', th: 'princ', q: `Quelle est la vitesse de la lumière dans l'eau ($n=1{,}33$) ?`, a: `$v=\\dfrac{c}{n}=\\dfrac{3{,}00\\times10^8}{1{,}33}\\approx2{,}26\\times10^8$ m/s (environ 225 000 km/s).` },
+  { id: 'card_018', th: 'princ', q: `Que deviennent la fréquence et la longueur d'onde quand la lumière passe du vide à un milieu d'indice n ?`, a: `La <b>fréquence ne change pas</b> : elle dépend uniquement de la source. La longueur d'onde diminue : $\\lambda=\\dfrac{\\lambda_0}{n}$. Exemple : 550 nm dans le vide donne environ 414 nm dans l'eau.` },
+  { id: 'card_019', th: 'princ', q: `Écrivez la loi de Cauchy. Quelles sont les unités de A et de B ?`, a: `$n(\\lambda)=A+\\dfrac{B}{\\lambda^2}$. $n$ étant sans unité, $A$ est sans unité et $B$ s'exprime en m² (ou nm²). Comme $B\\gt0$, $n$ diminue quand $\\lambda$ augmente.` },
+  { id: 'card_020', th: 'princ', q: `Quelle est la différence entre lumière monochromatique et polychromatique ? Entre spectre continu et spectre discret ?`, a: `Monochromatique : une seule longueur d'onde (laser). Polychromatique : mélange de plusieurs longueurs d'onde. Le Soleil a un spectre <b>continu</b> ; une lampe à vapeur de sodium a un spectre <b>discret</b> (raies).` },
+  { id: 'card_021', th: 'princ', q: `Que signifient homogène, isotrope et transparent ?`, a: `<b>Homogène</b> : même composition et même indice en tout point.<br><b>Isotrope</b> : mêmes propriétés dans toutes les directions.<br><b>Transparent</b> : laisse passer la lumière sans atténuation (sinon le milieu est absorbant, voire opaque).` },
+  { id: 'card_022', th: 'princ', q: `Le surfeur voit la méduse. Pourquoi la méduse peut-elle aussi voir le surfeur, et par quel trajet ?`, a: `Grâce au <b>principe du retour inverse</b> : le rayon qui va de la méduse à l'œil du surfeur peut être parcouru en sens inverse. Mais les distances apparentes diffèrent : vu depuis l'eau, le surfeur semble plus éloigné de la surface (hauteur multipliée par $n$).` },
+
+  /* ---------- snell ---------- */
+  { id: 'card_023', th: 'snell', q: `Énoncez les trois lois de Snell-Descartes.`, a: `1. Les rayons réfléchi et réfracté sont dans le plan d'incidence.<br>2. $i_1'=i_1$ (réflexion).<br>3. $n_1\\sin i_1=n_2\\sin i_2$ (réfraction). Les angles sont mesurés par rapport à la <b>normale</b>.` },
+  { id: 'card_024', th: 'snell', q: `Le rayon réfracté se rapproche-t-il ou s'éloigne-t-il de la normale quand la lumière passe de l'air à l'eau ?`, a: `Il se <b>rapproche</b> de la normale : $n_2\\gt n_1$ donne $\\sin i_2=\\dfrac{n_1}{n_2}\\sin i_1\\lt\\sin i_1$, donc $i_2\\lt i_1$.` },
+  { id: 'card_025', th: 'snell', q: `Qu'est-ce que l'angle de réfraction limite $i_{2l}$ ?`, a: `Quand la lumière entre dans un milieu plus réfringent ($n_2\\gt n_1$) et que $i_1$ tend vers 90°, $i_2$ tend vers $i_{2l}$, avec $\\sin i_{2l}=\\dfrac{n_1}{n_2}$. Le rayon réfracté existe toujours et reste dans le cône défini par $i_{2l}$.` },
+  { id: 'card_026', th: 'snell', q: `Quelles sont les conditions de la réflexion totale ?`, a: `1. Passage vers un milieu <b>moins réfringent</b> : $n_1\\gt n_2$.<br>2. Angle d'incidence supérieur à l'angle critique : $i_1\\gt i_c$ avec $\\sin i_c=\\dfrac{n_2}{n_1}$.<br>Alors il n'y a plus de rayon réfracté et toute la lumière est réfléchie.` },
+  { id: 'card_027', th: 'snell', q: `Quel est l'angle critique à l'interface eau ($n=1{,}33$) / air ?`, a: `$\\sin i_c=\\dfrac{1}{1{,}33}=0{,}752$, donc $i_c\\approx48{,}8^\\circ$. Au-delà, un rayon venant de l'eau est totalement réfléchi à la surface.` },
+  { id: 'card_028', th: 'snell', q: `Pourquoi une vitre (lame à faces parallèles) ne change-t-elle pas la direction de la lumière ?`, a: `Snell-Descartes s'applique deux fois : $\\sin i=n\\sin r$ puis $n\\sin r=\\sin i'$. Donc $i'=i$ : le rayon émergent est parallèle au rayon incident, seulement décalé latéralement. Si les faces ne sont pas parallèles, la lame agit comme un prisme et dévie la lumière.` },
+  { id: 'card_029', th: 'snell', q: `Quelles sont les quatre formules du prisme dans l'air ?`, a: `$\\sin i=n\\sin r$ ; $\\sin i'=n\\sin r'$ ; $A=r+r'$ ; $D=i+i'-A$.<br>Pour de petits angles : $D\\approx(n-1)A$.` },
+  { id: 'card_030', th: 'snell', q: `Quelle couleur un prisme dévie-t-il le plus ? Justifiez.`, a: `Le <b>violet ou le bleu</b>. D'après Cauchy, $n$ augmente quand $\\lambda$ diminue ; plus $n$ est grand, plus la déviation est grande. Le rouge est le moins dévié.` },
+  { id: 'card_031', th: 'snell', q: `Prisme isocèle rectangle utilisé comme périscope : quelle condition sur n ?`, a: `La lumière entre et sort sous incidence normale, donc sans déviation. Sur l'hypoténuse, $i=45^\\circ$. Pour une réflexion totale, il faut $\\sin45^\\circ\\ge\\dfrac1n$, soit $n\\ge\\sqrt2\\approx1{,}41$. Le verre ordinaire ($n=1{,}5$) convient.` },
+  { id: 'card_032', th: 'snell', q: `Comment la lumière est-elle guidée dans une fibre optique à saut d'indice ?`, a: `Le cœur ($n_c$) est entouré d'une gaine d'indice plus faible ($n_g\\lt n_c$). Si l'angle sur la gaine vérifie $\\sin i\\ge n_g/n_c$, il y a réflexion totale à chaque rebond. Condition d'entrée dans l'air : $\\sin\\theta\\le\\sqrt{n_c^2-n_g^2}$.` },
+  { id: 'card_033', th: 'snell', q: `Quelle est la différence entre réflexion spéculaire et réflexion diffuse ?`, a: `<b>Spéculaire</b> : surface lisse (rugosité $\\lt\\lambda/4$), réflexion dans une seule direction (miroir, vitre).<br><b>Diffuse</b> : surface rugueuse, lumière renvoyée dans toutes les directions (écran de projection, verre dépoli). C'est grâce à la diffusion qu'on voit les objets non lumineux.` },
+
+  /* ---------- sys ---------- */
+  { id: 'card_034', th: 'sys', q: `Qu'est-ce qu'un système dioptrique, catoptrique, catadioptrique ?`, a: `<b>Dioptrique</b> : uniquement des dioptres (lentilles).<br><b>Catoptrique</b> : uniquement des miroirs.<br><b>Catadioptrique</b> : dioptres et miroirs (télescope de Newton avec son oculaire).` },
+  { id: 'card_035', th: 'sys', q: `Qu'est-ce qu'un système centré ?`, a: `Un système qui possède un axe de symétrie de révolution, l'<b>axe optique</b>. Cet axe est orienté dans le sens de propagation de la lumière.` },
+  { id: 'card_036', th: 'sys', q: `Comment reconnaître un objet réel ou virtuel ?`, a: `<b>Réel</b> : il est avant la face d'entrée et le faisceau incident est <b>divergent</b>.<br><b>Virtuel</b> : il est après la face d'entrée et le faisceau incident est <b>convergent</b>, intercepté par le système avant d'avoir convergé.` },
+  { id: 'card_037', th: 'sys', q: `Comment reconnaître une image réelle ou virtuelle ?`, a: `<b>Réelle</b> : après la face de sortie, faisceau émergent convergent ; elle se forme sur un écran.<br><b>Virtuelle</b> : avant la face de sortie, faisceau émergent divergent ; seuls les prolongements se croisent. Elle est visible à l'œil (à travers le système), mais pas sur un écran.` },
+  { id: 'card_038', th: 'sys', q: `Où sont l'espace objet réel et l'espace image réel pour un miroir ?`, a: `Tous les deux <b>avant</b> le miroir, car la lumière repart en arrière après réflexion. Pour un système dioptrique, l'espace image réel est au contraire après la face de sortie.` },
+  { id: 'card_039', th: 'sys', q: `Stigmatisme rigoureux ou approché : quelle différence ? Donnez un exemple de chaque.`, a: `<b>Rigoureux</b> : tous les rayons issus de A passent exactement par A'. Exemple : le miroir plan, pour tout point.<br><b>Approché</b> : les rayons passent presque par A' dans les conditions de Gauss. Exemples : lentilles, dioptre plan, miroir sphérique (hors C et S).` },
+  { id: 'card_040', th: 'sys', q: `Quelles sont les conditions de Gauss et à quoi servent-elles ?`, a: `Objets petits et proches de l'axe ; rayons peu inclinés (paraxiaux). Elles assurent un stigmatisme approché (images nettes) et permettent d'écrire $\\sin\\theta\\approx\\tan\\theta\\approx\\theta$, donc d'utiliser les relations de conjugaison.` },
+  { id: 'card_041', th: 'sys', q: `Définition du grandissement transversal et lecture de son signe ?`, a: `$\\gamma=\\dfrac{\\overline{A'B'}}{\\overline{AB}}$, sans unité. $\\gamma\\gt0$ : image droite ; $\\gamma\\lt0$ : image renversée ; $|\\gamma|\\gt1$ : agrandie ; $|\\gamma|\\lt1$ : réduite.` },
+  { id: 'card_042', th: 'sys', q: `Deux systèmes en série ont $\\gamma_1=-2$ et $\\gamma_2=-3$. Quelle est l'image finale ?`, a: `$\\gamma=\\gamma_1\\gamma_2=+6$ : l'image finale est <b>droite</b> et 6 fois plus grande. Deux renversements successifs se compensent.` },
+  { id: 'card_043', th: 'sys', q: `Que représente un objet « à l'infini » ?`, a: `Un objet si lointain que les rayons issus d'un même point arrivent <b>parallèles</b> entre eux (étoile, Lune, immeuble lointain). On le caractérise par l'angle α sous lequel on le voit, et non par sa position. Sa notation habituelle est $A_\\infty B_\\infty$.` },
+  { id: 'card_044', th: 'sys', q: `Pourquoi peut-on voir une image virtuelle à l'œil alors qu'on ne peut pas la projeter ?`, a: `Les rayons émergents divergent comme s'ils venaient de A'. L'œil, qui est lui-même un système convergent, les fait converger sur la rétine. Un écran placé en A' ne reçoit au contraire aucune lumière concentrée.` },
+
+  /* ---------- plan ---------- */
+  { id: 'card_045', th: 'plan', q: `Où se forme l'image d'un point A par un miroir plan ? Quelle est la relation de conjugaison ?`, a: `L'image A' est le <b>symétrique</b> de A par rapport au plan du miroir : $\\overline{HA'}=-\\overline{HA}$ (H projeté de A sur le miroir). Le stigmatisme est rigoureux. Pour un objet réel, l'image est virtuelle.` },
+  { id: 'card_046', th: 'plan', q: `Quel est le grandissement d'un miroir plan ? L'image est-elle superposable à l'objet ?`, a: `$\\gamma=+1$ : l'image est droite et de même taille. Elle n'est pas superposable à l'objet si celui-ci est chiral : l'image d'une main gauche est une main droite (inversion avant/arrière).` },
+  { id: 'card_047', th: 'plan', q: `Quelle hauteur minimale doit avoir un miroir vertical pour qu'une personne de taille h s'y voie entièrement ?`, a: `$h/2$, quelle que soit la distance au miroir. Les rayons qui vont des pieds et de la tête vers l'œil se réfléchissent à mi-hauteur entre l'œil et chacun de ces points (Thalès dans le triangle œil / image).` },
+  { id: 'card_048', th: 'plan', q: `Quelle est la relation de conjugaison du dioptre plan ? Que représente $n_1$ ?`, a: `$\\dfrac{n_2}{\\overline{HA'}}=\\dfrac{n_1}{\\overline{HA}}$, soit $\\overline{HA'}=\\dfrac{n_2}{n_1}\\overline{HA}$. $n_1$ est l'indice du milieu de l'<b>objet</b> (incidence), $n_2$ celui de l'observateur. Elle n'est valable que dans les conditions de Gauss.` },
+  { id: 'card_049', th: 'plan', q: `Un poisson est à 1,00 m sous l'eau ($n=4/3$). À quelle profondeur apparente le voit-on depuis l'air, à la verticale ?`, a: `$|\\overline{HA'}|=\\dfrac{n_{\\text{air}}}{n_{\\text{eau}}}\\times1{,}00=0{,}75$ m. Le poisson paraît plus proche de la surface. L'image est virtuelle et droite.` },
+  { id: 'card_050', th: 'plan', q: `Le dioptre plan a $\\gamma=+1$. Pourquoi un poisson observé dans un aquarium semble-t-il pourtant plus gros ?`, a: `$\\gamma=+1$ signifie même <b>taille</b>. Mais l'image est plus proche de l'œil que l'objet, donc vue sous un angle plus grand. Ce qu'on perçoit comme « plus gros » est lié à l'<b>angle</b> (grossissement), pas à la taille.` },
+  { id: 'card_051', th: 'plan', q: `De combien une lame de verre d'épaisseur e et d'indice n rapproche-t-elle l'image d'un objet observé à travers elle ?`, a: `De $\\Delta=e\\left(1-\\dfrac1n\\right)$, sous incidence quasi normale. Exemple : $e=3$ cm et $n=1{,}5$ donnent $\\Delta=1$ cm.` },
+  { id: 'card_052', th: 'plan', q: `Un objet est sous une couche d'eau ($e_1$, $n_1$) recouverte d'une couche de verre ($e_2$, $n_2$). Quel est le raccourci de calcul pour l'image vue depuis l'air ?`, a: `Chaque couche paraît d'épaisseur $e/n$. Avec $\\overline{H_1P}$ la position de l'objet sous le dioptre eau/verre et $H_2$ la surface du verre : $\\overline{H_2P_2}=\\dfrac{\\overline{H_1P}}{n_1}-\\dfrac{e_2}{n_2}$. On l'obtient en enchaînant les deux conjugaisons avec Chasles.` },
+  { id: 'card_053', th: 'plan', q: `On verse 10 cm d'eau ($n=4/3$) sur un miroir horizontal. L'œil est à 25 cm au-dessus du miroir. Comment son image se déplace-t-elle ?`, a: `La lumière traverse l'eau deux fois (aller et retour) : décalage $2e(1-1/n)=2\\times10\\times\\tfrac14=5$ cm. L'image se rapproche de l'œil de 5 cm (45 cm au lieu de 50 cm).` },
+  { id: 'card_054', th: 'plan', q: `Un faisceau convergent tombe sur un miroir plan et converge vers un point situé derrière lui. Nature de l'objet et de l'image ?`, a: `L'objet est <b>virtuel</b> (faisceau incident convergent, point derrière le miroir). Son symétrique, devant le miroir, est une image <b>réelle</b> : les rayons réfléchis y convergent réellement.` },
+  { id: 'card_055', th: 'plan', q: `Un pêcheur a les yeux à 1,40 m au-dessus de l'eau ; un poisson est 1 m dessous, à la verticale ($n=4/3$). À quelle distance le voit-il ?`, a: `Image du poisson : 0,75 m sous la surface. Distance œil-image : $1{,}40+0{,}75=2{,}15$ m, au lieu de 2,40 m réellement.` },
+
+  /* ---------- lent ---------- */
+  { id: 'card_056', th: 'lent', q: `Comment reconnaître une lentille convergente ou divergente à sa forme ?`, a: `Convergente : <b>bords minces</b> (biconvexe, plan-convexe, ménisque convergent).<br>Divergente : <b>bords épais</b> (biconcave, plan-concave, ménisque divergent). La lentille est dite mince si son épaisseur est très petite devant son diamètre.` },
+  { id: 'card_057', th: 'lent', q: `Définissez le foyer image F' et le foyer objet F d'une lentille.`, a: `F' : image d'un objet à l'infini sur l'axe (là où convergent les rayons arrivés parallèles à l'axe).<br>F : objet dont l'image est à l'infini.<br>Pour une lentille mince, F et F' sont symétriques par rapport à O : $\\overline{OF}=-\\overline{OF'}$.` },
+  { id: 'card_058', th: 'lent', q: `Définition, unité et signe de la vergence d'une lentille ?`, a: `$V=\\dfrac1{f'}=\\dfrac{1}{\\overline{OF'}}$, en dioptries ($\\delta=$ m<sup>-1</sup>), avec $f'$ en mètres. $V\\gt0$ : convergente ; $V\\lt0$ : divergente.` },
+  { id: 'card_059', th: 'lent', q: `Quels sont les trois rayons caractéristiques d'une lentille mince ?`, a: `1. Un rayon passant par O n'est pas dévié.<br>2. Un rayon parallèle à l'axe ressort par F' (ou son prolongement y passe, si la lentille est divergente).<br>3. Un rayon passant par F (ou dirigé vers F) ressort parallèle à l'axe.` },
+  { id: 'card_060', th: 'lent', q: `Quelles sont les formules de conjugaison et de grandissement des lentilles minces ?`, a: `$$\\frac1{\\overline{OA'}}-\\frac1{\\overline{OA}}=\\frac1{\\overline{OF'}}\\qquad\\gamma=\\frac{\\overline{OA'}}{\\overline{OA}}$$ Elles sont valables dans les conditions de Gauss, avec des longueurs algébriques.` },
+  { id: 'card_061', th: 'lent', q: `Objet réel placé entre F et O d'une lentille convergente : quelle image ?`, a: `Une image <b>virtuelle, droite et agrandie</b>, située du même côté que l'objet et plus loin de la lentille. C'est le principe de la loupe.` },
+  { id: 'card_062', th: 'lent', q: `Où mettre un objet réel pour qu'une lentille convergente en donne une image réelle de même taille ?`, a: `En $\\overline{OA}=-2f'$. On obtient alors $\\overline{OA'}=+2f'$ et $\\gamma=-1$ : image renversée et de même taille. La distance objet-image vaut $4f'$, la plus petite possible.` },
+  { id: 'card_063', th: 'lent', q: `Démontrez qu'une lentille divergente donne toujours d'un objet réel une image virtuelle.`, a: `$\\dfrac1{\\overline{OA'}}=\\dfrac1{f'}+\\dfrac1{\\overline{OA}}$. Avec $f'\\lt0$ et $\\overline{OA}\\lt0$, les deux termes sont négatifs, donc $\\overline{OA'}\\lt0$ : l'image est avant la lentille, donc virtuelle. On montre aussi que $0\\lt\\gamma\\lt1$ : image droite et réduite.` },
+  { id: 'card_064', th: 'lent', q: `Que vaut la vergence de deux lentilles minces accolées ? Et si elles sont séparées ?`, a: `Accolées : $V=V_1+V_2$ et $\\gamma=\\gamma_1\\gamma_2$.<br>Séparées : <b>pas</b> de somme simple. On cherche l'image intermédiaire par $L_1$, on passe en origine $O_2$ par Chasles, puis on applique la conjugaison de $L_2$.` },
+  { id: 'card_065', th: 'lent', q: `Comment construire le trajet d'un rayon quelconque à travers une lentille ?`, a: `On trace le rayon parallèle au rayon incident qui passe par O (non dévié). Il coupe le plan focal image en un foyer secondaire $\\Phi'$. Le rayon émergent passe aussi par $\\Phi'$, car des rayons parallèles convergent dans le plan focal image.` },
+  { id: 'card_066', th: 'lent', q: `Un objet à l'infini est vu sous l'angle α. Quelle est la taille de son image par une lentille de focale f' ?`, a: `L'image est dans le plan focal image. Le rayon passant par O n'est pas dévié, donc $|A'B'|=f'\\,|\\tan\\alpha|\\approx f'|\\alpha|$ (α en rad). Exemple : la Lune ($\\alpha=0{,}0092$ rad) avec $f'=1{,}78$ m donne une image d'environ 16 mm.` },
+
+  /* ---------- instr ---------- */
+  { id: 'card_067', th: 'instr', q: `Définissez la puissance d'un instrument. Que signifie « puissance intrinsèque » ?`, a: `$P=\\dfrac{|\\alpha'|}{|AB|}$ : angle sous lequel on voit l'image, divisé par la taille de l'objet. Elle s'exprime en δ (m<sup>-1</sup>). La puissance est <b>intrinsèque</b> ($P_i$) quand l'image est à l'infini.` },
+  { id: 'card_068', th: 'instr', q: `Définissez le grossissement et le grossissement commercial.`, a: `$G=\\dfrac{\\alpha'}{\\alpha}$ : rapport des angles avec et sans instrument. Le grossissement commercial prend α pour l'objet placé à $d=0{,}25$ m de l'œil : $G_c=P\\,d=\\dfrac P4$.` },
+  { id: 'card_069', th: 'instr', q: `Où placer l'objet par rapport à une loupe pour un œil normal qui n'accommode pas ? Pourquoi ?`, a: `Dans le <b>plan focal objet</b> (en F). L'image est alors à l'infini, et un œil normal voit net sans accommoder un objet à l'infini (son punctum remotum). Entre F et O, l'image serait virtuelle à distance finie et l'œil devrait accommoder.` },
+  { id: 'card_070', th: 'instr', q: `Démontrez le grossissement d'une loupe dont l'objet est en F.`, a: `À l'œil nu, à la distance d : $\\alpha=\\dfrac{AB}{d}$. À travers la loupe : $\\alpha'=\\dfrac{AB}{f'}$ (rayon passant par O). Donc $G=\\dfrac{d}{f'}$. Avec $f'=4$ cm et $d=25$ cm : $G=6{,}25$.` },
+  { id: 'card_071', th: 'instr', q: `Comment est constitué un microscope et quel est le rôle de chaque lentille ?`, a: `<b>Objectif</b> : convergent, de focale très courte (mm). Il donne une image intermédiaire réelle, renversée et très agrandie.<br><b>Oculaire</b> : convergent, de focale de l'ordre du cm. Il sert de loupe pour observer cette image.<br><b>Intervalle optique</b> : $\\Delta=\\overline{F'_1F_2}\\approx$ 15 à 20 cm.` },
+  { id: 'card_072', th: 'instr', q: `Quelle est la puissance d'un microscope dont l'image finale est à l'infini ?`, a: `$P=|\\gamma_1|\\,P_2=\\dfrac{|\\gamma_1|}{f'_2}$ et $G_c=P/4$. Exemple : $\\gamma_1=-40$ et $f'_2=25$ mm donnent $P=1600\\ \\delta$ et $G_c=400$. Formule équivalente (complément) : $P_i=\\Delta/(f'_1f'_2)$.` },
+  { id: 'card_073', th: 'instr', q: `Qu'est-ce qu'une lunette afocale ? Quelle est la distance entre les lentilles ?`, a: `Elle donne d'un objet à l'infini une image à l'infini. Il faut que le foyer image de l'objectif coïncide avec le foyer objet de l'oculaire : $F'_1=F_2$, soit $\\overline{O_1O_2}=f'_1+f'_2$, valable pour Kepler comme pour Galilée.` },
+  { id: 'card_074', th: 'instr', q: `Lunette de Kepler et lunette de Galilée : quelles différences ?`, a: `Kepler : oculaire <b>convergent</b>, objet intermédiaire réel, image renversée ($G\\lt0$), lunette plus longue.<br>Galilée : oculaire <b>divergent</b>, objet intermédiaire virtuel, image droite ($G\\gt0$), lunette plus courte ($f'_1-|f'_2|$).` },
+  { id: 'card_075', th: 'instr', q: `Démontrez $G=-f'_1/f'_2$ pour une lunette afocale.`, a: `Rayon de $B_\\infty$ passant par $O_1$ : $|\\alpha|=|A_1B_1|/f'_1$. $A_1B_1$ est dans le plan focal objet de $L_2$ ; le rayon de $B_1$ passant par $O_2$ donne $|\\alpha'|=|A_1B_1|/|f'_2|$. Le signe vient de l'orientation de l'image. Donc $G=-\\dfrac{f'_1}{f'_2}=-f'_1V_2$.` },
+  { id: 'card_076', th: 'instr', q: `Comment savoir si un instrument permet de distinguer deux points ?`, a: `On calcule l'angle α sous lequel on voit les deux points à l'œil nu (écart divisé par la distance). À travers l'instrument, cet angle devient $|G|\\alpha$. Les points sont distingués si $|G|\\alpha\\ge\\varepsilon$, pouvoir séparateur de l'œil (environ $3\\times10^{-4}$ rad).` },
+  { id: 'card_077', th: 'instr', q: `Modèle de l'œil {lentille + rétine à 20 mm} : quelle vergence pour voir à l'infini, puis à 25 cm ?`, a: `À l'infini : $V=1/0{,}020=50\\ \\delta$. À 25 cm : $V=\\dfrac{1}{0{,}020}-\\dfrac{1}{-0{,}25}=54\\ \\delta$. L'œil augmente sa vergence pour voir de près : c'est l'accommodation.` },
+
+  /* ---------- sphe ---------- */
+  { id: 'card_078', th: 'sphe', q: `Miroir sphérique : comment distinguer concave et convexe avec $\\overline{SC}$ ?`, a: `L'axe est orienté dans le sens de la lumière incidente. <b>Concave</b> : C devant le miroir, $\\overline{SC}\\lt0$, miroir convergent. <b>Convexe</b> : C derrière le miroir, $\\overline{SC}\\gt0$, miroir divergent.` },
+  { id: 'card_079', th: 'sphe', q: `Où sont les foyers d'un miroir sphérique ?`, a: `F et F' sont <b>confondus</b> au milieu de [SC] : $\\overline{SF}=\\overline{SF'}=\\dfrac{\\overline{SC}}{2}$. Pour $\\overline{SC}=-30$ cm, le foyer est à 15 cm devant le miroir.` },
+  { id: 'card_080', th: 'sphe', q: `Quelle est la relation de conjugaison d'un miroir sphérique, avec origine au sommet ?`, a: `$\\dfrac1{\\overline{SA'}}+\\dfrac1{\\overline{SA}}=\\dfrac2{\\overline{SC}}$. Avec origine au centre : $\\dfrac1{\\overline{CA'}}+\\dfrac1{\\overline{CA}}=\\dfrac2{\\overline{CS}}$. Attention : le signe est « + », alors que c'est « − » pour les lentilles.` },
+  { id: 'card_081', th: 'sphe', q: `Quel est le grandissement d'un miroir sphérique ?`, a: `$\\gamma=-\\dfrac{\\overline{SA'}}{\\overline{SA}}=\\dfrac{\\overline{CA'}}{\\overline{CA}}$. Le signe moins vient du retour de la lumière. Si $\\overline{SC}\\to\\infty$, on retrouve le miroir plan : $\\overline{SA'}=-\\overline{SA}$ et $\\gamma=+1$.` },
+  { id: 'card_082', th: 'sphe', q: `Pour quels points un miroir sphérique est-il rigoureusement stigmatique ?`, a: `Seulement pour le centre C (son image est C) et pour les points de la surface, dont S. Pour les autres points, le stigmatisme n'est qu'approché dans les conditions de Gauss.` },
+  { id: 'card_083', th: 'sphe', q: `Quels sont les rayons caractéristiques d'un miroir sphérique ?`, a: `1. Un rayon passant par C revient sur lui-même.<br>2. Un rayon parallèle à l'axe repart par F.<br>3. Un rayon passant par F repart parallèle à l'axe.<br>4. Un rayon arrivant en S repart symétriquement par rapport à l'axe.` },
+  { id: 'card_084', th: 'sphe', q: `Miroir concave ($\\overline{SC}=-30$ cm), objet réel à 10 cm devant ($\\overline{SA}=-10$ cm). Quelle image ?`, a: `$\\dfrac1{\\overline{SA'}}=-\\dfrac1{15}+\\dfrac1{10}=\\dfrac1{30}$, donc $\\overline{SA'}=+30$ cm : image <b>virtuelle</b> derrière le miroir. $\\gamma=-\\dfrac{30}{-10}=+3$ : droite et agrandie. C'est le miroir grossissant de salle de bain (objet entre F et S).` },
+  { id: 'card_085', th: 'sphe', q: `Quelle est la relation de conjugaison du dioptre sphérique, avec origine au sommet ?`, a: `$\\dfrac{n_2}{\\overline{SA'}}-\\dfrac{n_1}{\\overline{SA}}=\\dfrac{n_2-n_1}{\\overline{SC}}$, où $n_1$ est l'indice du milieu incident. Si $\\overline{SC}\\to\\infty$, on retrouve le dioptre plan.` },
+  { id: 'card_086', th: 'sphe', q: `Où sont les foyers d'un dioptre sphérique ?`, a: `$\\overline{SF'}=\\dfrac{n_2\\,\\overline{SC}}{n_2-n_1}$ (image d'un objet à l'infini) et $\\overline{SF}=-\\dfrac{n_1\\,\\overline{SC}}{n_2-n_1}$. Contrairement à la lentille mince, ils ne sont pas symétriques : $\\overline{SF'}/\\overline{SF}=-n_2/n_1$.` },
+  { id: 'card_087', th: 'sphe', q: `Comment savoir si un dioptre sphérique est convergent ?`, a: `Par le signe de sa vergence $V=\\dfrac{n_2-n_1}{\\overline{SC}}$ : $V\\gt0$, convergent ; $V\\lt0$, divergent. De façon équivalente, il est convergent si $F'$ est réel ($\\overline{SF'}\\gt0$). Exemple : $n_1=1{,}5$, $n_2=1$, $\\overline{SC}=-5$ cm donnent $V=+10\\ \\delta$.` },
+  { id: 'card_088', th: 'sphe', q: `Quel est le grandissement d'un dioptre sphérique ?`, a: `$\\gamma=\\dfrac{n_1\\,\\overline{SA'}}{n_2\\,\\overline{SA}}=\\dfrac{\\overline{CA'}}{\\overline{CA}}$. Pour le dioptre plan, la même formule avec $\\overline{SA'}=\\dfrac{n_2}{n_1}\\overline{SA}$ donne bien $\\gamma=+1$.` },
+
+  /* ---------- tele ---------- */
+  { id: 'card_089', th: 'tele', q: `Quels sont les trois éléments du télescope de Newton ?`, a: `1. Un <b>miroir primaire concave</b>, l'objectif convergent de focale $f'_1$.<br>2. Un <b>miroir secondaire plan</b> incliné à 45°, qui renvoie le faisceau à 90°.<br>3. Un <b>oculaire</b> convergent de focale $f'_2$, qui sert de loupe. C'est un système catadioptrique.` },
+  { id: 'card_090', th: 'tele', q: `Quel est le rôle du miroir plan secondaire du télescope de Newton ?`, a: `Il renvoie l'image intermédiaire hors du tube, sur le côté, pour qu'on puisse l'observer sans masquer la lumière incidente avec la tête. Il donne une image symétrique de même taille ($\\gamma=+1$), décalée de 90°.` },
+  { id: 'card_091', th: 'tele', q: `Que signifie « télescope mis au point pour un œil normal » ?`, a: `L'image finale est à l'infini : l'œil observe sans accommoder. Pour cela, l'image $A'_1B'_1$ donnée par le miroir plan doit être dans le plan focal objet de l'oculaire ($A'_1=F_2$). Le télescope est alors <b>afocal</b>.` },
+  { id: 'card_092', th: 'tele', q: `Démontrez le grossissement du télescope de Newton.`, a: `À l'œil nu : $\\theta_0\\approx\\dfrac{A_1B_1}{f'_1}$. À travers l'oculaire, avec $A'_1B'_1=A_1B_1$ en $F_2$ : $\\theta_2\\approx\\dfrac{A_1B_1}{f'_2}$. Donc $G=\\dfrac{\\theta_2}{\\theta_0}=\\dfrac{f'_1}{f'_2}$ (en valeur absolue).` },
+  { id: 'card_093', th: 'tele', q: `Pourquoi le miroir secondaire doit-il être petit ?`, a: `Il est placé dans le faisceau incident, devant le miroir primaire. S'il était grand, il bloquerait une partie importante de la lumière (obstruction), ce qui réduirait la luminosité de l'image.` },
+  { id: 'card_094', th: 'tele', q: `Une règle de 1,0 cm est vue sous l'angle θ = 2,5×10⁻³ rad. Quelle est la taille de son image par un miroir de focale 300 mm ?`, a: `L'objet est considéré à l'infini, donc l'image est dans le plan focal : $A_1B_1=f'_1\\theta=300\\times2{,}5\\times10^{-3}=0{,}75$ mm.` },
+  { id: 'card_095', th: 'tele', q: `$f'_1=50$ cm, miroir plan de centre H à SH = 45 cm, oculaire de focale 5 cm. Où placer l'oculaire pour un télescope afocal ?`, a: `Le foyer $F_1$ est à 50 − 45 = 5 cm au-delà de H ; après réflexion, l'image est à $HA'_1=5$ cm de H, perpendiculairement à l'axe. Il faut $A'_1=F_2$, donc O à 5 cm plus loin : $OH=10$ cm.` },
+  { id: 'card_096', th: 'tele', q: `Quel est l'effet du choix d'un oculaire de focale plus courte ?`, a: `Le grossissement $G=f'_1/f'_2$ augmente, mais la luminosité et le champ de vision diminuent.` },
+  { id: 'card_097', th: 'tele', q: `Pourquoi utiliser un miroir plutôt qu'une lentille comme objectif ?`, a: `La loi de la réflexion ne dépend pas de l'indice, donc pas de la longueur d'onde : un miroir n'a <b>pas d'aberration chromatique</b>. De plus, un grand miroir est plus facile à fabriquer et à soutenir qu'une grande lentille (remarque générale, hors cours transcrit).` },
+  { id: 'card_098', th: 'tele', q: `Quelle différence entre un télescope de Cassegrain et un télescope de Newton ?`, a: `Cassegrain : le secondaire est un miroir <b>convexe</b> placé dans l'axe ; il renvoie la lumière vers l'arrière, à travers un trou percé au centre du primaire. Newton : le secondaire est un miroir <b>plan</b> à 45° qui renvoie la lumière sur le côté.` },
+  { id: 'card_099', th: 'tele', q: `Mars est vue à l'œil nu sous 1,4×10⁻⁴ rad. Avec un télescope de grossissement 6, distingue-t-on ses contours ($\\varepsilon=3\\times10^{-4}$ rad) ?`, a: `$\\theta'=6\\times1{,}4\\times10^{-4}=8{,}4\\times10^{-4}$ rad, qui est supérieur à $3\\times10^{-4}$ rad. On voit donc un disque, et non plus un point.` }
+  );
+
+  /* =====================================================================
+     QCM (créations pédagogiques ; certaines inspirées des TD / annales)
+     ===================================================================== */
+  P.qcm.push(
+  /* ---------- meth ---------- */
+  { id: 'qcm_001', th: 'meth', niv: 'facile', q: `[Facile] Un objet réel est placé à 30 cm devant une lentille. Axe orienté dans le sens de la lumière, que vaut $\\overline{OA}$ ?`, opts: [`+30 cm`, `−30 cm`, `+0,30 cm`, `On ne peut pas savoir sans f'`], ok: 1, ex: `L'objet est avant la lentille : on va de O vers A dans le sens opposé à la lumière, donc $\\overline{OA}=-30$ cm. Le signe ne dépend pas de f'.` },
+  { id: 'qcm_002', th: 'meth', niv: 'intermediaire', q: `[Intermédiaire] $\\overline{O_1O_2}=7$ cm et $\\overline{O_1A_1}=10$ cm. Que vaut $\\overline{O_2A_1}$ et quelle est la nature de $A_1$ pour $L_2$ ?`, opts: [`−3 cm, objet réel`, `+17 cm, objet virtuel`, `+3 cm, objet virtuel`, `+3 cm, objet réel`], ok: 2, ex: `Chasles : $\\overline{O_2A_1}=\\overline{O_1A_1}-\\overline{O_1O_2}=10-7=+3$ cm. $A_1$ est après $L_2$ : la lumière rencontre $L_2$ avant de converger en $A_1$, c'est donc un objet virtuel.` },
+  { id: 'qcm_003', th: 'meth', niv: 'facile', q: `[Facile] Un système donne $\\gamma=-0{,}5$. L'image est :`, opts: [`droite et deux fois plus grande`, `renversée et deux fois plus petite`, `renversée et deux fois plus grande`, `virtuelle et deux fois plus petite`], ok: 1, ex: `$\\gamma\\lt0$ : image renversée ; $|\\gamma|=0{,}5$ : deux fois plus petite. Le signe de γ n'indique pas si l'image est réelle ou virtuelle.` },
+  { id: 'qcm_004', th: 'meth', niv: 'difficile', q: `[Difficile] Un miroir sphérique donne $\\overline{SA'}=-20$ cm (axe orienté dans le sens de la lumière incidente). L'image est :`, opts: [`virtuelle, derrière le miroir`, `réelle, devant le miroir`, `virtuelle, devant le miroir`, `réelle, derrière le miroir`], ok: 1, ex: `$\\overline{SA'}\\lt0$ : A' est du côté d'où vient la lumière, donc devant le miroir. Pour un miroir, la lumière réfléchie repart dans ce sens : l'espace image réel est devant le miroir. L'image est réelle.` },
+  { id: 'qcm_005', th: 'meth', niv: 'facile', q: `[Facile] Quelle est la vergence d'une lentille de distance focale image $f'=-25$ cm ?`, opts: [`−0,04 δ`, `−4 δ`, `+4 δ`, `−25 δ`], ok: 1, ex: `$V=1/f'$ avec $f'$ en mètres : $V=1/(-0{,}25)=-4\\ \\delta$. La réponse −0,04 vient de l'erreur classique qui consiste à garder f' en cm.` },
+  { id: 'qcm_006', th: 'meth', niv: 'intermediaire', q: `[Intermédiaire] Le diamètre apparent de la Lune vaut 31,5′. Quelle est sa valeur en radians ?`, opts: [`$0{,}55$ rad`, `$9{,}2\\times10^{-3}$ rad`, `$5{,}5\\times10^{-1}$ rad`, `$1{,}5\\times10^{-4}$ rad`], ok: 1, ex: `$31{,}5'=31{,}5/60=0{,}525$°, puis $0{,}525\\times\\pi/180\\approx9{,}2\\times10^{-3}$ rad. Le résultat 0,55 rad oublie la conversion des degrés en radians.` },
+  { id: 'qcm_007', th: 'meth', niv: 'intermediaire', q: `[Intermédiaire] Dans une association $L_1$ puis $L_2$, quelle méthode permet d'obtenir l'image finale ?`, opts: [`Additionner les vergences, puis appliquer une seule conjugaison`, `Chercher l'image par $L_1$, l'utiliser comme objet pour $L_2$ après un changement d'origine`, `Appliquer la conjugaison de $L_2$ à l'objet initial AB`, `Multiplier les distances focales`], ok: 1, ex: `L'image intermédiaire $A_1B_1$ sert d'objet à $L_2$. On passe de l'origine $O_1$ à $O_2$ par Chasles. L'addition des vergences ne vaut que pour des lentilles accolées.` },
+
+  /* ---------- princ ---------- */
+  { id: 'qcm_008', th: 'princ', niv: 'facile', q: `[Facile] L'optique géométrique est une bonne approximation lorsque :`, opts: [`la longueur d'onde est grande devant les ouvertures`, `la longueur d'onde est très petite devant les dimensions des obstacles`, `la lumière est monochromatique`, `le milieu est absorbant`], ok: 1, ex: `Elle suppose $\\lambda\\ll d$. Si les ouvertures sont de l'ordre de λ, la diffraction (optique physique) ne peut plus être négligée.` },
+  { id: 'qcm_009', th: 'princ', niv: 'intermediaire', q: `[Intermédiaire] Quelle est la vitesse de la lumière dans le diamant ($n=2{,}42$) ?`, opts: [`$7{,}3\\times10^{8}$ m/s`, `$1{,}24\\times10^{8}$ m/s`, `$2{,}42\\times10^{8}$ m/s`, `$3{,}0\\times10^{8}$ m/s`], ok: 1, ex: `$v=c/n=3{,}00\\times10^8/2{,}42\\approx1{,}24\\times10^8$ m/s. Une vitesse supérieure à c (première proposition) est impossible dans un milieu matériel.` },
+  { id: 'qcm_010', th: 'princ', niv: 'intermediaire', q: `[Intermédiaire] Une radiation de longueur d'onde 550 nm dans le vide entre dans l'eau ($n=1{,}33$). Que se passe-t-il ?`, opts: [`λ ≈ 731 nm et la fréquence diminue`, `λ ≈ 414 nm et la fréquence est inchangée`, `λ est inchangée et la fréquence diminue`, `λ ≈ 414 nm et la fréquence augmente`], ok: 1, ex: `La fréquence ne dépend que de la source et ne change pas. $\\lambda=\\lambda_0/n=550/1{,}33\\approx414$ nm. La couleur perçue reste liée à la fréquence.` },
+  { id: 'qcm_011', th: 'princ', niv: 'difficile', q: `[Difficile] Une fibre de 3 km a pour indices $n_b=1{,}48$ (bleu) et $n_r=1{,}45$ (rouge). Que peut-on dire des durées de propagation ? (inspiré du TD 1.2.1)`, opts: [`Le bleu arrive 0,3 µs avant le rouge`, `Le rouge arrive environ 0,3 µs avant le bleu`, `Les deux arrivent en même temps`, `Le rouge arrive 3 µs avant le bleu`], ok: 1, ex: `$t=nL/c$. Bleu : $1{,}48\\times3000/(3\\times10^8)=14{,}8$ µs. Rouge : 14,5 µs. Le rouge, d'indice plus faible, va plus vite et arrive environ 0,3 µs plus tôt.` },
+  { id: 'qcm_012', th: 'princ', niv: 'intermediaire', q: `[Intermédiaire] Avec la loi de Cauchy $n=A+B/\\lambda^2$, $A=1{,}468$ et $B=5{,}2\\times10^{-15}$ m², combien vaut n pour λ = 633 nm ?`, opts: [`1,468`, `1,481`, `1,495`, `1,520`], ok: 1, ex: `$\\lambda^2=(633\\times10^{-9})^2\\approx4{,}01\\times10^{-13}$ m², d'où $B/\\lambda^2\\approx0{,}013$ et $n\\approx1{,}481$. La valeur 1,495 correspond à λ = 435 nm : l'indice est plus grand dans le bleu.` },
+  { id: 'qcm_013', th: 'princ', niv: 'facile', q: `[Facile] Le principe de Fermat affirme que la lumière suit le trajet :`, opts: [`de longueur maximale`, `dont la durée de parcours est minimale`, `le plus proche de la normale`, `qui traverse le moins de milieux`], ok: 1, ex: `D'après le cours, la lumière suit le trajet de durée minimale. Dans un milieu homogène, cela revient au chemin le plus court : la ligne droite.` },
+  { id: 'qcm_014', th: 'princ', niv: 'facile', q: `[Facile] « Le trajet suivi par la lumière est indépendant du sens de parcours. » De quel principe s'agit-il ?`, opts: [`Principe d'indépendance des rayons`, `Principe du retour inverse de la lumière`, `Principe de propagation rectiligne`, `Loi de la réflexion`], ok: 1, ex: `C'est le troisième principe, le retour inverse. Il permet de remonter les rayons, par exemple pour retrouver un objet à partir de son image.` },
+
+  /* ---------- snell ---------- */
+  { id: 'qcm_015', th: 'snell', niv: 'intermediaire', q: `[Intermédiaire] Un rayon passe de l'air dans un verre d'indice 1,47 avec une incidence de 40°. L'angle de réfraction vaut environ :`, opts: [`59°`, `40°`, `25,9°`, `27,2°`], ok: 2, ex: `$\\sin r=\\sin40^\\circ/1{,}47=0{,}643/1{,}47=0{,}437$, donc $r\\approx25{,}9^\\circ$. Le rayon se rapproche de la normale, car le verre est plus réfringent que l'air.` },
+  { id: 'qcm_016', th: 'snell', niv: 'difficile', q: `[Difficile] Dans un verre d'indice 1,47, un rayon arrive sur l'interface verre/air sous 50°. Que se passe-t-il ?`, opts: [`Il est réfracté à environ 31°`, `Il est réfracté à environ 77°`, `Il est totalement réfléchi`, `Il continue sans déviation`], ok: 2, ex: `$\\sin i_c=1/1{,}47$, donc $i_c\\approx42{,}9^\\circ$. Comme $50^\\circ\\gt i_c$ et que le rayon va vers un milieu moins réfringent, il est totalement réfléchi. Le calcul de $\\sin i_2$ donnerait $1{,}47\\times0{,}766=1{,}13\\gt1$, ce qui est impossible.` },
+  { id: 'qcm_017', th: 'snell', niv: 'intermediaire', q: `[Intermédiaire] Quel est l'angle critique de réflexion totale à l'interface eau ($n=1{,}33$) / air ?`, opts: [`41,8°`, `48,8°`, `53,1°`, `90°`], ok: 1, ex: `$\\sin i_c=n_{\\text{air}}/n_{\\text{eau}}=1/1{,}33=0{,}752$, donc $i_c\\approx48{,}8^\\circ$. 41,8° correspond au verre d'indice 1,5.` },
+  { id: 'qcm_018', th: 'snell', niv: 'difficile', q: `[Difficile] Une grenouille de hauteur h = 10 cm est accrochée sous le centre d'un nénuphar ($n_{\\text{eau}}=1{,}33$). Quel rayon minimal du nénuphar cache ses pieds à tout observateur hors de l'eau ? (inspiré du TD 2.3.1)`, opts: [`7,5 cm`, `10 cm`, `11,4 cm`, `13,3 cm`], ok: 2, ex: `Les rayons issus des pieds qui atteignent la surface à une distance r de l'axe ont une incidence telle que $\\tan i=r/h$. Ils ne sortent que si $i\\lt i_c=48{,}8^\\circ$. Il faut donc masquer $r\\le h\\tan i_c=10\\times1{,}14\\approx11{,}4$ cm.` },
+  { id: 'qcm_019', th: 'snell', niv: 'intermediaire', q: `[Intermédiaire] Pour qu'un prisme isocèle rectangle réfléchisse totalement la lumière sur son hypoténuse (incidence normale sur la face d'entrée), il faut :`, opts: [`$n\\ge1{,}33$`, `$n\\ge\\sqrt2\\approx1{,}41$`, `$n\\ge1{,}5$`, `$n\\le\\sqrt2$`], ok: 1, ex: `L'incidence sur l'hypoténuse vaut 45°. Il faut $45^\\circ\\ge i_c$, soit $\\sin45^\\circ\\ge1/n$, donc $n\\ge\\sqrt2$. Un verre d'indice 1,5 convient.` },
+  { id: 'qcm_020', th: 'snell', niv: 'facile', q: `[Facile] Dans un prisme éclairé en lumière blanche, quelle radiation est la plus déviée ?`, opts: [`Le rouge`, `Le jaune`, `Le violet`, `Toutes sont déviées de la même façon`], ok: 2, ex: `D'après Cauchy, n est le plus grand pour la plus petite longueur d'onde, le violet. Plus n est grand, plus la déviation est forte.` },
+  { id: 'qcm_021', th: 'snell', niv: 'difficile', q: `[Difficile] Un prisme mince d'angle A = 10° et d'indice 1,5 est éclairé sous faible incidence. La déviation vaut environ :`, opts: [`15°`, `10°`, `5°`, `2,5°`], ok: 2, ex: `Pour de petits angles : $i\\approx nr$ et $i'\\approx nr'$. Donc $D=i+i'-A\\approx n(r+r')-A=(n-1)A=0{,}5\\times10=5^\\circ$.` },
+  { id: 'qcm_022', th: 'snell', niv: 'difficile', q: `[Difficile] Un périscope à prisme isocèle rectangle ($n=1{,}5$) : la lumière parcourt 14 cm dans le verre. Le paysage est à 50 cm du prisme et l'œil à 10 cm. À quelle distance l'œil semble-t-il voir le paysage ? (inspiré du CC2 2016)`, opts: [`74 cm`, `69,3 cm`, `81 cm`, `60 cm`], ok: 1, ex: `L'entrée et la sortie se font sous incidence normale et la réflexion totale ne déforme pas l'image. Seule la traversée du verre compte : 14 cm de verre paraissent valoir 14/1,5 ≈ 9,3 cm. Distance apparente : 50 + 9,3 + 10 ≈ 69,3 cm.` },
+
+  /* ---------- sys ---------- */
+  { id: 'qcm_023', th: 'sys', niv: 'facile', q: `[Facile] Un télescope de Newton (miroirs + oculaire à lentille) est un système :`, opts: [`dioptrique`, `catoptrique`, `catadioptrique`, `afocal non centré`], ok: 2, ex: `Il comporte à la fois des miroirs (primaire et secondaire) et des dioptres (lentilles de l'oculaire) : il est catadioptrique.` },
+  { id: 'qcm_024', th: 'sys', niv: 'facile', q: `[Facile] Un objet est virtuel pour un système lorsque :`, opts: [`le faisceau incident est divergent`, `le faisceau incident est convergent vers un point situé après la face d'entrée`, `l'image est sur un écran`, `il est à l'infini`], ok: 1, ex: `Le système intercepte le faisceau avant qu'il ait convergé : le point de convergence (l'objet) est après la face d'entrée. C'est un objet virtuel.` },
+  { id: 'qcm_025', th: 'sys', niv: 'intermediaire', q: `[Intermédiaire] Quelle affirmation sur une image virtuelle est vraie ?`, opts: [`On peut la recueillir sur un écran placé au bon endroit`, `Elle est visible à l'œil à travers le système, mais pas sur un écran`, `Elle est toujours renversée`, `Elle n'existe que pour les miroirs`], ok: 1, ex: `Les rayons émergents divergent, comme s'ils venaient de A'. L'œil les fait converger sur sa rétine, alors qu'un écran ne reçoit aucune lumière concentrée. Une image virtuelle peut être droite (loupe, miroir plan).` },
+  { id: 'qcm_026', th: 'sys', niv: 'intermediaire', q: `[Intermédiaire] Les conditions de Gauss imposent :`, opts: [`des rayons très inclinés et des objets étendus`, `des rayons peu inclinés et proches de l'axe, des objets de faible étendue`, `une lumière monochromatique`, `des lentilles d'indice supérieur à 1,5`], ok: 1, ex: `Ce sont des rayons paraxiaux et de petits objets près de l'axe. On peut alors écrire $\\sin\\theta\\approx\\tan\\theta\\approx\\theta$ et le stigmatisme est approché.` },
+  { id: 'qcm_027', th: 'sys', niv: 'intermediaire', q: `[Intermédiaire] Deux systèmes en série ont $\\gamma_1=-2$ et $\\gamma_2=-3$. L'image finale est :`, opts: [`renversée, 6 fois plus grande`, `droite, 6 fois plus grande`, `renversée, 5 fois plus grande`, `droite, 1,5 fois plus grande`], ok: 1, ex: `$\\gamma=\\gamma_1\\gamma_2=(-2)(-3)=+6$ : image droite et 6 fois plus grande. Les grandissements se multiplient, ils ne s'additionnent pas.` },
+  { id: 'qcm_028', th: 'sys', niv: 'difficile', q: `[Difficile] Pour un miroir (système catoptrique), où se situe l'espace image réel ?`, opts: [`Derrière le miroir`, `Devant le miroir, du même côté que l'objet réel`, `Indifféremment des deux côtés`, `Uniquement au foyer`], ok: 1, ex: `Après réflexion, la lumière repart vers l'avant du miroir : les rayons réfléchis ne convergent réellement que devant lui. Les espaces objet réel et image réel sont donc tous deux avant le miroir.` },
+  { id: 'qcm_029', th: 'sys', niv: 'intermediaire', q: `[Intermédiaire] Quel système est rigoureusement stigmatique pour tout point de l'espace ?`, opts: [`La lentille mince convergente`, `Le dioptre plan`, `Le miroir plan`, `Le miroir sphérique`], ok: 2, ex: `Le miroir plan donne de tout point A son symétrique A', par lequel passent exactement tous les rayons réfléchis. Le dioptre plan et les lentilles ne sont stigmatiques que de façon approchée (Gauss), le miroir sphérique seulement pour C et S.` },
+
+  /* ---------- plan ---------- */
+  { id: 'qcm_030', th: 'plan', niv: 'facile', q: `[Facile] Quel est le grandissement transversal d'un miroir plan ?`, opts: [`−1`, `+1`, `0`, `Il dépend de la distance au miroir`], ok: 1, ex: `L'image est symétrique de l'objet : même taille, même sens transversal, donc $\\gamma=+1$ quelle que soit la distance.` },
+  { id: 'qcm_031', th: 'plan', niv: 'intermediaire', q: `[Intermédiaire] Un poisson est à 1,00 m sous la surface de l'eau ($n=4/3$). Vu depuis l'air, à la verticale, il paraît à :`, opts: [`1,33 m sous la surface`, `0,75 m sous la surface`, `1,00 m sous la surface`, `0,75 m au-dessus de la surface`], ok: 1, ex: `$\\overline{HA'}=\\dfrac{n_2}{n_1}\\overline{HA}=\\dfrac{1}{4/3}\\times(-1{,}00)=-0{,}75$ m. L'image est virtuelle, du même côté que l'objet et plus proche de la surface.` },
+  { id: 'qcm_032', th: 'plan', niv: 'difficile', q: `[Difficile] Un surfeur a les yeux à 1,6 m au-dessus de l'eau ($n=1{,}34$) ; une méduse est 0,6 m sous la surface, à la verticale. À quelle distance le surfeur voit-il la méduse ? (inspiré du TD 3.2.3)`, opts: [`2,20 m`, `2,05 m`, `2,40 m`, `2,74 m`], ok: 1, ex: `Profondeur apparente : 0,6/1,34 ≈ 0,45 m. Distance : 1,6 + 0,45 ≈ 2,05 m. La valeur 2,74 m est la distance à laquelle la méduse voit le surfeur ($0{,}6+1{,}6\\times1{,}34$).` },
+  { id: 'qcm_033', th: 'plan', niv: 'difficile', q: `[Difficile] L'œil est à 25 cm au-dessus d'un miroir horizontal. On verse 10 cm d'eau ($n=4/3$) sur le miroir. L'image de l'œil : (inspiré du TD 3.2.4)`, opts: [`s'éloigne de 2,5 cm`, `se rapproche de 2,5 cm`, `se rapproche de 5 cm`, `ne bouge pas, car $\\gamma=+1$`], ok: 2, ex: `La couche d'eau est traversée deux fois. Chaque passage rapproche l'image de $e(1-1/n)=10\\times0{,}25=2{,}5$ cm, soit 5 cm au total : l'image est à 45 cm de l'œil au lieu de 50 cm.` },
+  { id: 'qcm_034', th: 'plan', niv: 'difficile', q: `[Difficile] Un poisson est à 12 cm sous un couvercle de verre ($\\overline{H_1P}=-12$ cm, eau $n_1=4/3$). Le verre a pour épaisseur $e_2=12$ cm et pour indice $n_2=1{,}5$. Avec $\\overline{H_2P_2}=\\dfrac{\\overline{H_1P}}{n_1}-\\dfrac{e_2}{n_2}$, on trouve : (création inspirée du CC2 2015)`, opts: [`−24 cm`, `−17 cm`, `−13,5 cm`, `−1 cm`], ok: 1, ex: `$\\overline{H_2P_2}=-12/(4/3)-12/1{,}5=-9-8=-17$ cm. L'image est virtuelle, 17 cm sous la surface supérieure du verre, alors que le poisson est réellement à 24 cm sous cette surface.` },
+  { id: 'qcm_035', th: 'plan', niv: 'intermediaire', q: `[Intermédiaire] Une personne de 1,85 m veut se voir entièrement dans un miroir vertical. Hauteur minimale du miroir ?`, opts: [`1,85 m`, `0,925 m`, `0,46 m`, `Cela dépend de sa distance au miroir`], ok: 1, ex: `D'après Thalès, les points de réflexion sont à mi-chemin entre l'œil et l'image : il faut un miroir de hauteur h/2 = 0,925 m, quelle que soit la distance.` },
+  { id: 'qcm_036', th: 'plan', niv: 'intermediaire', q: `[Intermédiaire] Un objet est observé, sous incidence quasi normale, à travers une lame de verre d'épaisseur 3 cm et d'indice 1,5. Son image :`, opts: [`est rapprochée de 1 cm`, `est rapprochée de 2 cm`, `est éloignée de 1 cm`, `n'est pas déplacée`], ok: 0, ex: `Décalage : $e(1-1/n)=3\\times(1-2/3)=1$ cm, vers l'observateur. La direction des rayons ne change pas (faces parallèles), mais l'image se rapproche.` },
+
+  /* ---------- lent ---------- */
+  { id: 'qcm_037', th: 'lent', niv: 'facile', q: `[Facile] Pour une lentille convergente, laquelle de ces affirmations est FAUSSE ?`, opts: [`Un rayon passant par O n'est pas dévié`, `Un rayon parallèle à l'axe ressort par F'`, `Un rayon passant par F ressort parallèle à l'axe`, `Un rayon passant par F' ressort parallèle à l'axe`], ok: 3, ex: `C'est le rayon passant par le foyer <b>objet</b> F qui ressort parallèle à l'axe. Un rayon incident passant par F' n'a pas de comportement particulier.` },
+  { id: 'qcm_038', th: 'lent', niv: 'intermediaire', q: `[Intermédiaire] Lentille de $f'=10$ cm, objet réel en $\\overline{OA}=-15$ cm. Image ?`, opts: [`$\\overline{OA'}=+30$ cm, $\\gamma=-2$`, `$\\overline{OA'}=-30$ cm, $\\gamma=+2$`, `$\\overline{OA'}=+6$ cm, $\\gamma=-0{,}4$`, `$\\overline{OA'}=+30$ cm, $\\gamma=+2$`], ok: 0, ex: `$\\dfrac1{\\overline{OA'}}=\\dfrac1{10}+\\dfrac1{-15}=\\dfrac1{30}$, donc $\\overline{OA'}=+30$ cm (image réelle). $\\gamma=\\dfrac{30}{-15}=-2$ : renversée et agrandie, car l'objet est entre 2F et F.` },
+  { id: 'qcm_039', th: 'lent', niv: 'intermediaire', q: `[Intermédiaire] Un objet est à 30 cm d'une lentille convergente ; son image nette se forme sur un écran à 90 cm de l'objet. Distance focale ? (inspiré du TD 6.2.1)`, opts: [`15 cm`, `20 cm`, `22,5 cm`, `60 cm`], ok: 1, ex: `$\\overline{OA}=-30$ cm et $\\overline{OA'}=90-30=+60$ cm. $\\dfrac1{f'}=\\dfrac1{60}+\\dfrac1{30}=\\dfrac3{60}$, donc $f'=20$ cm.` },
+  { id: 'qcm_040', th: 'lent', niv: 'difficile', q: `[Difficile] Un objet de 50 cm donne sur un écran une image de 50 cm ; l'objet et l'écran sont distants de 1,50 m. Vergence de la lentille ? (inspiré du TD 6.2.4)`, opts: [`0,67 δ`, `1,33 δ`, `2,67 δ`, `4,0 δ`], ok: 2, ex: `L'image sur écran est réelle, donc renversée : $\\gamma=-1$, d'où $\\overline{OA'}=-\\overline{OA}$. Comme $\\overline{OA'}-\\overline{OA}=1{,}50$ m, on a $\\overline{OA}=-0{,}75$ m et $\\overline{OA'}=0{,}75$ m. $V=\\dfrac1{0{,}75}+\\dfrac1{0{,}75}\\approx2{,}67\\ \\delta$ (on vérifie que $D=4f'$).` },
+  { id: 'qcm_041', th: 'lent', niv: 'difficile', q: `[Difficile] Lentille divergente ($f'=-1$ cm), objet virtuel en $\\overline{OA}=+2$ cm. Image ? (inspiré du TD 6.2.3)`, opts: [`$\\overline{OA'}=+2$ cm, réelle, $\\gamma=+1$`, `$\\overline{OA'}=-2$ cm, virtuelle, $\\gamma=-1$`, `$\\overline{OA'}=-0{,}67$ cm, virtuelle, $\\gamma=-0{,}33$`, `image à l'infini`], ok: 1, ex: `$\\dfrac1{\\overline{OA'}}=\\dfrac1{-1}+\\dfrac1{2}=-\\dfrac12$, donc $\\overline{OA'}=-2$ cm : l'image est virtuelle, avant la lentille. $\\gamma=\\dfrac{-2}{2}=-1$ : renversée, de même taille.` },
+  { id: 'qcm_042', th: 'lent', niv: 'intermediaire', q: `[Intermédiaire] Un objet de 2 cm est placé à 30 cm de deux lentilles accolées ($f'_1=+5$ cm et $V_2=-10\\ \\delta$). Position de l'image ? (inspiré du TD 7.2.2)`, opts: [`$\\overline{OA'}=+6$ cm`, `$\\overline{OA'}=+15$ cm`, `$\\overline{OA'}=-15$ cm`, `$\\overline{OA'}=+30$ cm`], ok: 1, ex: `$V=20-10=10\\ \\delta$, donc $f'=10$ cm. $\\dfrac1{\\overline{OA'}}=\\dfrac1{10}-\\dfrac1{30}=\\dfrac1{15}$, donc $\\overline{OA'}=+15$ cm (réelle). $\\gamma=-0{,}5$ : l'image fait 1 cm et est renversée.` },
+  { id: 'qcm_043', th: 'lent', niv: 'difficile', q: `[Difficile] Deux lentilles identiques ($f'=2$ cm) sont distantes de 6 cm ; un objet est à 6 cm devant $L_1$. Image finale ? (inspiré du TD 7.2.1)`, opts: [`6 cm après $L_2$, $\\gamma=+1$`, `3 cm après $L_2$, $\\gamma=-0{,}5$`, `6 cm après $L_2$, $\\gamma=-1$`, `à l'infini`], ok: 0, ex: `$L_1$ : $\\dfrac1{\\overline{O_1A_1}}=\\dfrac12-\\dfrac16=\\dfrac13$, donc $\\overline{O_1A_1}=3$ cm et $\\gamma_1=-0{,}5$. Ensuite $\\overline{O_2A_1}=3-6=-3$ cm. $L_2$ : $\\dfrac1{\\overline{O_2A'}}=\\dfrac12-\\dfrac13=\\dfrac16$, donc $\\overline{O_2A'}=6$ cm et $\\gamma_2=-2$. Au total $\\gamma=+1$.` },
+  { id: 'qcm_044', th: 'lent', niv: 'intermediaire', q: `[Intermédiaire] Lentille de vergence −4 δ : où placer un objet réel pour obtenir $\\gamma=+0{,}5$ ? (inspiré du TD 6.2.5)`, opts: [`$\\overline{OA}=-25$ cm`, `$\\overline{OA}=-50$ cm`, `$\\overline{OA}=+25$ cm`, `$\\overline{OA}=-12{,}5$ cm`], ok: 0, ex: `$\\overline{OA'}=0{,}5\\,\\overline{OA}$. On remplace : $\\dfrac{1}{0{,}5\\overline{OA}}-\\dfrac1{\\overline{OA}}=\\dfrac1{\\overline{OA}}=V=-4$, donc $\\overline{OA}=-0{,}25$ m. L'image est en $\\overline{OA'}=-12{,}5$ cm (virtuelle).` },
+
+  /* ---------- instr ---------- */
+  { id: 'qcm_045', th: 'instr', niv: 'facile', q: `[Facile] Pour observer sans fatigue à la loupe (œil normal au repos), l'objet doit être placé :`, opts: [`au foyer image F'`, `au foyer objet F`, `au double de la focale`, `contre la lentille`], ok: 1, ex: `L'objet en F donne une image à l'infini, que l'œil normal voit nettement sans accommoder.` },
+  { id: 'qcm_046', th: 'instr', niv: 'intermediaire', q: `[Intermédiaire] Une loupe a pour focale $f'=4{,}0$ cm. Son grossissement (objet en F, $d=25$ cm) vaut :`, opts: [`4`, `6,25`, `25`, `0,16`], ok: 1, ex: `$G=\\dfrac{\\alpha'}{\\alpha}=\\dfrac{AB/f'}{AB/d}=\\dfrac{d}{f'}=\\dfrac{25}{4}=6{,}25$. On retrouve $G_c=1/(4f')$ avec $f'=0{,}04$ m.` },
+  { id: 'qcm_047', th: 'instr', niv: 'difficile', q: `[Difficile] Microscope : l'objectif donne $\\gamma_1=-10$, l'oculaire a pour focale $f'_2=20$ mm et l'image finale est à l'infini. Puissance et grossissement commercial ? (inspiré du TD 8.2.1)`, opts: [`P = 50 δ, G = 12,5`, `P = 500 δ, G = 125`, `P = 200 δ, G = 50`, `P = 500 δ, G = 2000`], ok: 1, ex: `$P=|\\gamma_1|/f'_2=10/0{,}020=500\\ \\delta$ et $G_c=P/4=125$. La dernière proposition multiplie par 4 au lieu de diviser.` },
+  { id: 'qcm_048', th: 'instr', niv: 'intermediaire', q: `[Intermédiaire] Lunette de Galilée : $f'_1=2{,}00$ m, $V_2=-40\\ \\delta$. Distance $O_1O_2$ pour un système afocal ? (création inspirée du CCF 2018)`, opts: [`2,025 m`, `1,975 m`, `2,40 m`, `1,60 m`], ok: 1, ex: `$f'_2=1/(-40)=-2{,}5$ cm. Afocal : $\\overline{O_1O_2}=f'_1+f'_2=2{,}00-0{,}025=1{,}975$ m. La lunette de Galilée est plus courte que la somme des valeurs absolues des focales.` },
+  { id: 'qcm_049', th: 'instr', niv: 'difficile', q: `[Difficile] Deux étoiles séparées de $2{,}0\\times10^{-5}$ al sont à 1,0 al de la Terre. On utilise une lunette de Kepler ($f'_1=55$ cm, $f'_2=6$ mm). L'œil sépare $3{,}0\\times10^{-4}$ rad. (création inspirée du CC2 2025)`, opts: [`On les distingue à l'œil nu et avec la lunette`, `On ne les distingue ni à l'œil nu ni avec la lunette`, `On ne les distingue pas à l'œil nu, mais on les distingue avec la lunette`, `On les distingue à l'œil nu, mais pas avec la lunette`], ok: 2, ex: `À l'œil nu : $\\alpha=2{,}0\\times10^{-5}$ rad, qui est inférieur à $3\\times10^{-4}$ rad : les étoiles sont confondues. $|G|=550/6\\approx92$, donc $\\alpha'\\approx1{,}8\\times10^{-3}$ rad, supérieur à $3\\times10^{-4}$ rad : elles sont séparées.` },
+  { id: 'qcm_050', th: 'instr', niv: 'intermediaire', q: `[Intermédiaire] Quelle proposition distingue correctement les lunettes de Kepler et de Galilée ?`, opts: [`Kepler : image droite ; Galilée : image renversée`, `Kepler : oculaire convergent et G négatif ; Galilée : oculaire divergent et G positif`, `Les deux ont un oculaire divergent`, `Galilée est plus longue que Kepler à focales égales en valeur absolue`], ok: 1, ex: `$G=-f'_1/f'_2$. Avec $f'_2\\gt0$ (Kepler), $G\\lt0$ : image renversée. Avec $f'_2\\lt0$ (Galilée), $G\\gt0$ : image droite. La lunette de Galilée est la plus courte.` },
+  { id: 'qcm_051', th: 'instr', niv: 'difficile', q: `[Difficile] Une loupe de 20 δ observe un objet de 1 mm placé à 4,9 cm devant elle. Image ? (inspiré du TD 7.2.3)`, opts: [`réelle, 2,45 m après la loupe, 50 mm`, `virtuelle, 2,45 m avant la loupe, 50 mm, droite`, `virtuelle, 4,9 cm avant la loupe, 1 mm`, `à l'infini`], ok: 1, ex: `$f'=5$ cm. $\\dfrac1{\\overline{OA'}}=20-\\dfrac{1}{0{,}049}\\approx-0{,}41$ m<sup>-1</sup>, donc $\\overline{OA'}\\approx-2{,}45$ m (virtuelle). $\\gamma=\\dfrac{-2{,}45}{-0{,}049}=50$ : image droite de 50 mm. L'objet est juste entre F et O.` },
+  { id: 'qcm_052', th: 'instr', niv: 'intermediaire', q: `[Intermédiaire] Modèle de l'œil : lentille + rétine à $\\overline{OE}=20$ mm. Quelle vergence faut-il pour voir net un objet à 25 cm ? (création inspirée du CC2 2023)`, opts: [`50 δ`, `46 δ`, `54 δ`, `4 δ`], ok: 2, ex: `$V=\\dfrac1{\\overline{OA'}}-\\dfrac1{\\overline{OA}}=\\dfrac1{0{,}020}-\\dfrac1{-0{,}25}=50+4=54\\ \\delta$. 50 δ correspond à un objet à l'infini.` },
+
+  /* ---------- sphe ---------- */
+  { id: 'qcm_053', th: 'sphe', niv: 'facile', q: `[Facile] Un miroir concave a $\\overline{SC}=-30$ cm. Où est son foyer ?`, opts: [`$\\overline{SF}=-30$ cm`, `$\\overline{SF}=-15$ cm`, `$\\overline{SF}=+15$ cm`, `$\\overline{SF}=-60$ cm`], ok: 1, ex: `$\\overline{SF}=\\overline{SF'}=\\overline{SC}/2=-15$ cm : le foyer est réel, 15 cm devant le miroir, au milieu de [SC].` },
+  { id: 'qcm_054', th: 'sphe', niv: 'intermediaire', q: `[Intermédiaire] Miroir concave $\\overline{SC}=-30$ cm, objet en $\\overline{SA}=-60$ cm. Image ? (inspiré du TD 10.2.3)`, opts: [`$\\overline{SA'}=-20$ cm, réelle, $\\gamma=-1/3$`, `$\\overline{SA'}=+20$ cm, virtuelle, $\\gamma=+1/3$`, `$\\overline{SA'}=-60$ cm, réelle, $\\gamma=-1$`, `$\\overline{SA'}=-12$ cm, réelle, $\\gamma=-0{,}2$`], ok: 0, ex: `$\\dfrac1{\\overline{SA'}}=\\dfrac2{-30}-\\dfrac1{-60}=-\\dfrac1{15}+\\dfrac1{60}=-\\dfrac1{20}$, donc $\\overline{SA'}=-20$ cm (devant le miroir : réelle). $\\gamma=-\\dfrac{-20}{-60}=-\\dfrac13$ : renversée et réduite.` },
+  { id: 'qcm_055', th: 'sphe', niv: 'intermediaire', q: `[Intermédiaire] Miroir convexe $\\overline{SC}=+30$ cm, objet réel en $\\overline{SA}=-30$ cm. Image ? (inspiré du TD 10.2.2)`, opts: [`$\\overline{SA'}=+10$ cm, virtuelle, droite, $\\gamma=1/3$`, `$\\overline{SA'}=-10$ cm, réelle, renversée`, `$\\overline{SA'}=+30$ cm, virtuelle, $\\gamma=1$`, `$\\overline{SA'}=+15$ cm, virtuelle, $\\gamma=1/2$`], ok: 0, ex: `$\\dfrac1{\\overline{SA'}}=\\dfrac2{30}+\\dfrac1{30}=\\dfrac1{10}$, donc $\\overline{SA'}=+10$ cm (derrière le miroir : virtuelle). $\\gamma=-\\dfrac{10}{-30}=+\\dfrac13$. Un miroir convexe donne toujours d'un objet réel une image virtuelle, droite et réduite (rétroviseur grand angle).` },
+  { id: 'qcm_056', th: 'sphe', niv: 'difficile', q: `[Difficile] Miroir concave $\\overline{SC}=-30$ cm, objet réel en $\\overline{SA}=-10$ cm (entre F et S). Image ?`, opts: [`$\\overline{SA'}=-30$ cm, réelle, renversée`, `$\\overline{SA'}=+30$ cm, virtuelle, droite, $\\gamma=3$`, `$\\overline{SA'}=+6$ cm, virtuelle, $\\gamma=0{,}6$`, `image à l'infini`], ok: 1, ex: `$\\dfrac1{\\overline{SA'}}=-\\dfrac1{15}+\\dfrac1{10}=\\dfrac1{30}$, donc $\\overline{SA'}=+30$ cm (virtuelle). $\\gamma=-\\dfrac{30}{-10}=+3$ : droite et agrandie. C'est le miroir grossissant de maquillage.` },
+  { id: 'qcm_057', th: 'sphe', niv: 'intermediaire', q: `[Intermédiaire] Dioptre sphérique : $n_1=1{,}5$, $n_2=1{,}0$, $\\overline{SC}=-5{,}0$ cm. Position du foyer image et nature ? (inspiré du TD 11.2.1)`, opts: [`$\\overline{SF'}=+10$ cm, convergent`, `$\\overline{SF'}=-10$ cm, divergent`, `$\\overline{SF'}=+15$ cm, convergent`, `$\\overline{SF'}=-15$ cm, divergent`], ok: 0, ex: `$\\overline{SF'}=\\dfrac{n_2\\overline{SC}}{n_2-n_1}=\\dfrac{1\\times(-5)}{-0{,}5}=+10$ cm. $V=\\dfrac{n_2-n_1}{\\overline{SC}}=+10\\ \\delta$ : le dioptre est convergent. Le foyer objet est en $\\overline{SF}=-15$ cm.` },
+  { id: 'qcm_058', th: 'sphe', niv: 'difficile', q: `[Difficile] Même dioptre ($n_1=1{,}5$, $n_2=1$, $\\overline{SC}=-5$ cm), objet en $\\overline{SA}=-7{,}5$ cm. Image ?`, opts: [`$\\overline{SA'}=+10$ cm, réelle, $\\gamma=-2$`, `$\\overline{SA'}=-10$ cm, virtuelle, $\\gamma=+2$`, `$\\overline{SA'}=-5$ cm, virtuelle, $\\gamma=+1$`, `$\\overline{SA'}=+30$ cm, réelle, $\\gamma=-6$`], ok: 1, ex: `$\\dfrac{1}{\\overline{SA'}}=\\dfrac{1{,}5}{-7{,}5}+\\dfrac{-0{,}5}{-5}=-0{,}2+0{,}1=-0{,}1$, donc $\\overline{SA'}=-10$ cm (virtuelle). $\\gamma=\\dfrac{n_1\\overline{SA'}}{n_2\\overline{SA}}=\\dfrac{1{,}5\\times(-10)}{-7{,}5}=+2$. L'objet est entre F et S.` },
+  { id: 'qcm_059', th: 'sphe', niv: 'difficile', q: `[Difficile] Demi-boule de verre ($n'=1{,}5$, R = 5 cm), face plane côté lumière incidente, calotte sphérique en sortie. Où est le foyer image du système, compté depuis S ? (inspiré du TD 11.2.2)`, opts: [`$\\overline{SF'}=+10$ cm`, `$\\overline{SF'}=+15$ cm`, `$\\overline{SF'}=-10$ cm`, `à l'infini`], ok: 0, ex: `Le dioptre plan laisse à l'infini l'image d'un objet à l'infini. Sur le dioptre sphérique verre → air, C est du côté incident : $\\overline{SC}=-5$ cm. $\\overline{SF'}=\\dfrac{1\\times(-5)}{1-1{,}5}=+10$ cm. Le système est convergent.` },
+  { id: 'qcm_060', th: 'sphe', niv: 'facile', q: `[Facile] Pour un miroir sphérique, le stigmatisme est rigoureux :`, opts: [`pour tous les points de l'axe`, `uniquement au centre C et sur la surface (dont S)`, `uniquement au foyer F`, `jamais`], ok: 1, ex: `Un rayon issu de C revient sur lui-même : C est sa propre image. Les points de la surface sont aussi leur propre image. Ailleurs, le stigmatisme n'est qu'approché dans les conditions de Gauss.` },
+
+  /* ---------- tele ---------- */
+  { id: 'qcm_061', th: 'tele', niv: 'facile', q: `[Facile] L'objectif d'un télescope de Newton est :`, opts: [`une lentille convergente`, `un miroir plan`, `un miroir concave`, `un miroir convexe`], ok: 2, ex: `Le miroir primaire concave est convergent : il forme l'image intermédiaire réelle dans son plan focal. Le miroir plan est le secondaire.` },
+  { id: 'qcm_062', th: 'tele', niv: 'intermediaire', q: `[Intermédiaire] Télescope de Newton : $f'_1=50$ cm, $f'_2=5$ cm. Grossissement (en valeur absolue) ?`, opts: [`2,5`, `10`, `55`, `250`], ok: 1, ex: `$G=f'_1/f'_2=50/5=10$. Le miroir plan ne modifie pas la taille de l'image ($\\gamma=+1$), il ne change donc pas G.` },
+  { id: 'qcm_063', th: 'tele', niv: 'intermediaire', q: `[Intermédiaire] Miroir primaire de focale 50 cm ; le miroir plan à 45° a son centre H à SH = 45 cm. Où se forme l'image $A_2B_2$ donnée par le miroir plan ? (inspiré du TD 12.2.1)`, opts: [`À 5 cm de H, perpendiculairement à l'axe du primaire`, `À 45 cm de H`, `À 50 cm de H, sur l'axe du primaire`, `Sur le miroir plan lui-même`], ok: 0, ex: `Sans le miroir plan, l'image serait en $F_1$, à 50 − 45 = 5 cm au-delà de H. Le miroir plan en donne le symétrique : 5 cm de H, sur l'axe dévié de 90°.` },
+  { id: 'qcm_064', th: 'tele', niv: 'difficile', q: `[Difficile] Suite : oculaire de focale 5 cm. À quelle distance OH faut-il le placer pour un télescope afocal ?`, opts: [`5 cm`, `10 cm`, `0 cm`, `55 cm`], ok: 1, ex: `Afocal : l'image $A_2B_2$ doit être dans le plan focal objet de l'oculaire ($A_2=F$). $HA_2=5$ cm et $FO=5$ cm, donc $OH=10$ cm.` },
+  { id: 'qcm_065', th: 'tele', niv: 'intermediaire', q: `[Intermédiaire] Une règle de 1,0 cm est à 4,0 m, observée avec un miroir de focale 300 mm. Taille de l'image intermédiaire ? (inspiré de l'exercice supplémentaire Télescope)`, opts: [`0,075 mm`, `0,75 mm`, `7,5 mm`, `2,5 mm`], ok: 1, ex: `$\\theta=0{,}010/4{,}0=2{,}5\\times10^{-3}$ rad. L'objet est considéré à l'infini, donc $A_1B_1=f'_1\\theta=300\\times2{,}5\\times10^{-3}=0{,}75$ mm.` },
+  { id: 'qcm_066', th: 'tele', niv: 'difficile', q: `[Difficile] Télescope de focales 300 mm et 50 mm. Mars est vue à l'œil nu sous $1{,}4\\times10^{-4}$ rad. L'œil sépare $3\\times10^{-4}$ rad. Que peut-on dire ?`, opts: [`$\\theta'=8{,}4\\times10^{-4}$ rad : on distingue le disque de Mars`, `$\\theta'=2{,}3\\times10^{-5}$ rad : Mars reste un point`, `$\\theta'=4{,}2\\times10^{-2}$ rad : on distingue le disque`, `$\\theta'=1{,}4\\times10^{-4}$ rad : le télescope ne change rien`], ok: 0, ex: `$G=300/50=6$, donc $\\theta'=6\\times1{,}4\\times10^{-4}=8{,}4\\times10^{-4}$ rad, supérieur à $3\\times10^{-4}$ rad. Les contours de la planète sont visibles. La deuxième proposition divise par G au lieu de multiplier.` },
+  { id: 'qcm_067', th: 'tele', niv: 'intermediaire', q: `[Intermédiaire] Pourquoi le miroir secondaire d'un télescope de Newton est-il de petite taille ?`, opts: [`Pour augmenter le grossissement`, `Pour limiter l'obstruction de la lumière arrivant sur le miroir primaire`, `Pour corriger l'aberration chromatique`, `Pour rendre l'image droite`], ok: 1, ex: `Placé dans le faisceau incident, il masque une partie du primaire. Petit, il réduit cette perte de lumière. Il n'a aucun effet sur G, car $\\gamma=+1$.` },
+  { id: 'qcm_068', th: 'tele', niv: 'facile', q: `[Facile] Le miroir plan secondaire donne de l'image intermédiaire $A_1B_1$ une image :`, opts: [`deux fois plus grande`, `symétrique et de même taille`, `à l'infini`, `renversée et réduite de moitié`], ok: 1, ex: `Un miroir plan donne le symétrique de l'objet, avec $\\gamma=+1$. Ici l'objet $A_1B_1$ est virtuel pour le miroir plan (faisceau convergent), et son image est réelle.` }
+  );
+
+})();
+</script>
